@@ -6,7 +6,19 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sim:soak": "node scripts/run-ts.mjs scripts/sim-soak.ts",
+    "server": "node scripts/run-ts.mjs server/index.ts",
+    "server:build": "esbuild server/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist-server/server.mjs",
+    "start": "node dist-server/server.mjs",
+    "net:test": "node scripts/run-ts.mjs scripts/net-test.ts",
+    "allen:test": "node scripts/run-ts.mjs scripts/allen-test.ts",
+    "finale:test": "node scripts/run-ts.mjs scripts/finale-test.ts",
+    "hunt:test": "node scripts/run-ts.mjs scripts/hunt-test.ts",
+    "respawn:test": "node scripts/run-ts.mjs scripts/respawn-test.ts",
+    "stun:test": "node scripts/run-ts.mjs scripts/stun-test.ts",
+    "save:test": "node scripts/run-ts.mjs scripts/save-test.ts",
+    "grind:test": "node scripts/run-ts.mjs scripts/grind-test.ts"
   },
   "dependencies": {
     "clsx": "2.1.1",

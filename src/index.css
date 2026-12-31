@@ -296,6 +296,17 @@ body {
     radial-gradient(ellipse at center, transparent 58%, rgb(20 12 8 / 0.28) 100%);
   text-shadow: 2px 2px 0 rgb(42 26 18 / 0.9);
 }
+/* "back in the lab": the memory plays out in faded, vignetted sepia */
+.cutscene-memory-tint {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: sepia(0.75) saturate(0.8) brightness(1.05);
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(60, 35, 10, 0.55) 100%);
+  animation: memory-in 0.5s ease-out both;
+}
+@keyframes memory-in {
+  from { opacity: 0; }
+}
 .cutscene-bar {
   position: absolute;
   left: 0;
@@ -327,6 +338,89 @@ body {
   background: linear-gradient(90deg, rgb(42 26 18 / 0.86), rgb(42 26 18 / 0.42));
   backdrop-filter: blur(3px);
   box-shadow: 4px 4px 0 rgb(42 26 18 / 0.55);
+}
+.cutscene-bar-top {
+  animation: bar-down 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.cutscene-bar-bottom {
+  animation: bar-up 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes bar-down {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes bar-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+.cutscene-caption {
+  animation: caption-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.cutscene-portrait {
+  animation: portrait-pop 0.6s 0.1s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.cutscene-who {
+  animation: fade-up 0.4s 0.15s ease-out both;
+}
+.cutscene-title {
+  animation: title-slam 0.5s 0.2s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.cutscene-text {
+  animation: fade-up 0.6s 0.55s ease-out both;
+}
+.cutscene-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  transform-origin: left;
+  background: var(--color-mustard);
+  /* one beat of the opening story lasts 4.8 s */
+  animation: beat 4.8s linear both;
+}
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+@keyframes portrait-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
+  }
+}
+@keyframes title-slam {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+    letter-spacing: 0.08em;
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes beat {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cutscene-bar-top,
+  .cutscene-bar-bottom,
+  .cutscene-caption,
+  .cutscene-portrait,
+  .cutscene-who,
+  .cutscene-title,
+  .cutscene-text {
+    animation: none;
+  }
 }
 .cutscene-skip {
   pointer-events: auto;
@@ -401,4 +495,130 @@ body {
   .shield-stripes {
     animation: none;
   }
+}
+
+/* ───────── touch devices: compact, see-through HUD so the farm stays visible around your thumbs ───────── */
+.hud-touch .sticker,
+.hud-touch .hud-zoom {
+  zoom: 0.6;
+}
+.hud-touch .sticker {
+  background: color-mix(in srgb, var(--color-paper) 62%, transparent);
+  border-color: color-mix(in srgb, var(--color-ink) 70%, transparent);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+.hud-touch .hud-fade {
+  background-color: color-mix(in srgb, var(--color-paper) 70%, transparent);
+}
+.hud-touch .banner {
+  zoom: 0.55;
+}
+
+/* Path Guppy's jump scare */
+.scare-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.85) 0%, rgba(200, 20, 20, 0.6) 55%, rgba(0, 0, 0, 0.9) 100%);
+  animation: scare-flash 0.9s ease-out forwards;
+}
+@keyframes scare-flash {
+  0% { opacity: 1; }
+  15% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scare-flash { animation-duration: 0.4s; background: rgba(120, 10, 10, 0.5); }
+}
+
+/* Path Guppy's face, slammed over the whole screen */
+.scare-face {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  overflow: hidden;
+  background: #000;
+  display: none;
+}
+.scare-face.on {
+  display: block;
+  animation: scare-face-in 1.05s cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+}
+.scare-face > * {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.scare-face.on > * {
+  animation: scare-face-jitter 0.07s steps(1) infinite;
+}
+@keyframes scare-face-in {
+  0% { transform: scale(0.2); opacity: 0; filter: invert(1) contrast(1.6); }
+  5% { transform: scale(1.3); opacity: 1; filter: invert(1) contrast(1.6); }
+  9% { transform: scale(1.08); filter: none; }
+  60% { transform: scale(1.18); opacity: 1; }
+  82% { transform: scale(1.5); opacity: 1; filter: brightness(1.6) contrast(1.4); }
+  100% { transform: scale(2.2); opacity: 0; filter: brightness(3); }
+}
+@keyframes scare-face-jitter {
+  0% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(-1.2%, 0.8%) rotate(-0.8deg); }
+  50% { transform: translate(1%, -1%) rotate(0.6deg); }
+  75% { transform: translate(-0.6%, -1.2%) rotate(1deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scare-face.on { animation-duration: 0.7s; }
+  .scare-face.on > * { animation: none; }
+}
+
+/* ───────── name tags over other players' pigs ───────── */
+.nametag-layer {
+  z-index: 6;
+}
+.nametag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 100%;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 8px 3px;
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-paper) 82%, transparent);
+  box-shadow: inset 0 -3px 0 var(--tag, var(--color-pig)), 2px 2px 0 color-mix(in srgb, var(--color-ink) 55%, transparent);
+  font-family: var(--font-display, inherit);
+  font-size: 12px;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: var(--color-ink);
+  will-change: transform;
+}
+.nametag.down {
+  filter: grayscale(1);
+  opacity: 0.55 !important;
+  text-decoration: line-through;
+}
+[data-input='touch'] .nametag {
+  font-size: 10px;
+  padding: 1px 6px 2px;
+}
+
+/* ───────── FPS counter (F3) ───────── */
+.fps-counter {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 45;
+  pointer-events: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(27 18 13 / 0.72);
+  font: 700 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
