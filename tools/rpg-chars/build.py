@@ -26,7 +26,7 @@ def assemble(name):
     paint(skin, head, v, sp, tone); skin.a['rough'] = np.full(len(skin.v), .5)
     parts = []; hm = []; hairf = None
     if sp.get('hair'):
-        kind, kw = sp['hair']; h, f = getattr(Hr, kind)(head, **kw); hm.append(h); ff = np.full(mh.NB, -1.); ff[head.m.a['id'].astype(int)] = f; hairf = ff
+        kind, kw = sp['hair']; h, f = getattr(Hr, kind)(head, **kw); h = h.keep((((h.v[:, 1] - head.chin) / head.h) < sp['hat'])[h.t].all(1)) if 'hat' in sp else h; hm.append(h); ff = np.full(mh.NB, -1.); ff[head.m.a['id'].astype(int)] = f; hairf = ff
     im = Fc.makeup(im, skin, v, W, head, sp, hairf, [rig.J[rig.names.index('eye' + k)] for k in 'LR'])
     for fn in sp.get('after', []):
         for m, k in fn(d, rig, head, v, W, D, tone, corner): (hm if k == 'hair' else parts).append(m if k == 'hair' else (m, k))

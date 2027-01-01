@@ -13,8 +13,8 @@ def make(spec, extra=None, full=False):
         if spec.get('soft'): v = soften(v, W, rig, spec['soft'])
         return repose(v, W, rig, spec), rig
     v, rig = run(raw); y0 = v[:mh.NB, 1].min(); k = spec['height'] / (v[:mh.NB, 1].max() - y0) * spec.get('fit', 1)
-    fin = lambda x: (x - [0, y0, 0]) * k
-    rig.J = [fin(j) for j in rig.J]; D = {}
+    fin0 = lambda x: (x - [0, y0, 0]) * k; J0 = np.array([fin0(j) for j in rig.J]); pr = contour(fin0(v), W, rig, J0, spec) if spec.get('prof') else None; fin = (lambda x, w=W: pr(fin0(x), w)) if pr else (lambda x, w=W: fin0(x))
+    rig.J = list(fin(np.array(rig.J), pr.jw)) if pr else list(J0); D = {}
     for n, t in (extra or {}).items():
         x = raw * 10
         for a, w in t.items(): mh.add(x, a, w)
@@ -33,6 +33,27 @@ def shape(v, W, rig, S):
 
 
 def rz(a): c, s = np.cos(a), np.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
+
+
+def contour(v, W, rig, J, spec):
+    """Warp that pulls torso, legs and shoulder line onto the sheet's silhouette curves (less the cloth)."""
+    P = {a: np.array(x) for a, x in spec['prof'].items()}; H = spec['height'] / spec.get('top', 1.); g = spec.get('cloth', .018); I = rig.names.index; n = len(rig.names); b = v[:mh.NB] / H; w = W[:mh.NB]; cols = lambda *p: [i for i, x in enumerate(rig.names) if x.startswith(p)]
+    arm, head, foot = cols('arm', 'fore', 'twist', 'hand', 'thumb', 'index', 'fing'), cols('head', 'eye'), cols('foot', 'toe'); A = w[:, arm].sum(1); hd = w[:, head].sum(1); tor = (A < .15) & (hd < .3); ys = P['y']; yl = P['yl']
+    def ext(f, yy, sel, q):
+        r = []
+        for y in yy: k = sel & (np.abs(b[:, 1] - y) < .016); r.append(q(f[k]) if k.any() else np.nan)
+        r = np.array(r); k = np.isnan(r); r[k] = np.interp(yy[k], yy[~k], r[~k]); return np.convolve(np.pad(r, 2, 'edge'), [.1, .2, .4, .2, .1], 'valid')
+    cf, cb = ext(b[:, 2], ys, tor, np.max), ext(b[:, 2], ys, tor, np.min); mid = (ys > .45 * ys[-1]) & (ys < .85 * ys[-1]); off = ((cf + cb) / 2)[mid].mean(); tf, tb = P['zf'] - g + off, P['zb'] + g + off
+    R = (b[:, 0] > 0) & tor; co, ci = ext(b[:, 0], yl, R, np.max), ext(b[:, 0], yl, R, np.min); to, ti = P['xo'] - g, P['xi'] + g * .6; ti = np.minimum(ti, to - .03)
+    sx = P['sx']; cy = []
+    for x in sx: k = (np.abs(np.abs(b[:, 0]) - x) < .01) & (hd < .3); cy.append(b[k, 1].max())
+    dy = np.clip(P['sy'] - g * 1.2 - np.array(cy), -.07, .02); dy[0] *= .5; dy = np.convolve(np.pad(dy, 1, 'edge'), [.25, .5, .25], 'valid'); crt = max(yl[-1] + .03, J[I('thighL')][1] / H - .09); ft = yl[0]; sh = J[I('armL')][1] / H
+    def go(x, WW):
+        p = x / H; y = p[:, 1]; a = WW[:, arm].sum(1); h = WW[:, head].sum(1) + WW[:, I('neck')] * .7; h = np.clip(h, 0, 1); f = WW[:, foot].sum(1); k = (1 - np.clip(a * 1.5, 0, 1)) * (1 - h); yc = np.clip(y, ft, None); fade = np.clip((sh + .03 - y) / .08, 0, 1) * k; o = p.copy()
+        zc, zt = np.interp(yc, ys, (cf + cb) / 2), np.interp(yc, ys, (tf + tb) / 2); s = np.clip(np.interp(yc, ys, (tf - tb) / (cf - cb)), .6, 1.8); s = s * (1 - f) + f; o[:, 2] += fade * (zt + (p[:, 2] - zc) * s - p[:, 2])
+        u = np.abs(p[:, 0]); sg = np.where(p[:, 0] < 0, -1, 1); xc, xt = np.interp(yc, yl, (co + ci) / 2), np.interp(yc, yl, (to + ti) / 2); s = np.clip(np.interp(yc, yl, (to - ti) / (co - ci)), .6, 2.); s = s * (1 - f) + f; lg = np.clip((crt + .03 - y) / .07, 0, 1); lg = lg * lg * (3 - 2 * lg); o[:, 0] += sg * k * lg * (xt + (u - xc) * s - u) * np.clip(u / .012, 0, 1)
+        m = np.clip((y - sh + .14) / .14, 0, 1); m = np.maximum(m * (1 - h), np.clip(a * 1.5, 0, 1)); o[:, 1] += m * np.interp(u, np.r_[0, sx], np.r_[0, dy]); return o * H
+    go.jw = np.eye(n)[:, :W.shape[1]] if W.shape[1] == n else np.eye(n); return go
 
 
 _soft = {}

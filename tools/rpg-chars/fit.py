@@ -10,10 +10,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # hanging arms; crotch; then body half widths [(height, half width)] and depths [(height, depth)], without cloth thickness.
 T = {
     'kenji': dict(ft=0.125, top=.955, chin=.585, eye=.762, hw=.3, hd=.31, sh=.49, so=0.185, tip=.255, cr=.21, wid=[(.33, .15), (.25, .15)], dep=[(.34, .265), (.46, .19), (.24, .24)], arm=(0.07, 0.06), leg=(0.105, 0.075), nk=0.085),
-    'allen': dict(ft=0.155, top=.965, chin=.745, eye=.855, hw=.168, hd=.195, sh=.645, so=0.15, tip=.35, cr=.3, wid=[(.5, .108), (.38, .1)], dep=[(.48, .215), (.6, .17), (.38, .19)], arm=(0.066, 0.052), leg=(0.115, 0.085), nk=0.062),
-    'kingger': dict(ft=0.13, top=.965, chin=.818, eye=.905, hw=.104, hd=.132, sh=.758, so=0.122, tip=.39, cr=.43, wid=[(.65, .085), (.5, .082)], dep=[(.65, .118), (.72, .115), (.5, .12)], arm=(0.045, 0.036), leg=(0.085, 0.064), nk=0.034),
-    'rickley': dict(ft=0.135, top=.965, chin=.805, eye=.88, hw=.126, hd=.153, sh=.738, so=0.122, tip=.385, cr=.405, wid=[(.6, .09), (.48, .092)], dep=[(.6, .135), (.7, .12), (.48, .135)], arm=(0.05, 0.038), leg=(0.1, 0.078), nk=0.04),
-    'charig': dict(ft=0.13, top=.935, chin=.79, eye=.895, hw=.106, hd=.14, sh=.72, so=0.13, tip=.36, cr=.42, wid=[(.6, .092), (.48, .088)], dep=[(.58, .17), (.7, .15), (.48, .15)], arm=(0.055, 0.045), leg=(0.105, 0.075), nk=0.045)}
+    'allen': dict(ft=0.155, top=.965, chin=.745, eye=.855, hw=.168, hd=.195, sh=.645, so=0.15, tip=.35, cr=.3, wid=[(.5, .128), (.38, .124)], dep=[(.48, .215), (.6, .17), (.38, .19)], arm=(0.066, 0.052), leg=(0.115, 0.085), nk=0.062),
+    'kingger': dict(ft=0.14, top=.965, chin=.818, eye=.905, hw=.104, hd=.132, sh=.758, so=0.122, tip=.39, cr=.43, wid=[(.65, .085), (.5, .082)], dep=[(.65, .118), (.72, .115), (.5, .12)], arm=(0.045, 0.036), leg=(0.085, 0.064), nk=0.034),
+    'rickley': dict(ft=0.15, top=.965, chin=.805, eye=.88, hw=.126, hd=.153, sh=.738, so=0.122, tip=.385, cr=.405, wid=[(.6, .09), (.48, .092)], dep=[(.6, .135), (.7, .12), (.48, .135)], arm=(0.05, 0.038), leg=(0.1, 0.078), nk=0.04),
+    'charig': dict(ft=0.14, top=.935, chin=.79, eye=.895, hw=.106, hd=.14, sh=.72, so=0.13, tip=.36, cr=.42, wid=[(.6, .092), (.48, .088)], dep=[(.58, .17), (.7, .15), (.48, .15)], arm=(0.055, 0.045), leg=(0.105, 0.075), nk=0.045)}
 P = ['neckT', 'hx', 'hy', 'hz', 'neck', 'torso', 'hipL', 'hipW', 'hipD', 'belW', 'belD', 'cheW', 'cheD', 'clav', 'armL', 'armT', 'foreT', 'legL', 'thiT', 'shiT', 'hand', 'foot']
 
 
@@ -41,8 +41,29 @@ def solve(who, spec):
     x0 = np.zeros(len(P)); x0[1:4] = np.log(1.7) if who == 'kenji' else 0; x0[5] = -.3 * (who == 'kenji'); x0[P.index('legL')] = -.4 * (who == 'kenji'); s = least_squares(lambda y: f(y - 1), 1 + x0, diff_step=.03, max_nfev=25); s.x = s.x - 1; f(s.x); print(who, 'residuals %', {k: round(float(v) * 100, 1) for k, v in best.items() if abs(v) > .004}); return warpof(s.x)
 
 
+def profiles(who):
+    """Silhouette curves from the sheets, in fractions of total height: depth front/back (side views), leg edges and the slope of the shoulders (back view)."""
+    import refs
+    t = T[who]; M = refs.masks(who); ys = np.arange(.07, t['sh'] + .06, .02); out = {'y': ys.round(3).tolist()}; zf, zb = [], []
+    for vi, sg in ((1, -1), (3, 1)):
+        m = M[vi][0]; r = np.where(m.any(1))[0]; y0, h = r[-1], r[-1] - r[0]; f, b = [], []
+        for y in ys:
+            x = np.where(m[int(y0 - y * h)])[0]; lo, hi = x[0] / h, x[-1] / h; f.append(max(lo * sg, hi * sg)); b.append(min(lo * sg, hi * sg))
+        f, b = np.array(f), np.array(b); k = (ys > t['cr'] + .12) & (ys < t['sh'] - .08); c = ((f + b) / 2)[k].mean(); f -= c; b -= c
+        if who == 'kenji': q = (ys > .24) & (ys < .4); b[q] = np.interp(ys[q], ys[~q], b[~q])  # without the tail
+        if who == 'charig': q = ys > .57; f[q] = np.interp(ys[q], [.57, ys[-1]], [f[~q][-1], f[~q][-1] - .03])  # without the tongue
+        zf.append(f); zb.append(b)
+    sm = lambda a: np.convolve(np.pad(a, 2, 'edge'), [.1, .2, .4, .2, .1], 'valid').round(4).tolist()
+    out['zf'], out['zb'] = sm(np.mean(zf, 0)), sm(np.mean(zb, 0)); m = M[2][0]; r = np.where(m.any(1))[0]; y0, h = r[-1], r[-1] - r[0]; yl = np.arange(.1, min(t['cr'] - .03, t['tip'] - .03), .02); xo, xi = [], []; cx = np.mean([np.where(m[int(y0 - y * h)])[0][[0, -1]].mean() for y in np.arange(t['cr'], t['sh'], .03)])
+    for y in yl:
+        x = np.where(m[int(y0 - y * h)])[0]; g = np.diff(x); xo.append((x[-1] - x[0]) / 2 / h); xi.append(g.max() / 2 / h if g.max() > 3 else .004)
+    out['yl'], out['xo'], out['xi'] = yl.round(3).tolist(), sm(np.array(xo)), sm(np.array(xi)); xs = np.linspace(t['nk'] * 1.3, t['so'], 8); top = []
+    for x in xs: top.append(np.mean([(y0 - np.where(m[:, int(cx + sg * x * h)] & (np.arange(len(m)) > y0 - (t['chin'] + .02) * h))[0][0]) / h for sg in (1, -1)]))
+    out['sx'], out['sy'] = xs.round(4).tolist(), np.round(top, 4).tolist(); return out
+
+
 if __name__ == '__main__':
-    p = HERE + '/fitted.json'; F = json.load(open(p)) if os.path.exists(p) else {}; os.environ['RPG_CHARS_FIT'] = '0'
+    p = HERE + '/fitted.json'; F = json.load(open(p)) if os.path.exists(p) else {}; q = HERE + '/profiles.json'; G = json.load(open(q)) if os.path.exists(q) else {}; os.environ['RPG_CHARS_FIT'] = '0'
     from specs import CHARS
-    for w in sys.argv[1:] or T: F[w] = solve(w, CHARS[w])
-    json.dump(F, open(p, 'w'), indent=0)
+    for w in sys.argv[1:] or T: F[w] = solve(w, {**CHARS[w], 'prof': None}); G[w] = profiles(w)
+    json.dump(F, open(p, 'w'), indent=0); json.dump(G, open(q, 'w'))

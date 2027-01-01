@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { ActorView, AnimName, AttachSlot, CharId } from '../core/types';
 import { anims, FPS, loadChar, ready, type CharData } from './data';
 import { material, type Extra } from './materials';
+import { chopsticks, dinnerFork, disposeProp } from './props';
 import { copyPose, mix, NB, newPose, sample, upperMask, type Pose } from './pose';
 
 type Stance = 'normal' | 'combat' | 'combat2H' | 'aim' | 'sneak';
@@ -36,6 +37,8 @@ export class HumanActor implements ActorView {
   private skel: THREE.Skeleton | null = null;
   private slots = {} as Record<AttachSlot, THREE.Group>;
   private held = {} as Partial<Record<AttachSlot, THREE.Object3D>>;
+  /** Props the character brings along until something else is put in that hand. */
+  private own: THREE.Object3D[] = [];
   private full: Action | null = null;
   private upper: Action | null = null;
   private pose: Pose = newPose();
@@ -59,6 +62,7 @@ export class HumanActor implements ActorView {
     this.root.name = id; this.body.scale.setScalar(s); this.root.add(this.body);
     const y = { handR: 0.45, handL: 0.45, back: 0.68, hip: 0.5, head: 1 };
     for (const k of SLOTS) { const g = (this.slots[k] = new THREE.Group()); g.position.set(k === 'handR' ? -0.3 : k === 'handL' ? 0.3 : 0, y[k] * o.height, k === 'back' ? -0.15 : 0); this.body.add(g); g.visible = false; }
+    if (id === 'allen') { this.own = [dinnerFork(), chopsticks()]; this.attach('handR', this.own[0]); this.attach('handL', this.own[1]); }
     const d = ready.get(file);
     if (d) this.setup(d); else loadChar(file).then((c) => { if (!this.gone) this.setup(c); }, (e) => console.error(`[chars] ${file}`, e));
   }
@@ -277,6 +281,7 @@ export class HumanActor implements ActorView {
   dispose() {
     this.gone = true;
     for (const k of SLOTS) this.attach(k, null);
+    for (const o of this.own) disposeProp(o);
     for (const m of this.mats) m.dispose();
     this.skel?.dispose(); this.root.removeFromParent(); this.meshes.length = 0; this.mats.length = 0; this.data = null;
   }

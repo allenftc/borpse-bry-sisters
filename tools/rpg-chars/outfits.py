@@ -14,7 +14,7 @@ def hem_band(D, m, y0, y1, layer, col, bulge=.0015, f=None): D.add(band(m, -(m.v
 def allen(D, coat='#ea7420', layer='twill', trim=None, tie='#e56f1c', king=False):
     H, u = D.H, D.u; tr = D.bottom(leg=1.93, gap=.017 * u, slack=(1.05, 1.07), stack=.1, seed=4); D.add(hem(tr, .004 * u), 'twill', '#57565a'); leg_cuffs(D, tr, 1.8, 1.935, 'twill', '#57565a')
     for L in 'LR': shoe(D, L, 'derby', sole_h=.026, h=1.0, w=1.05)
-    c = D.top(sleeve=1.02, hem=.322 * H, gap=.016 * u, sgap=.022 * u, neck=.0, neckdrop=(.012 * u, 0), slack=(1.025, 1.02), sl=(1.1, 1.16), taper=.05, seed=5); s = Surface(c); D.add(hem(c, .004 * u), layer, coat); rolled_cuffs(D, c, .84, 1.03, layer, coat)
+    c = D.top(sleeve=1.2, hem=.322 * H, gap=.016 * u, sgap=.022 * u, neck=.0, neckdrop=(.012 * u, 0), slack=(1.025, 1.02), sl=(1.1, 1.16), taper=.05, seed=5); s = Surface(c); D.add(hem(c, .004 * u), layer, coat); rolled_cuffs(D, c, 1.0, 1.21, layer, coat)
     hem_band(D, c, .322 * H, .336 * H, layer, coat); stand_collar(D, c, .03, layer, coat, lean=.25, open_=.12, lift=.004)
     top, low = .722 * H, .324 * H; w = .078 * H
     for x in (-w, w): placket(D, s, x, top - .01 * H, low, .006 * u, .0016 * u, layer, coat, xf=lambda y, x=x: x * np.clip(1.0 + .06 * (1 - (y - low) / (top - low)), 0, 2))
@@ -42,10 +42,10 @@ def crown(D, r=None, y=None, h=.085, col='#e2ad3c'):
 def kenji(D, crm='#efe5d0'):
     H, u = D.H, D.u; m = D.shells[2].copy(); n0 = m.n(); ny = D.J['neck'][1]
     # one-piece: torso, short legs and sleeves cut from the same shell
-    m = clip(m, 1.66 - m.a['lt']); m = clip(m, .9 - m.a['at']); m = clip(m, ny + .012 * u - m.v[:, 1]); g = .012 * u * (1 + 1.1 * np.clip(m.a['lt'] - .2, 0, .9)) * np.clip((ny + .03 * u - m.v[:, 1]) / (.05 * u) + .3, .3, 1); D.loosen(m, g, 14); J = D.J
+    m = clip(m, 1.66 - m.a['lt']); m = clip(m, .9 - m.a['at']); m = clip(m, ny + .012 * u - m.v[:, 1]); g = .012 * u * (1 + 1.1 * np.clip(m.a['lt'] - .2, 0, .9)) * np.clip((ny + .03 * u - m.v[:, 1]) / (.05 * u) + .3, .3, 1); D.loosen(m, g, 26); J = D.J
     m = clip(m, 1.55 - m.a['lt']); m = clip(m, .78 - m.a['at']); lt, at = m.a['lt'], m.a['at']; pin = np.maximum(np.clip((m.v[:, 1] - ny + .03 * u) / (.02 * u), 0, 1), np.maximum(np.clip((lt - 1.47) / .06, 0, 1), np.clip((at - .7) / .06, 0, 1)) * .7)
-    def sf(a, e, d): l = a['lt'][e].mean(1); dy = d[:, 1] ** 2; leg = (l > .2) & (a['at'][e].mean(1) < 0); return np.where(leg, 1.05 * (1 - dy) + 1.14 * dy, 1.02)
-    m = simulate(m, D.col, gap=.006 * u, slack=sf, pin=pin, seed=3, bend=.3); D.col = Collider(m, D.cshell); D.hide |= (D.bodyf['y'] < ny - .005 * u) & (D.bodyf['lt'] < 1.45) & (D.bodyf['at'] < .68) & (D.W[:mh.NB, D.rig.names.index('head')] < .5)
+    def sf(a, e, d): l = a['lt'][e].mean(1); dy = d[:, 1] ** 2; leg = (l > .2) & (a['at'][e].mean(1) < 0); return np.where(leg, 1.02 * (1 - dy) + 1.07 * dy, 1.0)
+    m = simulate(m, D.col, gap=.006 * u, slack=sf, pin=pin, seed=3, bend=.7); D.col = Collider(m, D.cshell); D.hide |= (D.bodyf['y'] < ny - .005 * u) & (D.bodyf['lt'] < 1.45) & (D.bodyf['at'] < .68) & (D.W[:mh.NB, D.rig.names.index('head')] < .5)
     m.a['legs'] = (lt > .25) * 1.; s = Surface(m); D.add(hem(m, .004 * u), 'fleece', crm, tile=.05); D.add(band(m, m.a['at'], .7, .785, .002 * u, .004 * u), 'rib', crm); D.add(band(m, m.a['lt'], 1.47, 1.555, .0025 * u, .004 * u), 'rib', crm)
     placket(D, s, 0, .55 * H, .2 * H, .004 * u, .0014 * u, 'cotton', crm); buttons(D, s, [(0, y * H, 0) for y in (.5, .38, .28)], .0085, '#e6dcc6', rough=.35)
     scarf(D, s); return m
@@ -94,12 +94,12 @@ def drawstrings(D, s, y0, ln, x=.03, col='#cfc5b2', tip='#b9b0a0'):
 
 
 def hoodie(D, col, hem_, sleeve=1.93, gap=.03, neck=.03, seed=6, pocket_=True, strings=True, sl=(1.1, 1.14), hood_=True, size=1., tie=None):
-    H, u = D.H, D.u; m = D.top(sleeve=sleeve, hem=hem_, gap=gap * u, sgap=gap * .8 * u, neck=.004 * u, neckdrop=(.028 * u, -.004), slack=(1.06, 1.05), sl=sl, taper=.02, seed=seed, bend=.35, grav=4e-5); s = Surface(m); D.add(hem(m, .006 * u), 'fleece', col)
+    H, u = D.H, D.u; m = D.top(sleeve=sleeve, hem=hem_, gap=gap * u, sgap=gap * .8 * u, neck=-.012 * u, neckdrop=(.04 * u, -.004), slack=(1.06, 1.05), sl=sl, taper=.02, seed=seed, bend=.35, grav=4e-5); s = Surface(m); D.add(hem(m, .006 * u), 'fleece', col)
     D.add(band(m, m.a['at'], sleeve - .2, sleeve + .005, .004 * u, .006 * u), 'rib', col); hem_band(D, m, hem_, hem_ + .045 * u, 'rib', col, .005)
     for L in (1, -1):  # shoulder seams
         pass
     if hood_: hood(D, m, 'fleece', col, size)
-    if strings: drawstrings(D, s, D.J['neck'][1] - .045 * u, (.15 * u, .16 * u), .032, tie or col, tie or col)
+    if strings: drawstrings(D, s, D.J['neck'][1] - .068 * u, (.15 * u, .16 * u), .032, tie or col, tie or col)
     if pocket_:
         w, h = .26 * u, .12 * u; y = hem_ + .045 * u + h / 2 + .006 * u; pocket(D, s, (0, y, 0), np.array([1., 0, 0]), UP, -FW, w, h, 'fleece', col, thick=.005, puff=.006, stitch=None, hf=None); 
     return m, s
@@ -144,12 +144,12 @@ def kingger(D):
             A = np.linspace(.15, .42, 9); ps = [top2(surf, pos, t, abs(sd - (1.0 - .5 * (t - .1))), u) for t in A]; D.add(strip([x[0] for x in ps], np.array([x[1] for x in ps]), np.array([x[2] for x in ps]), .016 * u, .0014 * u), 'leather', '#9c1420')
         A = np.linspace(.5, np.pi - .5, 12)
         for t in (.02, .05, .08): ps = [top2(surf, pos, t, a, u) for a in A]; D.add(strip([x[0] for x in ps], np.array([x[1] for x in ps]), np.array([x[2] for x in ps]), .022 * u, .002 * u), 'leather', '#9c1420')
-    toolbelt(D, tr, .492 * H); s = Surface(tr); m, sh = hoodie(D, '#bcb09a', .495 * H, 1.93, .024, seed=8, size=.66); return m
+    toolbelt(D, tr, .492 * H); s = Surface(tr); m, sh = hoodie(D, '#bcb09a', .495 * H, 1.93, .024, seed=8, size=.56); return m
 
 
 def quilted(D, col='#5d4024'):
     """Open jacket over a shirt that is already on."""
-    H, u = D.H, D.u; h = .462 * H; m = D.top(sleeve=1.9, hem=h, gap=.026 * u, sgap=.026 * u, neck=.02 * u, neckdrop=(.03 * u, 0), slack=(1.03, 1.05), sl=(1.07, 1.14), taper=.03, seed=11, bend=.5); z = m.v[:, 2] - D.J['chest'][2]; y = m.v[:, 1]; ed = np.interp(y, [h, .6 * H, .7 * H, .8 * H], [.072 * u, .062 * u, .058 * u, .045 * u]); m0 = m; m = clip(m, np.where(z > 0, np.abs(m.v[:, 0]) - ed, .2))
+    H, u = D.H, D.u; h = .462 * H; m = D.top(sleeve=1.9, hem=h, gap=.026 * u, sgap=.022 * u, neck=.004 * u, neckdrop=(.03 * u, 0), slack=(1.03, 1.05), sl=(1.07, 1.14), taper=.03, seed=11, bend=.5); z = m.v[:, 2] - D.J['chest'][2]; y = m.v[:, 1]; ed = np.interp(y, [h, .6 * H, .7 * H, .8 * H], [.072 * u, .062 * u, .058 * u, .045 * u]); m0 = m; m = clip(m, np.where(z > 0, np.abs(m.v[:, 0]) - ed, .2))
     s = Surface(m); D.add(hem(m, .009 * u, .016 * u), 'quilt', col); hem_band(D, m, h, h + .03 * u, 'suede', '#543a22', .004); D.add(band(m, m.a['at'], 1.76, 1.91, .004 * u, .006 * u), 'suede', '#543a22')
     for sg in (1, -1):
         ys = np.linspace(.775 * H, h + .004, 30); xs = sg * (np.interp(ys, [h, .6 * H, .7 * H, .8 * H], [.072 * u, .062 * u, .058 * u, .045 * u]) + .012 * u); p, n, W = s.ray(np.stack([xs, ys, np.full(30, .8)], 1), -FW); n = smooth_grid(n, (30, 1), 6); M = strip(p, n, W, .024 * u, .004 * u); orient(M, n.mean(0)); D.add(M, 'suede', '#4f361f'); q = p - np.array([sg, 0, 0]) * .0135 * u + n * .001 * u; D.add(tube(q, .0026 * u, W, 6), 'metal', '#3b3226', metal=.8, rough=.5)
@@ -193,7 +193,7 @@ def soldier(D, rank=0, red='#7d1420', archer=False):
 def helmet(D, rank=0, archer=False, col='#9a968e', gold='#c8922e'):
     u = D.u; b = D.v[:mh.NB]; hi = D.rig.names.index('head'); hv = b[D.W[:mh.NB, hi] > .95]; top = hv[:, 1].max(); chin = b[mh.tb('chin/chin-height-incr')[0], 1].min(); hh = top - chin; up = hv[hv[:, 1] > chin + .62 * hh]; cx, cz = 0, (up[:, 2].min() + up[:, 2].max()) / 2; rx, rz_ = (up[:, 0].max() - up[:, 0].min()) / 2 + .014 * u, (up[:, 2].max() - up[:, 2].min()) / 2 + .016 * u; W = D.w('head'); y0 = chin + .7 * hh; N = 40; ht = top + .012 * u - y0
     if archer:  # cloth wrap cap
-        rows = [np.stack([np.sin(a) * rx * r, y0 + ht * y, cz + np.cos(a) * rz_ * r], 1) for a in [np.linspace(0, 2 * np.pi, N + 1)] for r, y in ((1.02, -.12), (1.1, -.05), (1.13, .1), (1.1, .25), (1.06, .34), (1.05, .5), (.9, .85), (.6, 1.07), (.25, 1.14), (.001, 1.15))]; M = loft(rows, np.tile(W, (N + 1, 1)))
+        rows = [np.stack([np.sin(a) * rx * r, np.full(N + 1, y0 + ht * y), cz + np.cos(a) * rz_ * r], 1) for a in [np.linspace(0, 2 * np.pi, N + 1)] for r, y in ((1.02, -.12), (1.1, -.05), (1.13, .1), (1.1, .25), (1.06, .34), (1.05, .5), (.9, .85), (.6, 1.07), (.25, 1.14), (.001, 1.15))]; M = loft(rows, np.tile(W, (N + 1, 1)))
         if (M.n() * (M.v - [0, y0, cz])).sum() < 0: M.flip()
         D.add(M, 'linen', '#8a2a1c'); return
     pr = [(.99, -.02), (1.06, -.02), (1.07, .06), (1.05, .12), (1.02, .14), (1.0, .4), (.9, .7), (.7, .93), (.42, 1.1), (.18, 1.22), (.06, 1.36), (.02, 1.62), (.001, 1.66)]; a = np.linspace(0, 2 * np.pi, N + 1); rows = [np.stack([np.sin(a) * rx * r * (1 + .0 * a), np.full(N + 1, y0 + ht * y), cz + np.cos(a) * rz_ * r], 1) for r, y in pr]; M = loft(rows, np.tile(W, (N + 1, 1)))
@@ -216,7 +216,7 @@ def villager(D, top='#7a4a2a', legs='#3a3d45', shoe_='#33241a', kind='shirt', la
     h = (.47 if hem_ is None else hem_) * H
     if kind == 'hoodie': hoodie(D, top, h, seed=seed + 1); s = None
     else:
-        m = D.top(sleeve=sleeve, hem=h, gap=.014 * u, sgap=.018 * u, neck=0, neckdrop=(.022 * u, 0), slack=(1.04, 1.03), sl=(1.07, 1.1), taper=.03, seed=seed + 1); s = Surface(m); D.add(hem(m, .004 * u), layer, top); D.add(band(m, m.a['at'], sleeve - .12, sleeve + .005, .003 * u), layer, cuffs or top)
+        m = D.top(sleeve=sleeve, hem=h, gap=.014 * u, sgap=.018 * u, neck=.02 * u, neckdrop=(.022 * u, 0), slack=(1.04, 1.03), sl=(1.07, 1.1), taper=.03, seed=seed + 1); s = Surface(m); D.add(hem(m, .004 * u), layer, top); D.add(band(m, m.a['at'], sleeve - .12, sleeve + .005, .003 * u), layer, cuffs or top)
         if layer != 'fleece': placket(D, s, 0, D.J['neck'][1] - .03 * u, h + .004, .032 * u, .0025 * u, layer, top); ys = np.linspace(D.J['neck'][1] - .06 * u, h + .05 * u, 5); buttons(D, s, [(0, y, 0) for y in ys], .0085, '#d8cfbf' if layer != 'plaid' else '#1c1512'); fold_collar(D, m, layer, top, .028, .046, .03, .13, .008)
         else: stand_collar(D, m, .018, 'rib', top, open_=.0)
         if vest:
@@ -229,14 +229,14 @@ def villager(D, top='#7a4a2a', legs='#3a3d45', shoe_='#33241a', kind='shirt', la
                 for bk in (0, 1): placket(D, s, sg * .075 * u, D.J['neck'][1] - .025 * u, h + .003, .026 * u, .004 * u, 'rib', straps, back=bool(bk), tile=.1)
     if scarf_ and s: scarf(D, s, scarf_)
     if belt_ and kind != 'hoodie' and h > .44 * H: belt(D, tr, h - .006 * u, .034 * u, .004, 'leather', '#3b2212', lift=.006)
-    if cap: cap_(D, cap)
+    if cap: cap_(D, cap, brim=cap)
 
 
 def robe(D, col='#3a5a4a', trim='#b98a3a', layer='linen', inner='#d8c9ac', sash='#8a2f1c', head=None, sleeve=1.8, seed=41, hem_=.1, hood_=None, vest=None):
     """Long tunic or gown to the ankle with a sash."""
     H, u = D.H, D.u; tr = D.bottom(leg=1.9, gap=.012 * u, seed=seed, sim=False); D.add(hem(tr), 'linen', '#4a3c2c')
     for L in 'LR': shoe(D, L, 'derby', '#5a3a20', '#24170e', .016, .95, 1., 1., 'leather')
-    m = D.top(sleeve=sleeve, hem=hem_ * H, gap=.016 * u, sgap=.026 * u, neck=.0, neckdrop=(.02 * u, 0), slack=(1.06, 1.02), sl=(1.12, 1.1), taper=-.16, seed=seed + 1, bend=.15); s = Surface(m); D.add(hem(m, .005 * u), layer, col); hem_band(D, m, hem_ * H, hem_ * H + .035 * u, 'brocade', trim, .003); D.add(band(m, m.a['at'], sleeve - .13, sleeve + .005, .004 * u), 'brocade', trim); belt(D, m, .6 * H, .07 * u, .006, 'cotton', sash, lift=.006); placket(D, s, 0, D.J['neck'][1] - .02 * u, .6 * H, .05 * u, .003 * u, 'brocade', trim)
+    m = D.top(sleeve=sleeve, hem=hem_ * H, gap=.016 * u, sgap=.026 * u, neck=.0, neckdrop=(.02 * u, 0), slack=(1.06, 1.02), sl=(1.12, 1.1), taper=-.16, seed=seed + 1, bend=.15); s = Surface(m); D.add(hem(m, .005 * u), layer, col); hem_band(D, m, hem_ * H, hem_ * H + .035 * u, 'brocade', trim, .003); D.add(band(m, m.a['at'], sleeve - .13, sleeve + .005, .004 * u), 'brocade', trim); belt(D, m, .6 * H, .07 * u, .006, 'cotton', sash, lift=.006); placket(D, s, 0, D.J['neck'][1] - .06 * u, .6 * H, .05 * u, .003 * u, 'brocade', trim)
     if vest: v = clip(m.copy(), .15 - m.a['at']); z = v.v[:, 2] - D.J['chest'][2]; v = clip(v, np.where(z > 0, np.abs(v.v[:, 0]) - .07 * u, .2)); v = clip(v, v.v[:, 1] - .42 * H); v.v = smooth(v.v, v.t, 4) + v.n() * .012 * u; D.add(hem(v, .006 * u), 'brocade', vest)
     if not hood_: stand_collar(D, m, .02, 'brocade', trim, open_=.1)
     return m

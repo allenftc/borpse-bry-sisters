@@ -101,7 +101,7 @@ function manage() {
     if (!e) return;
     made++;
     if (yaw !== null) e.yaw = yaw;
-    setPassive(e, W.level === 0);
+    setPassive(e, W.level === 0 || W.hidden);
     if (route) setPatrol(e, route, 1.6);
     sentries.push({ key, e, kind });
   };
@@ -263,6 +263,8 @@ export function updateKebab(dt: number) {
   const hs = HIDE_SPOTS.find((h) => Math.hypot(h.x - p.pos.x, h.z - p.pos.z) < h.r + 0.5);
   const was = W.hidden;
   W.hidden = !!hs && still;
+  // nobody can chase what they can't see; breaking cover sets them off again
+  if (W.level && W.hidden !== was) for (const e of enemies.list) if (e.alive && (e.tag === 'kk:hunt' || e.tag === 'kk:guard')) setPassive(e, W.hidden);
   if (W.hidden && !was) { sfx('rustle'); if (!hinted) { hinted = true; G.ctx.ui.toast('Hidden', `${hs!.label}. Keep still and nobody can see you`, '🧺'); } }
   scanT -= dt;
   if (scanT <= 0) {
@@ -288,7 +290,7 @@ export function updateKebab(dt: number) {
   if (W.level > 0) {
     waveT -= dt;
     const n = enemies.countTag('kk:hunt');
-    if (waveT <= 0 && n < 3 + W.level * 2 && W.unseen < 6) {
+    if (waveT <= 0 && n < 3 + W.level * 2 && W.unseen < 6 && !W.hidden) {
       waveT = 17 - W.level * 1.5;
       // from round a corner, never on top of you
       for (let k = 0; k < 10; k++) {

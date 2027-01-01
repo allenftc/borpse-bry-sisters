@@ -186,7 +186,7 @@ def strip(pts, nrm, W, width, thick, taper=None, closed=False, prof=5, side=None
 
 def tube(pts, rad, W, seg=8, cap=True, flat=1., up=None):
     """Swept round section. rad: number or per-point."""
-    pts = np.asarray(pts, float); k = len(pts); rad = np.broadcast_to(np.asarray(rad, float), (k,)); t = np.gradient(pts, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-12
+    pts = np.asarray(pts, float); k = len(pts); rad = np.broadcast_to(np.asarray(rad, float), (k,)); t = np.gradient(pts, axis=0); t[np.linalg.norm(t, axis=1) < 1e-9] = [0, -1, 1e-3]; t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-12
     n = np.cross(t[0], [0, 1, 0.] if up is None else up); n = n if np.linalg.norm(n) > .05 else np.cross(t[0], [1, 0, 0.]); n /= np.linalg.norm(n); F = []
     for i in range(k): n = n - t[i] * (n @ t[i]); n /= np.linalg.norm(n); F.append((n, np.cross(t[i], n)))
     a = np.linspace(0, 2 * np.pi, seg, endpoint=False); V = np.concatenate([pts[i] + rad[i] * (np.cos(a)[:, None] * F[i][0] + np.sin(a)[:, None] * F[i][1] * flat) for i in range(k)]); T = []

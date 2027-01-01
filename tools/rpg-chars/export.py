@@ -53,11 +53,12 @@ def write(name, rig, parts, meta, keep=(1., .4, .14)):
     def put(a):
         nonlocal o
         b = a.tobytes(); b += b'\0' * (-len(b) % 4); buf.append(b); r = [o, a.size]; o += len(b); return r
-    names = list(parts); ms = [parts[k][0] for k in names]; mo = [dict(parts[k][1]) for k in names]; CAP = dict(skin=15000, cloth=int(26000 * keep[0]), detail=5200, hair=10 ** 9)
-    for i, l in enumerate(lods(ms, [[min(1, CAP[k] / len(m.t))] for k, m in zip(names, ms)])):
+    names = list(parts); ms = [parts[k][0] for k in names]; mo = [dict(parts[k][1]) for k in names]; CAP = dict(skin=int(15000 * max(.55, keep[0]) * .87), cloth=int(22500 * keep[0]), detail=3800, hair=10 ** 9)
+    big = lambda: [Mesh(m.v + d['curse'], m.t, m.a) if 'curse' in d else m for m, d in zip(ms, mo)]  # judge detail on the opened-up shape
+    for i, l in enumerate(lods(big(), [[min(1, CAP[k] / len(m.t))] for k, m in zip(names, ms)])):
         if 'cid' in ms[i].a or CAP[names[i]] >= len(ms[i].t): continue
         u, t = np.unique(l[0], return_inverse=True); m = ms[i]; ms[i] = Mesh(m.v[u], t.reshape(-1, 3), {k: x[u] for k, x in m.a.items()}); mo[i] = {k: x[u] for k, x in mo[i].items()}
-    parts = {k: (m, d) for k, m, d in zip(names, ms, mo)}; L = lods(ms, [[x * {'detail': .5}.get(k, 1) for x in keep[1:]] for k in names]); L = [[m.t[(m.a['cid'][m.t[:, 0]] % q) < 1] for q in (2, 5)] if 'cid' in m.a else l for m, l in zip(ms, L)]; off = rig.rest_offsets(); inv = []
+    parts = {k: (m, d) for k, m, d in zip(names, ms, mo)}; L = lods(big(), [[x * {'detail': .5}.get(k, 1) for x in keep[1:]] for k in names]); L = [[m.t[(m.a['cid'][m.t[:, 0]] % q) < 1] for q in (2, 5)] if 'cid' in m.a else l for m, l in zip(ms, L)]; off = rig.rest_offsets(); inv = []
     for R, j in zip(rig.R, rig.J): M = np.eye(4); M[:3, :3] = R.T; M[:3, 3] = -R.T @ j; inv += [round(float(x), 6) for x in M.T.ravel()]
     H['bones'] = rig.names; H['parent'] = rig.parent; H['offset'] = [round(float(x), 5) for x in off.ravel()]; H['inv'] = inv; H['parts'] = []
     for n, m, l in zip(names, ms, L):

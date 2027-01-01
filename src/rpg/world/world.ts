@@ -2,9 +2,14 @@ import * as THREE from 'three';
 import { REGIONS, WORLD_HALF } from '../core/layout';
 import type { Ctx, Quality, RegionId, WorldApi } from '../core/types';
 import { buildRegions } from '../regions';
+import { createAmbient } from './ambient';
 import { addClear, bakeGrass, buildField, heightAt, paintPath, waterLevelAt } from './field';
+import { createGrass } from './grass';
 import { texturesReady } from './materials';
+import { createShadowCuller } from './shadows';
 import { loadGround, makeBackdrop, Terrain } from './terrain';
+import { createVegetation, plant } from './vegetation';
+import { createWater } from './water';
 
 /** World calls beyond the shared contract. */
 export interface WorldExtra {
@@ -51,14 +56,18 @@ export function createWorld(build: (c: Ctx) => void | Promise<void> = buildRegio
       if (!g) { g = new THREE.Group(); g.name = 'region:' + id; groups.set(id, g); }
       return g;
     },
-    placeTree() { /* scattered later */ },
+    placeTree(_region, kind, x, z, scale, yaw) { plant(c, kind, x, z, scale, yaw); },
     async init(ctx) {
       c = ctx;
+      let mark = performance.now();
+      const lap = (what: string) => { const n = performance.now(); console.info(`[world] ${what} ${Math.round(n - mark)}ms`); mark = n; };
       const tex = loadGround(ctx.quality === 'low' || ctx.quality === 'medium' ? 512 : 1024);
       buildField();
+      lap('field');
       ctx.physics.heightAt = heightAt;
       await new Promise((r) => setTimeout(r, 0));
       await build(ctx);
+      lap('regions');
       bakeGrass((x, z) => {
         for (const k of ctx.physics.near(x, z, 0.3)) {
           if (k.y1 - heightAt(x, z) < 0.12 || k.y0 > heightAt(x, z) + 1.2) continue;
@@ -67,12 +76,26 @@ export function createWorld(build: (c: Ctx) => void | Promise<void> = buildRegio
         }
         return false;
       });
+      lap('bake grass');
       const g = await tex;
+      lap('ground textures');
       terrain = new Terrain(g);
       backdrop = makeBackdrop(g);
+      lap('terrain');
       outdoor.push(terrain.mesh, backdrop);
+      const water = createWater(), grass = createGrass(ctx.quality), veg = await createVegetation(ctx), life = createAmbient(ctx);
+      subs.push(
+        { update: (dt) => water.update(dt), dispose: water.dispose },
+        { beforeRender: (x) => grass.beforeRender(x.camera, heightAt), setQuality: grass.setQuality, dispose: grass.dispose },
+        { update: veg.update, beforeRender: (x) => veg.beforeRender(x.camera), setQuality: veg.setQuality, dispose: veg.dispose },
+        { update: life.update, beforeRender: (x) => life.beforeRender(x.camera), setQuality: life.setQuality, dispose: life.dispose },
+      );
+      const casters = createShadowCuller(groups.values());
+      subs.push({ beforeRender: (x) => casters.update(x.camera.position), setQuality: casters.setQuality, dispose() {} });
+      outdoor.push(water.group, grass.group, veg.group, life.group);
       for (const o of outdoor) ctx.scene.add(o);
       for (const gr of groups.values()) ctx.scene.add(gr);
+      lap('water, plants, ambient');
       // the edge of the world
       const e = WORLD_HALF - 14;
       for (const s of [-1, 1]) {
@@ -107,6 +130,9 @@ export function createWorld(build: (c: Ctx) => void | Promise<void> = buildRegio
       for (const o of outdoor) o.visible = !inside;
       if (inside) return;
       terrain.update(ctx.camera);
+      // hills only throw shadows worth paying for when the sun is low
+      const h = ctx.gfx.hour;
+      terrain.mesh.castShadow = ctx.quality === 'ultra' || (ctx.quality === 'high' && (h < 8.5 || h > 16.5));
       for (const s of subs) s.beforeRender?.(ctx);
     },
     dispose() { terrain?.dispose(); backdrop?.geometry.dispose(); for (const s of subs) s.dispose(); },

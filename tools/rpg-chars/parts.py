@@ -7,7 +7,7 @@ UP = np.array([0, 1., 0]); FW = np.array([0, 0, 1.])
 
 def shoe(D, L, style='derby', col='#151313', sole='#0c0b0b', sole_h=.022, h=1., w=1., l=1., layer='leather', trim=None, shaft=0.):
     """Lofted shoe on the foot of side L. style: derby, boot, trainer."""
-    b = D.v[:mh.NB]; f = D.W[:mh.NB][:, [D.rig.names.index(x + L) for x in ('foot', 'toe')]].sum(1) > .6; p = b[f]; J = D.J; an = J['foot' + L]; sg = 1 if L == 'L' else -1; z0, z1 = p[:, 2].min(), p[:, 2].max(); ln = (z1 - z0) * 1.12 * l; wd = (p[:, 0].max() - p[:, 0].min()) * .53 * 1.08 * w; cx = (p[:, 0].max() + p[:, 0].min()) / 2; u = D.u; hh = (an[1] + .018 * u) * h; zs = z0 - (z1 - z0) * .05
+    b = D.v[:mh.NB]; f = D.W[:mh.NB][:, [D.rig.names.index(x + L) for x in ('foot', 'toe')]].sum(1) > .6; p = b[f]; J = D.J; an = J['foot' + L]; sg = 1 if L == 'L' else -1; z0, z1 = p[:, 2].min(), p[:, 2].max(); ln = (z1 - z0) * 1.24 * l; wd = (p[:, 0].max() - p[:, 0].min()) * .53 * 1.08 * w; cx = (p[:, 0].max() + p[:, 0].min()) / 2; u = D.u; hh = (an[1] + .018 * u) * h; zs = z0 - (z1 - z0) * .11
     sh = sole_h * u; nu, nv = 26, 17; U = np.linspace(0, 1, nu); V = np.linspace(0, np.pi, nv); ang = .1 * sg
     def width(t): a = np.clip(1 - np.abs(np.clip((t - .32) / .32, -1, 0)) ** 2.6, 0, 1) ** .5; b_ = np.clip(1 - np.abs(np.clip((t - .62) / .38, 0, 1)) ** 2.5, 0, 1) ** .5; return a * b_ * (.8 + .24 * np.exp(-((t - .72) / .2) ** 2) - .06 * np.exp(-((t - .42) / .14) ** 2))
     toe = .44 if style != 'trainer' else .42
@@ -178,7 +178,7 @@ def bowtie(D, c, n, W, w=.1, h=.05, col='#e8650f'):
 
 def belt(D, m, y, h, thick, layer, col, lift=.003, tilt=0., tile=None, **k):
     """Belt ring around the hips following garment m."""
-    a = np.linspace(0, 2 * np.pi, 72, endpoint=False); s = Surface(m); c = np.array([0, y, D.J['hips'][2]]); d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); p, n, W = s.ray(c + d * .6 * D.H + UP * 0, -d); n[:, 1] = 0; n /= np.linalg.norm(n, axis=1, keepdims=True); r = np.linalg.norm((p - c) * [1, 0, 1], axis=1)
+    a = np.linspace(0, 2 * np.pi, 72, endpoint=False); s = Surface(m.keep((m.a['at'] < .12)[m.t].all(1)) if 'at' in m.a else m); c = np.array([0, y, D.J['hips'][2]]); d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); p, n, W = s.ray(c + d * .6 * D.H + UP * 0, -d); n[:, 1] = 0; n /= np.linalg.norm(n, axis=1, keepdims=True); r = np.linalg.norm((p - c) * [1, 0, 1], axis=1)
     for _ in range(6): r = np.maximum(r, (np.roll(r, 1) + np.roll(r, -1)) / 2)
     p = c + d * r[:, None] + n * lift * D.u + FW[None] * 0; p[:, 1] = y + tilt * np.cos(a); W = np.tile(W.mean(0) * .3 + D.w('hips') * .7, (72, 1)); M = strip(p, n, W, h, thick * D.u, closed=True, side=np.tile(UP, (72, 1))); orient_out(M, c); D.add(M, layer, col, tile=tile, **k); return p, n, W, a
 def orient_out(M, c):

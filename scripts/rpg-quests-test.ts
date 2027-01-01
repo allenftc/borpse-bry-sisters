@@ -154,7 +154,8 @@ window.__boot = async () => {
           else {
             const k = m.kebab.king.pos();
             m.kebab.setWanted(0);
-            if (k) await tp(k, 9, 9); else if (p) await tp(p, 6, 6);
+            m.kebab.wantedState.suspicion = 0;
+            if (k) await tp(k, 19, 19); else if (p) await tp(p, 6, 6);
             await tick(1);
           }
           break;
@@ -241,6 +242,10 @@ try {
       console.log(`FAIL ${name}`, String((e as Error).message).slice(0, 600));
     }
   };
+  if (part === 'story' || part === 'all') {
+    await boot('?play&fresh&q=low');
+    await run('fresh game: opening plays, then q1 starts', `let t = 0; while (!m.core.G.s.quests.q1_bacon && t < 120) { await q.tick(1); t++; } if (!m.core.G.s.quests.q1_bacon || m.core.G.busy || g.player.locked) throw new Error(JSON.stringify([t, m.core.G.busy, g.player.locked])); return { seconds: t };`);
+  }
   await boot('?play&fresh&q=low&at=start');
 
   if (part === 'story' || part === 'all') {
@@ -252,11 +257,23 @@ try {
     for (const id of ['q2_tusks', 'q3_path', 'q4_upstream', 'q5_lag', 'q6_office', 'q7_king', 'q8_apple', 'q9_feast']) {
       await run(id, `return await q.playMain('${id}');`);
     }
-    await run('ending state', `return { lines: q.seen.lines, noWaypoint: window.__noWaypoint || [], conquered: g.quests.flag('kebab.conquered'), level: g.player.playerLevel(), tier: m.index.worldTiers().max };`);
+    await run('ending state', `for (let i = 0; i < 20 && g.ui.menu !== 'victory'; i++) await q.tick(1); window.__menu = g.ui.menu; g.ui.close(); await q.tick(1); return { menuAfterEnding: window.__menu, paused: g.paused, busy: m.core.G.busy, event: m.core.G.event, lines: q.seen.lines, noWaypoint: window.__noWaypoint || [], conquered: g.quests.flag('kebab.conquered'), level: g.player.playerLevel(), tier: m.index.worldTiers().max };`);
   }
 
   if (part === 'systems' || part === 'all') {
     if (part === 'systems') await run('setup', `for (const id of ['q1_bacon', 'q2_tusks']) m.core.G.s.quests[id] = { st: 'done', stage: 0, have: [], mask: [], d: {} }; for (const k in m.engine.QUESTS) {} m.engine.runs.clear(); return 'q1,q2 marked done';`);
+    await run('placement: anchors, pages, chests and truffles are on open ground', `
+      const L = await import('/src/rpg/quests/lore.ts'), P = await import('/src/rpg/quests/people.ts'), F = await import('/src/rpg/quests/folk.ts');
+      const list = [...L.PAGES.map((p) => ['page ' + p.id, p.at]), ...L.CHESTS.map((p, i) => ['chest ' + i, p]), ...L.GOLDEN.map((p, i) => ['gold ' + i, p]), ...[...P.PEOPLE, ...F.FOLK()].map((n) => ['npc ' + n.id, typeof n.at === 'function' ? n.at() : n.at])];
+      for (const d of Object.values(m.engine.QUESTS)) d.stages.forEach((st, s) => st.o.forEach((o, i) => { for (const [k, at] of (o.spots || []).entries()) list.push([d.id + ' ' + s + '.' + i + ' spot ' + k, at]); if (o.at) list.push([d.id + ' ' + s + '.' + i, o.at]); }));
+      const bad = [];
+      for (const [name, at] of list) {
+        const w = m.core.xz(at), v = m.core.spot(at, 0.6);
+        const moved = Math.hypot(v.x - w.x, v.z - w.z), lift = v.y - g.world.heightAt(v.x, v.z);
+        const exact = name.startsWith('npc') && typeof at === 'string';
+        if (!exact && (moved > 5 || !m.core.isFree(v.x, v.z, 0.5) || lift > 1.3)) bad.push(name + ' moved ' + moved.toFixed(1) + ' lift ' + lift.toFixed(1));
+      }
+      return { checked: list.length, bad };`);
     await run('bounty', `const ok = await q.doBounty(); if (!ok) throw new Error('not paid'); return m.index.bountyMeta();`);
     await run('raid won', `const s = m.core.G.s.raid, won = s.won; m.events.startRaid(2); for (let i = 0; i < 300 && m.index.raidState(); i++) { await q.tp({ x: 0, z: 10 }); await q.tick(1); q.killTag((e) => e.tag === 'raid'); if (g.enemies.boss) { g.enemies.boss.invulnerable = false; q.hit(g.enemies.boss); } } if (s.won !== won + 1) throw new Error('not won ' + JSON.stringify([s, m.index.raidState()])); return s;`);
     await run('raid lost', `const s = m.core.G.s.raid, lost = s.lost; await q.tp({ x: 400, z: 120 }); m.events.startRaid(2); for (let i = 0; i < 400 && m.index.raidState(); i++) await q.tick(2); if (s.lost !== lost + 1) throw new Error('not lost ' + JSON.stringify(m.index.raidState())); return { lost: s.lost, trampled: s.trampled };`);
@@ -272,21 +289,51 @@ try {
       // stand in front of one until spotted
       for (let i = 0; i < 40 && g.quests.wanted === 0; i++) { const e = guards.find((x) => x.alive); await q.tp({ x: e.pos.x + Math.sin(e.yaw) * 5, z: e.pos.z + Math.cos(e.yaw) * 5 }); await q.tick(0.3); }
       const spotted = g.quests.wanted;
-      for (let i = 0; i < 6; i++) { q.killTag((e) => e.tag.startsWith('kk:')); await q.tick(2); }
+      // swing at the King on his walk
+      m.kebab.king.summon(); await q.tick(1);
+      const k = m.kebab.king.pos();
+      if (!k) throw new Error('the King is not out');
+      await q.tp(k, 1.5, 1.5);
+      g.bus.emit('player:attack', { kind: 'light' });
+      for (let i = 0; i < 4; i++) await q.tick(1);
       const peak = g.quests.wanted;
       const hunters = g.enemies.countTag('kk:hunt');
       // escape: a hay cart, standing still
       await q.tp({ x: 20, z: -369 });
-      for (let i = 0; i < 120 && g.quests.wanted > 0; i++) { q.killTag((e) => e.tag === 'kk:hunt'); await q.tick(2); }
+      const trace = [];
+      for (let i = 0; i < 120 && g.quests.wanted > 0; i++) { await q.tick(2); const w = m.kebab.wantedState; if (i % 12 === 0) trace.push([w.level, w.hidden, Math.round(g.player.pos.x), Math.round(g.player.pos.z), Math.round(Math.hypot(g.player.vel.x, g.player.vel.z)*10)/10, g.player.mode, g.enemies.list.filter((e) => e.alive && Math.hypot(e.pos.x - g.player.pos.x, e.pos.z - g.player.pos.z) < 5).map((e) => [e.tag, e.state, e.alerted])]); }
+      window.__trace = trace;
       off();
-      if (!spotted || peak <= spotted || g.quests.wanted !== 0) throw new Error(JSON.stringify({ spotted, peak, end: g.quests.wanted, seenLv }));
+      if (!spotted || peak <= spotted || g.quests.wanted !== 0) throw new Error(JSON.stringify({ spotted, peak, end: g.quests.wanted, seenLv, trace }));
       return { spotted, peak, hunters, levels: seenLv };`);
     await run('buffet two waves', `await q.tp({ x: 0, z: 10 }); if (!m.events.startBuffet()) throw new Error('would not start ' + m.core.G.event); for (let i = 0; i < 200 && m.core.G.s.buffet.best < 2; i++) { await q.tick(1); q.killTag((e) => e.tag === 'buffet'); } const best = m.core.G.s.buffet.best; m.events.stopBuffet(); if (best < 2) throw new Error('best ' + best); return { best };`);
+    await run('jail and escape', `
+      delete m.core.G.s.flags['kebab.conquered'];
+      await q.tp({ x: 40, z: -440 });
+      m.kebab.setWanted(2);
+      g.bus.emit('player:death', { hit: null }); g.bus.emit('player:respawn', {});
+      for (let i = 0; i < 4; i++) await q.tick(0.5);
+      if (!m.kebab.wantedState.jailed) throw new Error('not jailed');
+      if (!q.press('kk:lock')) throw new Error('no lock');
+      await q.tick(0.5);
+      return { jailed: m.kebab.wantedState.jailed, wanted: g.quests.wanted };`);
+    await run('rematch and uprising', `
+      for (const id of ['q3_path']) m.core.G.s.quests[id] = { st: 'done', stage: 0, have: [], mask: [], d: {} };
+      if (!m.index.startRematch('boss_pathguppy')) throw new Error('rematch refused ' + m.core.G.event);
+      for (let i = 0; i < 100 && !(m.core.G.s.rematch.boss_pathguppy > 0); i++) { await new Promise((r) => setTimeout(r, 100)); await q.tick(1); const b = g.enemies.boss; if (b) { b.invulnerable = false; q.hit(b); } }
+      if (!(m.core.G.s.rematch.boss_pathguppy > 0)) throw new Error('rematch not won ' + m.core.G.event);
+      m.core.G.s.flags['kebab.conquered'] = 1;
+      await q.tp({ x: 40, z: -480 }); await q.tick(1);
+      if (!m.events.startUprising()) throw new Error('no uprising ' + m.core.G.event);
+      for (let i = 0; i < 200 && m.core.G.event === 'uprising'; i++) { await q.tick(1); q.killTag((e) => e.tag === 'uprising'); }
+      return { rematches: m.core.G.s.rematch, uprisings: g.quests.flag('kebab.uprisings') };`);
     await run('shrine, garden, lore, handbook', `
-      q.press('shrine_troutlake'); await q.tick(0.5); await q.idle();
-      g.arsenal.addItem('truffle', 100); m.explore.plotAction(0); m.core.G.s.plots[0].g = 1; const t = g.arsenal.count('truffle'); m.explore.plotAction(0);
+      await q.tp({ x: -236, z: 364 }); await q.tick(0.3);
+      if (g.interact.current?.id !== 'shrine_troutlake') throw new Error('no shrine prompt: ' + g.interact.current?.id);
+      g.interact.current.onUse(g); await q.tick(1); await q.idle();
+      g.arsenal.addItem('truffle', 100); if (m.core.G.s.plots[0].trampled) m.explore.plotAction(0); m.explore.plotAction(0); m.core.G.s.plots[0].g = 1; const t = g.arsenal.count('truffle'); m.explore.plotAction(0);
       await q.tp({ x: 0, z: 16 });
-      const ok = m.index.travelTo('shrine_troutlake'); await q.tick(3);
+      const ok = m.index.travelTo('shrine_troutlake'); for (let i = 0; i < 8; i++) { await new Promise((r) => setTimeout(r, 400)); await q.tick(0.5); }
       if (!ok || Math.abs(g.player.pos.x + 236) > 6) throw new Error('travel failed ' + ok + ' ' + g.player.pos.x);
       if (g.arsenal.count('truffle') <= t) throw new Error('no harvest');
       return { shrines: m.index.shrines().filter((s) => s.found).length, lore: g.quests.lore().length, handbook: g.quests.handbook().length, markers: m.index.markers().length };`);

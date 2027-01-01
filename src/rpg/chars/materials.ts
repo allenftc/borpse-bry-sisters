@@ -39,6 +39,8 @@ const patch: Record<PartName, (f: string) => string> = {
         { float w = dot(normal, directionalLights[0].direction); sssLight = directionalLights[0].color * (saturate((w + 0.45) / 1.45) - saturate(w)) * 0.318; }
       #endif`),
   hair: (f) => f
+    // sharper mips keep single strands from melting into leaves
+    .replace('#include <map_fragment>', 'vec4 sampledDiffuseColor = texture2D(map, vMapUv, -1.6); diffuseColor *= sampledDiffuseColor;')
     .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
     .replace('#include <aomap_fragment>', `
       #if NUM_DIR_LIGHTS > 0
@@ -46,7 +48,7 @@ const patch: Record<PartName, (f: string) => string> = {
         vec3 V = normalize(vViewPosition), L = directionalLights[0].direction, dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
         vec3 q = cross(dy, normal), r = cross(normal, dx), T = normalize(q * dFdx(vMapUv.y) + r * dFdy(vMapUv.y) + 1e-9);
         float s = dot(T, normalize(L + V)), k = sqrt(max(0.0, 1.0 - s * s)), lit = saturate(dot(normal, L) * 0.7 + 0.3);
-        reflectedLight.directSpecular += directionalLights[0].color * lit * (pow(k, 90.0) * 0.022 + pow(k, 14.0) * 0.006) * (0.4 + sampledDiffuseColor.r);
+        reflectedLight.directSpecular += directionalLights[0].color * lit * (pow(k, 90.0) * 0.014 + pow(k, 14.0) * 0.004) * (0.4 + sampledDiffuseColor.r);
       }
       #endif${AO}`),
   detail: (f) => f
@@ -62,7 +64,7 @@ export function material(part: PartName, d: CharData): { m: THREE.MeshStandardMa
   if (!p) {
     p = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0 });
     p.map = part === 'skin' ? d.skinMap : part === 'hair' ? shared.hair : shared.detail; // cloth only needs the uv slot
-    if (part === 'hair') { p.alphaTest = 0.4; p.side = THREE.DoubleSide; p.roughness = 0.62; p.envMapIntensity = 0.5; }
+    if (part === 'hair') { p.alphaTest = 0.4; p.side = THREE.DoubleSide; p.roughness = 0.75; p.envMapIntensity = 0.35; }
     if (part === 'detail') { p.alphaTest = 0.35; p.side = THREE.DoubleSide; }
     if (part === 'cloth') p.side = THREE.DoubleSide;
     protos.set(key, p);

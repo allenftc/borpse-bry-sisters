@@ -16,7 +16,7 @@ const base: Mood = { fog: 1, haze: 1, tint: [1, 1, 1], fogTint: [1, 1, 1], shado
 const MOODS: Record<RegionId, Mood> = {
   farm: { ...base, tint: [1.02, 1.0, 0.975] },
   wilds: base,
-  folkvalley: { ...base, fog: 3.4, haze: 1.9, tint: [0.97, 1.02, 0.965], fogTint: [0.9, 1.06, 0.93], shadow: [-0.002, 0.008, 0.004], sat: 1.06, vig: 0.3, cloud: 0.12 },
+  folkvalley: { ...base, fog: 6.5, haze: 3, tint: [0.97, 1.02, 0.965], fogTint: [0.9, 1.06, 0.93], shadow: [-0.002, 0.008, 0.004], sat: 1.06, vig: 0.3, cloud: 0.12 },
   troutlake: { ...base, fog: 1.9, tint: [0.97, 1.0, 1.03], shadow: [0, 0.004, 0.012] },
   arcade: { ...base, haze: 1.5, tint: [1.0, 0.965, 1.05], fogTint: [1.06, 0.94, 1.12], shadow: [0.014, 0, 0.024], sat: 1.22, con: 0.55, vig: 0.3 },
   gened: { ...base, haze: 1.1, tint: [0.98, 1.0, 1.02], sat: 1.05 },
