@@ -140,6 +140,20 @@ carpet('c_blue', 256, 448, ['#1f3a5c', '#14233a', '#c8502c', '#e3cf9c', '#7f1f22
 carpet('c_ochre', 256, 448, ['#b8772a', '#5a2414', '#25504a', '#f0dcae', '#8c2418'], 3);
 carpet('c_long', 192, 768, ['#93201d', '#35121c', '#dba13c', '#efdcae', '#224556'], 4);
 
+/** Deep blue and turquoise star tiles, plain bands and a gold border, for flat decoration. */
+add('m_medal', 320, 320, (c, px) => {
+  const w = 512;
+  c.scale(px / w, px / w);
+  const q = w / 2;
+  c.fillStyle = '#d9c8a2'; c.fillRect(0, 0, w, w);
+  const star = (r: number, n: number, k: number, col: string, rot = 0) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i <= n * 2; i++) { const a = (i / (n * 2)) * 6.2832 + rot, R = i % 2 ? r * k : r; c.lineTo(q + Math.cos(a) * R, q + Math.sin(a) * R); } c.fill(); };
+  const disc = (r: number, col: string) => { c.fillStyle = col; c.beginPath(); c.arc(q, q, r, 0, 7); c.fill(); };
+  disc(252, '#8a3318'); disc(240, '#e9d6a8'); disc(226, '#1d4f63'); star(222, 16, 0.72, '#e7c566'); star(196, 16, 0.74, '#c1571d'); disc(146, '#efe2c0'); star(142, 12, 0.66, '#1f6a6c'); disc(92, '#8a2015'); 
+  for (let i = 0; i < 4; i++) { c.save(); c.translate(q, q); c.rotate((i * Math.PI) / 4); skewer(c, 0, -84, 84, 26); c.restore(); }
+  c.strokeStyle = 'rgba(40,30,20,.32)'; c.lineWidth = 1.2;
+  for (let i = 0; i < w; i += 11) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, w); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); }
+});
+
 /* ───────── painted signs ───────── */
 function sign(name: string, line: string, sub: string, bg: string, fg: string) {
   add(name, 512, 128, (c, w, h) => {
@@ -178,18 +192,6 @@ export const SIGNS: [string, string, string, string, string][] = [
   ['s_meat', 'THE KING\'S BUTCHER', 'you will be billed for looking', '#7d1d16', '#f8e2c0'],
 ];
 for (const s of SIGNS) sign(...s);
-
-/** Deep blue and turquoise star tiles, plain bands and a gold border, for flat decoration. */
-add('m_medal', 512, 512, (c, w) => {
-  const q = w / 2;
-  c.fillStyle = '#d9c8a2'; c.fillRect(0, 0, w, w);
-  const star = (r: number, n: number, k: number, col: string, rot = 0) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i <= n * 2; i++) { const a = (i / (n * 2)) * 6.2832 + rot, R = i % 2 ? r * k : r; c.lineTo(q + Math.cos(a) * R, q + Math.sin(a) * R); } c.fill(); };
-  const disc = (r: number, col: string) => { c.fillStyle = col; c.beginPath(); c.arc(q, q, r, 0, 7); c.fill(); };
-  disc(252, '#8a3318'); disc(240, '#e9d6a8'); disc(226, '#1d4f63'); star(222, 16, 0.72, '#e7c566'); star(196, 16, 0.74, '#c1571d'); disc(146, '#efe2c0'); star(142, 12, 0.66, '#1f6a6c'); disc(92, '#8a2015'); 
-  for (let i = 0; i < 4; i++) { c.save(); c.translate(q, q); c.rotate((i * Math.PI) / 4); skewer(c, 0, -84, 84, 26); c.restore(); }
-  c.strokeStyle = 'rgba(40,30,20,.32)'; c.lineWidth = 1.2;
-  for (let i = 0; i < w; i += 11) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, w); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); }
-});
 
 export function printSheet(): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;

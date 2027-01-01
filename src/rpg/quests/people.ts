@@ -286,6 +286,17 @@ function payTax() {
   const n = flag('tax.paid');
   if (n === 5) { G.ctx.arsenal.addItem('apple', 20); G.ctx.arsenal.addItem('supercharger', 1); }
 }
+/** Somebody story-dependent: only there once he's been talked down. */
+PEOPLE.push({
+  id: 'guppy', char: 'pathguppy', region: 'folkvalley', at: 'guppyEnd', anim: 'idle', if: () => flag('guppy.calm') > 0 && G.event !== 'boss:boss_pathguppy',
+  hi: () => say('guppy', 'MY path. …Our path. I am working on it.', "Boo. Sorry. Habit. I've got a badge now that says 'Path Liaison'."),
+  barks: ['Keep left. KEEP LEFT.', 'A path is a promise made of dirt.', 'I jumped out at a squirrel today. We are both in counselling.'],
+  topics: [
+    { t: 'Why this path?', r: [['guppy', "After the war everyone went off to a farm. I went for a walk to think about it. This is where I stopped."], ['guppy', "Nobody came to get me. So I thought: fine. I'll guard it. And if anyone comes, I'll be SO scary that it won't matter why they didn't come sooner."], ['kenji', '…We came now.'], ['guppy', 'You did. *sniff* That\'s lake water. It\'s just lake water.']] },
+    { t: 'Do you still scare people?', r: [['guppy', 'Weekends. By appointment. Herb tips me to do the tourists.']] },
+  ],
+  bye: 'Stay ON the path.',
+});
 const TAX: Say[][] = [
   [['mayor', 'Thank you! That covers your property.'], ['kenji', "I don't own any property."], ['mayor', 'Exactly! That is the LACK of property tax. It is higher.']],
   [['mayor', 'And this covers standing.'], ['kenji', 'Standing where?'], ['mayor', 'Oh, sitting is extra.']],

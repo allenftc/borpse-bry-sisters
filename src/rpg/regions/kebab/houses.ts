@@ -71,6 +71,12 @@ export const HOUSES: House[] = [
   { x0: 85, z0: -501, x1: 100, z1: -479, h: 7.4, shop: 's', top: 'wind' },
   { x0: 68, z0: -524.5, x1: 82, z1: -504, h: 7.2, shop: 'w', top: 'laundry' },
   { x0: 85, z0: -524.5, x1: 100, z1: -504, h: 9, top: 'dome' },
+  // ── east end: inn, foundry workers, soldiers, baths ──
+  { x0: 121, z0: -471, x1: 140, z1: -459, h: 7.6, shop: 'n', top: 'laundry' },
+  { x0: 143, z0: -471, x1: 158, z1: -459, h: 8.6, top: 'wind' },
+  { x0: 128, z0: -455, x1: 151, z1: -448.5, h: 7.4, top: 'none', blind: 'n' },
+  { x0: 101, z0: -604, x1: 148, z1: -595, h: 7.2, top: 'none', blind: 'n', col: 0xdcb888 },
+  { x0: -52.5, z0: -602, x1: -25, z1: -558, h: 6.4, top: 'none', col: 0xf1dfc0 },
 ];
 /** Planks between roofs: from (x0,z0,h0) to (x1,z1,h1). */
 export const BRIDGES: { a: [number, number, number]; b: [number, number, number]; w?: number; stone?: boolean }[] = [
@@ -150,7 +156,7 @@ function windowShop(c: City, x: number, w: number, r: Rng, trim: Col) {
   if (r.chance(0.5)) for (let i = 0; i < 3; i++) c.put(i % 2 ? 'garlic' : 'herbs', x - w * 0.3 + i * w * 0.3, 2.62, 0.3, { yaw: i });
 }
 
-function house(c: City, q: House, seed: number) {
+export function house(c: City, q: House, seed: number) {
   const r = rng(seed * 97 + 13), { x0, z0, x1, z1, h } = q;
   const W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const col = shade(q.col ?? r.pick(TINTS), r.range(0.95, 1.05)), trim = r.pick(TRIMS), stone = r.chance(0.3);

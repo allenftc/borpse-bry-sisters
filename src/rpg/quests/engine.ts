@@ -116,7 +116,7 @@ export function finish(id: string) {
   s.d = {};
   give(q.reward);
   q.onDone?.();
-  G.ctx.ui.banner(q.title, 'Quest complete', 'quest');
+  G.ctx.ui.banner(q.title, q.kind === 'bounty' ? 'Bounty paid' : 'Quest complete', 'quest');
   sfx('questDone');
   G.ctx.bus.emit('quest:done', { id });
   if (G.s.tracked === id) retrack();
@@ -188,7 +188,7 @@ export function view(q: QuestDef): QuestView {
   return { id: q.id, title: q.title, giver: npcName(q.giver), region: q.region, kind: q.kind, level: q.level, desc: q.desc, status, objectives, rewards: rewardText(q.reward), tracked: G.s.tracked === q.id };
 }
 /** Quests somebody can hand out now, or take back. */
-export const offersOf = (npc: string) => Object.values(QUESTS).filter((q) => q.giver === npc && !q.secret && available(q));
+export const offersOf = (npc: string) => Object.values(QUESTS).filter((q) => q.giver === npc && q.kind !== 'bounty' && !q.secret && available(q));
 export const turnInsOf = (npc: string) => Object.values(QUESTS).filter((q) => (q.turnIn ?? q.giver) === npc && G.s.quests[q.id]?.st === 'ready');
 /** The talk objective waiting for this NPC, tracked quest first. */
 export function talkFor(npc: string): { run: Run; i: number } | null {

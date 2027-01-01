@@ -94,6 +94,8 @@ export class Projectiles {
       s.hit.add(best.id);
       const tags = sp.source.isPlayer && s.pos.y > best.pos.y + best.height * 0.68 ? [...(sp.hit.tags ?? []), 'headshot'] : sp.hit.tags;
       const hit: HitInfo = { ...sp.hit, tags, dir: d.clone(), point: s.pos.clone(), source: sp.source };
+      // explosives do all their damage in the blast
+      if (sp.blast) { this.land(s, best); return; }
       const res = ctx.combat.deal(best, hit);
       if (res.blocked && best.isPlayer && hit.tags?.includes('reflected')) {
         // timed parry: send it home

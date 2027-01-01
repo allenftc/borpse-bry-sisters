@@ -1,7 +1,7 @@
 /** Friendly people: placing, animating, chatting. Content is in people.ts and folk.ts. */
 import * as THREE from 'three';
 import type { ActorView, AnimName, CharId, RegionId, ShopItem } from '../core/types';
-import { G, WHO, ask, bark, groundY, playerDist, rng, runScript, sfx, spot, talkCam, xz, type Opt, type Pos, type Say, type Script, type Who } from './core';
+import { G, WHO, ask, bark, groundY, playerDist, rng, runScript, sfx, spot, xz, type Opt, type Pos, type Say, type Script, type Who } from './core';
 import { QUESTS, finish, npcInfo, offersOf, runs, scriptOf, start, talkFor, turnInsOf } from './engine';
 import { chickenView } from './props';
 
@@ -217,12 +217,10 @@ export async function talk(id: string): Promise<void> {
   p.vel.x = p.vel.z = 0;
   n.view?.setTalking(true);
   n.view?.play('talk', { loop: true, fade: 0.25 });
-  talkCam(n.view);
   ctx.bus.emit('npc:talk', { npc: id });
   let after: (() => void) | null = null;
   try { after = await converse(n.def); } catch (e) { console.error('[talk]', e); }
   if (epoch !== G.epoch) return;
-  talkCam(null);
   n.talking = false;
   current = null;
   n.looping = false;
@@ -260,7 +258,7 @@ async function converse(def: NpcDef): Promise<(() => void) | null> {
       } })),
       ...live.slice(0, 2).map((r): Row => ({ t: `Remind me: ${r.def.title}`, go: async () => { await runScript([[whoOf(def), r.def.hint ?? `${r.stage.o.find((_, i) => !r.isDone(i))?.text ?? 'Keep at it'}. That's the job.`]]); return 'more'; } })),
       ...(def.shop ? [{ t: def.shop.verb, tag: 'Shop', go: async () => () => { sfx('shop'); G.ctx.ui.shop(def.shop!.title, def.char === 'chicken' ? 'hog' : def.char, def.shop!.items()); } } as Row] : []),
-      ...topics.map((o): Row => ({ t: o.t, tag: o.tag, go: async () => { o.do?.(); if (o.r) { await runScript(o.r); return 'more'; } return null; } })),
+      ...topics.map((o): Row => ({ t: o.t, tag: o.tag, go: async () => { o.do?.(); if (o.r) { await runScript(typeof o.r === 'function' ? o.r() : o.r); return 'more'; } return null; } })),
       { t: def.bye ?? 'See you.', tag: 'Leave', go: async () => null },
     ];
     const i = await ask([], hi, rows);

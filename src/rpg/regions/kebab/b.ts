@@ -44,7 +44,7 @@ class Buf {
 }
 
 /** Surface names used by the builder; see `surf.ts` for what they look like. */
-export type Surf = 'sandstone' | 'plaster' | 'stone' | 'wood' | 'fabric' | 'gold' | 'metal' | 'mosaic' | 'plain' | 'glow' | 'ground' | 'slab' | 'carpet' | 'glaze' | 'meat' | 'ember' | 'print';
+export type Surf = 'sandstone' | 'plaster' | 'stone' | 'wood' | 'fabric' | 'gold' | 'metal' | 'mosaic' | 'plain' | 'glow' | 'ground' | 'slab' | 'carpet' | 'glaze' | 'meat' | 'ember' | 'print' | 'inlay';
 export type Col = number;
 export interface BoxO {
   /** Local yaw. */
@@ -163,6 +163,21 @@ export class City {
     q.v(C[0], C[1], C[2], nx, ny, nz, uv[2], uv[3], r * top, g * top, bl * top, sw[2]);
     q.v(D[0], D[1], D[2], nx, ny, nz, uv[0], uv[3], r * top, g * top, bl * top, sw[3]);
     q.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  }
+  /** Level quad with its own brightness at every corner (order: -x+z, +x+z, +x-z, -x-z). World UVs. */
+  flat(surf: Surf, x0: number, z0: number, x1: number, z1: number, y: number, col: Col, k: readonly number[]) {
+    const P = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map((p) => this.world(p[0], y, p[1]));
+    const q = this.buf(surf, (P[0][0] + P[2][0]) / 2, (P[0][2] + P[2][2]) / 2), [r, g, b] = lin(col), i = q.n;
+    P.forEach((p, n) => q.v(p[0], p[1], p[2], 0, 1, 0, p[0], p[2], r * k[n], g * k[n], b * k[n]));
+    q.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  }
+  tri(surf: Surf, a: number[], b: number[], d: number[], uv: [number, number, number, number, number, number], col: Col) {
+    const A = this.world(a[0], a[1], a[2]), B = this.world(b[0], b[1], b[2]), D = this.world(d[0], d[1], d[2]);
+    const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = D[0] - A[0], vy = D[1] - A[1], vz = D[2] - A[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
+    const q = this.buf(surf, A[0], A[2]), [r, g, bl] = lin(col), i = q.n;
+    [A, B, D].forEach((p, k) => q.v(p[0], p[1], p[2], nx / l, ny / l, nz / l, uv[k * 2], uv[k * 2 + 1], r, g, bl));
+    q.idx.push(i, i + 1, i + 2);
   }
   /** Any three.js geometry, in the current frame. */
   geo(surf: Surf, g: THREE.BufferGeometry, x: number, y: number, z: number, col: Col, o: { yaw?: number; m?: THREE.Matrix4; ao?: number; uvScale?: number; colFn?: (x: number, y: number, z: number, i: number) => Col } = {}) {
@@ -373,7 +388,7 @@ export class City {
       const surf = k.split('|')[0] as Surf;
       const m = new THREE.Mesh(b.geometry(), mats[surf]);
       m.name = 'kebab:' + k;
-      const flat = surf === 'ground' || surf === 'slab';
+      const flat = surf === 'ground' || surf === 'slab' || surf === 'inlay';
       m.castShadow = !flat && surf !== 'glow' && surf !== 'ember' && surf !== 'carpet';
       m.receiveShadow = surf !== 'glow' && surf !== 'ember';
       m.matrixAutoUpdate = false;

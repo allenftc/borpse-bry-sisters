@@ -1,0 +1,73 @@
+"""Hair built from alpha cards, curls and a scalp cap. Strand texture: public/rpg/chars/hair.webp (4 columns of tufts, root at v=0)."""
+import numpy as np
+import mh, raster
+from cloth import *
+
+
+class Head:
+    def __init__(s, v, W, rig):
+        s.rig = rig; hi = rig.names.index('head'); bq = raster.quads(mh.group('body')[0]); s.W1 = np.zeros(len(rig.names)); s.W1[hi] = 1
+        k = (W[:mh.NB, hi] > .5)[bq].all(1); b = v[:mh.NB]; hv = b[W[:mh.NB, hi] > .9]; J = rig.J[hi]
+        chin = b[mh.target('chin/chin-height-incr')[0]]; s.chin = chin[:, 1].min(); s.top = hv[:, 1].max(); s.h = s.top - s.chin; s.c = np.array([0, s.chin + s.h * .58, (hv[:, 2].min() + hv[:, 2].max()) / 2 - .02 * s.h]); s.zr = (hv[:, 2].max() - hv[:, 2].min()) / 2; s.xr = np.abs(hv[:, 0]).max()
+        s.m = Mesh(b, bq[k], {'W': W[:mh.NB], 'id': np.arange(mh.NB)}).compact(); ear = np.zeros(mh.NB, bool)
+        for L in 'lr':
+            i, d = mh.target(f'ears/{L}-ear-scale-incr'); ear[i[np.linalg.norm(d, axis=1) > .02]] = True
+        s.ear = ear[s.m.a['id'].astype(int)]; s.v = v
+
+    def polar(s, p):
+        """Azimuth in degrees (0 front, 90 side, 180 back; symmetric) and height fraction chin..top."""
+        q = p - s.c; return np.degrees(np.abs(np.arctan2(q[:, 0], q[:, 2]))), (p[:, 1] - s.chin) / s.h
+
+    def scalp(s, line, asym=0.):
+        """Signed distance-ish to the hairline (positive = hair); line = [(azimuth, height fraction)]."""
+        az, h = s.polar(s.m.v); return h - np.interp(az, *np.array(line).T)
+
+
+def sample(m, w, n, r):
+    """n random surface points, by per-triangle weight, roughly evenly spread."""
+    a = np.linalg.norm(np.cross(m.v[m.t[:, 1]] - m.v[m.t[:, 0]], m.v[m.t[:, 2]] - m.v[m.t[:, 0]]), axis=1) * w; k = 5 * n; i = r.choice(len(a), k, p=a / a.sum()); u = r.random((k, 2)); f = u.sum(1) > 1; u[f] = 1 - u[f]; b = np.c_[1 - u.sum(1), u]
+    p = (m.v[m.t[i]] * b[..., None]).sum(1); rad = np.sqrt(a.sum() / 2 / n) * .72; tr = cKDTree(p); dead = np.zeros(k, bool); out = []
+    for q in range(k):
+        if dead[q]: continue
+        out.append(q); dead[tr.query_ball_point(p[q], rad)] = True
+        if len(out) >= n: break
+    o = np.array(out); return p[o], i[o], b[o]
+
+
+def cards(pts, nrm, dirs, length, width, W, r, seg=3, droop=.3, bend=0., col=(.02, .018, .016), var=.25, cols=(0, 4), lift=.0, curl=None, cross=False, flow=None):
+    """Tapered alpha cards growing from pts along dirs. Normals are bent towards the head's for soft shading."""
+    k = len(pts); L = np.broadcast_to(length, (k,)) * (1 + r.uniform(-var, var, k)); w = np.broadcast_to(width, (k,)) * (1 + r.uniform(-.2, .2, k)); d = dirs / np.linalg.norm(dirs, axis=1, keepdims=True); side = np.cross(d, nrm); side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-9
+    a = r.uniform(-.5, .5, k)[:, None]; side = side * np.cos(a) + np.cross(d, side) * np.sin(a); V, N, U, C, T = [], [], [], [], []; p = pts + nrm * lift; c0 = r.integers(cols[0], cols[1], k); tone = r.uniform(.75, 1.3, k)[:, None] * np.array(col)
+    for s in range(seg + 1):
+        t = s / seg; q = p + d * (L * t)[:, None] + (-nrm * droop + np.array([0, -1, 0]) * bend) * (L * t * t)[:, None]; ww = (w * (1 - .35 * t) / 2)[:, None]
+        for e in (-1, 1): V.append(q + side * ww * e); N.append(nrm * .8 + d * .35 * t + side * e * .25); U.append(np.stack([(c0 + .5 + e * .46) / 4, np.full(k, .02 + .96 * t)], 1)); C.append(tone * (.55 + .6 * t))
+    o = np.arange(k); G = lambda s, e: (s * 2 + e) * k + o
+    for s in range(seg): T += [np.stack([G(s, 0), G(s, 1), G(s + 1, 1)], 1), np.stack([G(s, 0), G(s + 1, 1), G(s + 1, 0)], 1)]
+    n = np.concatenate(N); n /= np.linalg.norm(n, axis=1, keepdims=True); return Mesh(np.concatenate(V), np.concatenate(T), {'W': np.tile(W, (len(V) * k, 1)), 'uv': np.concatenate(U), 'col': np.concatenate(C), 'nrm': n, 'ao': np.ones(len(V) * k), 'cid': np.tile(np.arange(k), len(V)) * 1.})
+
+
+def ringlets(pts, nrm, dirs, length, rad, turns, width, W, r, seg=14, col=(.02, .015, .012), hang=.5):
+    """Helical ribbons: real curls with depth."""
+    k = len(pts); V, N, U, C, T = [], [], [], [], []; d = dirs / np.linalg.norm(dirs, axis=1, keepdims=True); a = np.cross(d, [0, 1, .01]); a /= np.linalg.norm(a, axis=1, keepdims=True) + 1e-9; b = np.cross(d, a); ph = r.uniform(0, 6.28, k); sg = np.sign(r.random(k) - .5); L = np.broadcast_to(length, (k,)) * r.uniform(.7, 1.3, k); R = np.broadcast_to(rad, (k,)) * r.uniform(.7, 1.3, k); tn = turns * r.uniform(.8, 1.2, k); tone = r.uniform(.7, 1.4, k)[:, None] * np.array(col)
+    def pos(t):
+        g = ph + sg * tn * 6.283 * t; q = np.minimum(1, t * 3); return pts + d * (L * t)[:, None] + np.array([0, -1, 0]) * (L * hang * t * t)[:, None] + (a * np.cos(g)[:, None] + b * np.sin(g)[:, None]) * (R * q)[:, None]
+    for s in range(seg + 1):
+        t = s / seg; p = pos(t); tg = pos(t + .01) - pos(t - .01); tg /= np.linalg.norm(tg, axis=1, keepdims=True); ax = pts + d * (L * t)[:, None] + np.array([0, -1, 0]) * (L * hang * t * t)[:, None]; out = p - ax; out /= np.linalg.norm(out, axis=1, keepdims=True) + 1e-9; sd = np.cross(tg, out); w = (width * (1 - .5 * t) / 2)
+        for e in (-1, 1): V.append(p + sd * w * e); N.append(out * .7 + nrm * .7 + sd * e * .3); U.append(np.stack([np.full(k, (3.5 + e * .45) / 4), np.full(k, .05 + .4 * t)], 1)); C.append(tone * (.5 + .7 * t))
+    o = np.arange(k); G = lambda s, e: (s * 2 + e) * k + o
+    for s in range(seg): T += [np.stack([G(s, 0), G(s, 1), G(s + 1, 1)], 1), np.stack([G(s, 0), G(s + 1, 1), G(s + 1, 0)], 1)]
+    n = np.concatenate(N); n /= np.linalg.norm(n, axis=1, keepdims=True); return Mesh(np.concatenate(V), np.concatenate(T), {'W': np.tile(W, (len(V) * k, 1)), 'uv': np.concatenate(U), 'col': np.concatenate(C), 'nrm': n, 'ao': np.ones(len(V) * k), 'cid': np.tile(np.arange(k), len(V)) * 1.})
+
+
+LINE = [(0, .8), (25, .79), (45, .73), (58, .66), (68, .5), (80, .47), (88, .6), (100, .55), (112, .36), (135, .24), (180, .2)]
+def short(head, line=LINE, length=.03, top=None, width=.014, n=1500, col=(.012, .011, .011), spike=.6, seed=3, cap=.35, fringe=1.0, swirl=.35, curly=0., volume=0., part=0., sidelen=.6):
+    """Short cut: cap + cards. Flow: crown outwards, front forwards, sides and back down. length/top in head heights."""
+    r = np.random.default_rng(seed); H = head.h; m = head.m; f = head.scalp(line); f[head.ear] = -1; tri = (f[m.t] > 0).all(1); up = np.clip((m.v[:, 1] - head.chin) / H, 0, 1); vol = np.zeros(len(m.v)); nn = m.n(); nn = smooth(nn, m.t, 8); nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+    top = length if top is None else top; inside = np.clip(f / .12, 0, 1)
+    tw = .35 + .65 * np.clip(f[m.t].mean(1) / .1, 0, 1); p, i, b = sample(m, tri * tw, n, r); N = (nn[m.t[i]] * b[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True); F = (f[m.t[i]] * b).sum(1); az, h = head.polar(p); crown = head.c + np.array([.0, H * .4, -head.zr * .45])
+    fl = p - crown; fl[:, 1] *= .4; t = np.cross(N, fl); fl = fl / np.linalg.norm(fl, axis=1, keepdims=True) + t / (np.linalg.norm(t, axis=1, keepdims=True) + 1e-9) * swirl; side = np.clip((.86 - h) / .2, 0, 1)[:, None]; fl = fl * (1 - side) + np.array([0, -1, .12 * 0]) * side; fl -= N * (fl * N).sum(1, keepdims=True); fl /= np.linalg.norm(fl, axis=1, keepdims=True) + 1e-9
+    L = (length * sidelen + (top - length * sidelen) * np.clip((h - .55) / .3, 0, 1)) * H * (.55 + .45 * np.clip(F / .06, 0, 1)); front = np.clip(1 - az / 50, 0, 1) * np.clip((.97 - h) / .1, 0, 1); d = N * spike * (1 - .55 * side) * (1 - .3 * front[:, None] * fringe) + fl + r.normal(size=p.shape) * .22
+    out = [cards(p, N, d, L, width * H, head.W1, r, droop=.25 if spike > .5 else .45, col=col, lift=volume * H * .6)] if not curly else [ringlets(p, N, d * .6 + N * .5, L, curly * H, 1.6, width * H * .5, head.W1, r, 9, col, .2)]
+    # opaque cap a few millimetres up hides the skin between the cards
+    c = clip(Mesh(m.v, m.t, {'W': m.a['W'], 'f': f, 'n': nn}), f - .004); c.v = c.v + c.a['n'] * (np.clip(c.a['f'] / .1, 0, 1) * (cap * top + volume) * H)[:, None]; q = c.v - head.c; c.a = {'W': np.tile(head.W1, (len(c.v), 1)), 'uv': np.stack([.06 + .1 * np.abs(((np.arctan2(q[:, 0], q[:, 2]) * 6) % 2) - 1), .1 + .2 * np.abs((q[:, 1] / H * 6) % 2 - 1)], 1), 'col': np.tile(np.array(col) * .55, (len(c.v), 1)), 'nrm': c.n(), 'ao': np.ones(len(c.v)), 'cid': np.zeros(len(c.v))}
+    return join([c] + out), f

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Ctx, RegionId } from '../core/types';
 import { REGIONS } from '../core/layout';
+import * as Q from '../quests';
 import { pushBack } from './store';
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');
@@ -33,32 +34,10 @@ export function useBack(fn: () => boolean) {
 }
 
 export interface Shrine { id: string; name: string; region: RegionId; x: number; z: number; found: boolean }
-export interface Marker { kind: string; x: number; z: number; label: string; id?: string }
-interface QuestsModule { shrines?(): unknown[]; travelTo?(id: string): unknown; markers?(): unknown[] }
-// quests/index.ts is written by another track: look it up without a hard import so a missing export is not fatal
-const mods = import.meta.glob(['../quests/index.ts', '../quests/index.tsx'], { eager: true }) as Record<string, QuestsModule>;
-const Q: QuestsModule = Object.values(mods)[0] ?? {};
-type Loose = Record<string, unknown> & { pos?: { x: number; z: number } };
-const num = (v: unknown, d = 0) => (typeof v === 'number' ? v : d);
-const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
-let mock: QuestsModule | null = null;
-/** dev/ui.html only. */
-export const mockQuestsModule = (m: QuestsModule) => { mock = m; };
+export interface Marker { kind: string; x: number; z: number; label: string; id: string; tracked: boolean }
 export function shrines(): Shrine[] {
-  try {
-    return ((mock ?? Q).shrines?.() ?? []).map((v) => {
-      const o = v as Loose;
-      const id = str(o.id);
-      return { id, name: str(o.name, str(o.title, regionName(id.replace('shrine_', '') as RegionId))), region: str(o.region, id.replace('shrine_', '')) as RegionId, x: num(o.x, o.pos?.x), z: num(o.z, o.pos?.z), found: o.found !== false && o.unlocked !== false };
-    });
-  } catch { return []; }
+  try { return Q.shrines().map((s) => ({ id: s.id, name: s.name, region: s.region, x: s.pos.x, z: s.pos.z, found: s.found })); } catch { return []; }
 }
 export function markers(): Marker[] {
-  try {
-    return ((mock ?? Q).markers?.() ?? []).map((v) => {
-      const o = v as Loose;
-      return { kind: str(o.kind, str(o.type, 'npc')), x: num(o.x, o.pos?.x), z: num(o.z, o.pos?.z), label: str(o.label, str(o.name, str(o.title))), id: str(o.id) };
-    });
-  } catch { return []; }
+  try { return Q.markers().map((m) => ({ kind: m.kind, x: m.pos.x, z: m.pos.z, label: m.label, id: m.id, tracked: !!m.tracked })); } catch { return []; }
 }
-export const travelTo = (id: string) => (mock ?? Q).travelTo?.(id);

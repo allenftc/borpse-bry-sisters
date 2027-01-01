@@ -7,6 +7,7 @@ import { PadNav } from './nav';
 import { applyScale, loadFonts, onSettings, settings } from './settings';
 import { backStack, store, type Banner, type Tip, type Toast } from './store';
 import { stageCamera } from './stage';
+import { shrines } from './util';
 
 const TAB_KEYS: [Action, MenuId][] = [['arsenal', 'arsenal'], ['map', 'map'], ['journal', 'journal']];
 /** Order of the tab strip shared by the in-field menus. */
@@ -21,8 +22,10 @@ export interface UiInternals {
   advance(choice?: number): void;
   hideTip(): void;
   cycleTab(d: number): void;
+  goTab(m: MenuId): void;
   startGame(): void;
   newGame(): void;
+  respawn(): void;
   hud: HudDriver;
 }
 export let uix: UiInternals;
@@ -135,6 +138,7 @@ export function createUi(): UiApi {
       c.audio.sfx('ui_tab');
       setMenu(TABS[(i + d + TABS.length) % TABS.length], from ? { from } : {});
     },
+    goTab(m) { setMenu(m, store.s.data.from ? { from: store.s.data.from } : {}); },
     startGame() {
       const fresh = !c.save.existed;
       c.save.enabled = true;
@@ -148,6 +152,20 @@ export function createUi(): UiApi {
       if (!c.save.existed) { uix.startGame(); return; }
       c.save.wipe();
       location.assign(`${location.pathname}?play`);
+    },
+    respawn() {
+      const p = c.player as typeof c.player & { respawn?: () => void };
+      if (p.respawn) p.respawn();
+      else {
+        // nearest shrine we know; the farm otherwise
+        let best = { x: ANCHORS.shrine_farm.x, z: ANCHORS.shrine_farm.z + 3 }, bd = Infinity;
+        for (const s of shrines()) if (s.found) { const d = Math.hypot(s.x - p.pos.x, s.z - p.pos.z); if (d < bd) { bd = d; best = { x: s.x, z: s.z + 3 }; } }
+        p.alive = true;
+        p.teleport(best.x, best.z, 0);
+        p.restore();
+        c.bus.emit('player:respawn', {});
+      }
+      if (api.menu === 'death') setMenu('none');
     },
   };
 
@@ -287,4 +305,3 @@ export function createUi(): UiApi {
   return api;
 }
 const clampSec = (t: string) => THREE.MathUtils.clamp(1.6 + t.length / 17, 2.4, 9);
-export const HOME = ANCHORS.start;

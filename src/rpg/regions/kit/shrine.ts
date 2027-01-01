@@ -14,17 +14,17 @@ export function buildShrine(b: Builder, ctx: Ctx, anchorId: AnchorId): void {
     const pale = { tint: 0xd9d2c2 };
     // paved octagon, two low steps
     for (const [r, y] of [[2.1, 0.1], [1.45, 0.24]]) {
-      b.cyl('stone', 0, y - 0.6, 0, r, 0.6, { seg: 8, ...pale });
+      b.cyl('concrete', 0, y - 0.6, 0, r, 0.6, { seg: 8, ...pale });
       b.solidCyl(0, y - 0.6, 0, r * 0.96, 0.6);
     }
-    b.near(60, () => { for (let i = 0; i < 8; i++) { const t = (i + 0.5) * (Math.PI / 4); b.local(Math.sin(t) * 1.66, 0.1, Math.cos(t) * 1.66, t, () => b.box('stone', 0, -0.05, 0, 0.5, 0.075, 0.26, { tint: 0xc0b8a8, bevel: 0.02, vary: 0.14 })); } });
+    b.near(60, () => { for (let i = 0; i < 8; i++) { const t = (i + 0.5) * (Math.PI / 4); b.local(Math.sin(t) * 1.66, 0.1, Math.cos(t) * 1.66, t, () => b.box('concrete', 0, -0.05, 0, 0.5, 0.075, 0.26, { tint: 0xc0b8a8, bevel: 0.02, vary: 0.14 })); } });
     // plinth: fluted drum between two mouldings
-    b.lathe('stone', 0, 0.2, 0, [[0.78, 0], [0.78, 0.14], [0.7, 0.18], [0.6, 0.2], [0.56, 0.28], [0.56, 0.88], [0.62, 0.95], [0.76, 1.0], [0.8, 1.04], [0.8, 1.14], [0.7, 1.16], [0, 1.16]], { seg: 24, ...pale });
-    for (let i = 0; i < 12; i++) { const t = (i * Math.PI) / 6; b.cyl('stone', Math.sin(t) * 0.57, 0.48, Math.cos(t) * 0.57, 0.055, 0.6, { ...pale, seg: 8, vary: 0.1 }); }
+    b.lathe('concrete', 0, 0.2, 0, [[0.78, 0], [0.78, 0.14], [0.7, 0.18], [0.6, 0.2], [0.56, 0.28], [0.56, 0.88], [0.62, 0.95], [0.76, 1.0], [0.8, 1.04], [0.8, 1.14], [0.7, 1.16], [0, 1.16]], { seg: 24, ...pale });
+    for (let i = 0; i < 12; i++) { const t = (i * Math.PI) / 6; b.cyl('concrete', Math.sin(t) * 0.57, 0.48, Math.cos(t) * 0.57, 0.055, 0.6, { ...pale, seg: 8, vary: 0.1 }); }
     b.solidCyl(0, 0, 0, 0.78, 1.36);
     // a carved snout on the front
-    b.ball('stone', 0, 0.82, 0.6, 0.17, { sz: 0.5, sy: 0.78, tint: 0xe2dac8 });
-    for (const s of [-1, 1]) b.ball('stone', s * 0.055, 0.82, 0.685, 0.03, { sy: 1.4, tint: 0x6e675c, seg: 8 });
+    b.ball('concrete', 0, 0.82, 0.6, 0.17, { sz: 0.5, sy: 0.78, tint: 0xe2dac8 });
+    for (const s of [-1, 1]) b.ball('concrete', s * 0.055, 0.82, 0.685, 0.03, { sy: 1.4, tint: 0x6e675c, seg: 8 });
     b.torus('gold', 0, 1.3, 0, 0.8, 0.022);
     // moss cushion and the truffle, slowly turning
     b.ball('mossrock', 0, 1.34, 0, 0.5, { sy: 0.22, lump: 0.12, tint: 0x9fc06a });

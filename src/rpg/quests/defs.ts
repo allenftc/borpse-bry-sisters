@@ -52,7 +52,7 @@ export interface Stage {
 }
 export interface Reward { xp?: number; truffles?: number; items?: Record<string, number>; mods?: string[]; gear?: string[]; flags?: string[] }
 export interface QuestDef {
-  id: string; title: string; giver: NpcId; region: RegionId; kind: 'main' | 'side' | 'event'; level: number; desc: string;
+  id: string; title: string; giver: NpcId; region: RegionId; kind: 'main' | 'side' | 'bounty' | 'event'; level: number; desc: string;
   req?: { done?: string[]; flags?: string[]; not?: string[]; level?: number; night?: boolean };
   /** Hidden from the journal until started. */
   secret?: boolean;

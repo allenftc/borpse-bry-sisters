@@ -210,6 +210,7 @@ export class Builder {
     const p = this.piece;
     TMP.set(x, y, z).applyMatrix4(p.m);
     TMN.set(nx, ny, nz).applyMatrix3(p.n).normalize();
+    if (!(TMN.lengthSq() > 0.5)) TMN.set(0, 1, 0); // collapsed corner: a zero normal would shade as NaN
     // grime: surfaces darken towards the ground
     const k = TMN.y > 0.7 ? shade : shade * (DARK + (1 - DARK) * THREE.MathUtils.clamp((TMP.y - this.ground) / 0.9, 0, 1));
     return p.buf.vert(TMP.x, TMP.y, TMP.z, TMN.x, TMN.y, TMN.z, u, w, p.r * k, p.g * k, p.b * k, sway);
@@ -225,6 +226,9 @@ export class Builder {
     const g = o.grain ?? (w >= h && w >= d ? 'x' : h >= d ? 'y' : 'z');
     const ou = grained ? this.rnd(0, 8) : x, ov = grained ? this.rnd(0, 8) : 0;
     const oy = grained ? 0 : y + hy, oz = grained ? 0 : z;
+    // plank photo: six boards per tile; narrow pieces start on a board's edge so no seam shows
+    const siding = matId(mat) === 'planks', width = g === 'x' ? Math.max(h, d) : g === 'y' ? Math.max(w, d) : Math.max(w, h);
+    const across = siding ? (Math.floor(this.rnd(0, 6)) / 6 - 0.02) * 2 + width / 2 : 0;
     const ids: number[] = [];
     // face order: +x -x +y -y +z -z, 4 corners each
     const face = (ax: 0 | 1 | 2, s: 1 | -1) => {
@@ -235,6 +239,7 @@ export class Builder {
         else if (ax === 1) { py = s * hy; px = a * (hx - e); pz = -s * b * (hz - e); if (g === 'x') { u = pz; t = px; } else { u = px; t = pz; } }
         else { pz = s * hz; px = s * a * (hx - e); py = b * (hy - e); if (g === 'x') { u = py; t = px; } else { u = px; t = py; } }
         if (!grained) { if (ax === 0) { u = pz + oz; t = py + oy; } else if (ax === 1) { u = px + ou; t = pz + oz; } else { u = px + ou; t = py + oy; } }
+        else if (siding) { const q = u; u = t + ov; t = q + across; } // the plank photo runs sideways
         else { u += ou + ax * 0.37; t += ov; }
         ids.push(this.v(px, py, pz, ax === 0 ? s : 0, ax === 1 ? s : 0, ax === 2 ? s : 0, u, t));
       }

@@ -15,6 +15,8 @@ const REPEAT: Partial<Record<string, number>> = {
 const KIT = new Set<string>(['paint', 'corrugated', 'shoji', 'window', 'cloth', 'rope', 'plain', 'crop', 'ceramic', 'path', 'mud', 'gravelpath', 'sandpath']);
 /** Buckets whose per-vertex `sway` attribute is needed: cloth movement, or the fade of ground decals. */
 export const WEIGHTED = new Set<string>(['cloth', 'path', 'mud', 'gravelpath', 'sandpath']);
+/** Exposure of dark source photos, so that tints land where you expect them. */
+const GAIN: Partial<Record<string, number>> = { planks: 2.1, wood: 1.7, woodfloor: 1.9, bark: 2, dirt: 1.9, stone: 1.7, hay: 1.5, rock: 1.5, mossrock: 1.6, leather: 1.6, shingle: 1.7, rust: 1.6, roofTile: 1.3, brickRed: 1.25, concrete: 1.25 };
 /** Long-grained surfaces: boards get their grain along their length and a random texture offset. */
 export const GRAINED = new Set<string>(['planks', 'wood', 'woodfloor', 'bark', 'paint', 'rope', 'hay']);
 
@@ -45,7 +47,10 @@ export function resolveMat(ctx: Ctx, m: Mat): THREE.Material {
   let out: THREE.MeshStandardMaterial;
   if (KIT.has(s.id)) out = kitMat(ctx, s, repeat);
   else {
-    out = ctx.gfx.mat(s.id as MaterialId, { repeat, color: 0xffffff, roughness: s.roughness, metalness: s.metalness, normalScale: s.normalScale, doubleSide: s.doubleSide, unique: true });
+    out = ctx.gfx.mat(s.id as MaterialId, { repeat, color: s.id === 'gold' || s.id === 'copper' ? undefined : 0xffffff, roughness: s.roughness, metalness: s.metalness, normalScale: s.normalScale, doubleSide: s.doubleSide, unique: true });
+    out.color.multiplyScalar(GAIN[s.id] ?? 1);
+    // the wood photos are very orange
+    if (s.id === 'wood' || s.id === 'woodfloor') { out.color.r *= 0.86; out.color.b *= 1.2; }
     out.vertexColors = true;
   }
   c.set(key, out);
@@ -182,7 +187,7 @@ function kitMat(ctx: Ctx, s: MatSpec, repeat: number): THREE.MeshStandardMateria
       // ground decal: the library texture with edges faded by the vertex weight
       const src: MaterialId = s.id === 'gravelpath' ? 'gravel' : s.id === 'sandpath' ? 'sand' : 'dirt';
       const m = ctx.gfx.mat(src, { repeat: 0.35, color: 0xffffff, roughness: s.id === 'mud' ? 0.22 : s.roughness, unique: true });
-      m.vertexColors = true; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -3; m.polygonOffsetUnits = -6;
+      m.color.multiplyScalar(s.id === 'sandpath' ? 1 : 1.7); m.vertexColors = true; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -3; m.polygonOffsetUnits = -6;
       const prev = m.onBeforeCompile.bind(m), pk = m.customProgramCacheKey.bind(m)();
       m.onBeforeCompile = (sh, r) => {
         prev(sh, r);

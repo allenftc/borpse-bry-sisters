@@ -1,7 +1,7 @@
 /** Shared plumbing for the quest track: the live context, save data, timers, positions, dialogue scripts and cutscenes. */
 import * as THREE from 'three';
 import { ANCHORS, type AnchorId } from '../core/layout';
-import type { ActorView, CharId, Ctx, DialogueChoice, DialogueLine, QuestView } from '../core/types';
+import type { ActorView, AnimName, CharId, Ctx, DialogueChoice, DialogueLine, QuestView } from '../core/types';
 
 /* ───────────── save data ───────────── */
 export interface QuestSave { st: 'active' | 'ready' | 'done'; stage: number; have: number[]; mask: number[]; d: Record<string, number> }
@@ -75,6 +75,9 @@ export function rng(seed: number) {
 export const d2 = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 export const playerDist = (p: { x: number; z: number }) => d2(G.ctx.player.pos, p);
 export const sfx = (n: string, pos?: THREE.Vector3, volume?: number) => G.ctx.audio.sfx(n, { pos, volume });
+
+/** XP for a level-up at `lv`, near enough; rewards are written as shares of it. */
+export const xpFor = (lv: number, share: number) => Math.round(((100 + lv * 60 + lv * lv * 9) * share) / 5) * 5;
 
 /* ───────────── timers on game time ───────────── */
 interface Timer { t: number; fn: () => void; test?: () => boolean; epoch: number }
@@ -160,7 +163,7 @@ export const nameOf = (w: Who) => WHO[w][0];
 
 /* ───────────── dialogue scripts ───────────── */
 export type Say = readonly [Who, string];
-export interface Opt { t: string; tag?: string; r?: Script; do?: () => void; /** hide when it returns false */ if?: () => boolean; /** ask the same question again afterwards */ back?: boolean }
+export interface Opt { t: string; tag?: string; r?: Script | (() => Script); do?: () => void; /** hide when it returns false */ if?: () => boolean; /** ask the same question again afterwards */ back?: boolean }
 export interface Ask { ask: Say; o: Opt[] }
 export type Node = Say | Ask | (() => Script | void);
 export type Script = readonly Node[];
@@ -171,7 +174,6 @@ const line = (s: Say): DialogueLine => ({ who: WHO[s[0]][0], char: WHO[s[0]][1] 
 export async function ask(before: readonly Say[], q: Say, opts: { t: string; tag?: string }[]): Promise<number> {
   let got = -1;
   const choices: DialogueChoice[] = opts.map((o, i) => ({ text: o.t, tag: o.tag, onPick: () => { got = i; } }));
-  G.ctx.audio.voice(WHO[q[0]][0], q[1]);
   await G.ctx.ui.dialogue([...before.map(line), { ...line(q), choices }]);
   return got;
 }
@@ -182,7 +184,6 @@ export async function runScript(s: Script): Promise<void> {
     if (!buf.length) return;
     const b = buf;
     buf = [];
-    G.ctx.audio.voice(WHO[b[0][0]][0], b[0][1]);
     await G.ctx.ui.dialogue(b.map(line));
   };
   for (const n of s) {
@@ -201,7 +202,7 @@ export async function runScript(s: Script): Promise<void> {
         const o = opts[i];
         if (!o) break;
         o.do?.();
-        if (o.r) await runScript(o.r);
+        if (o.r) await runScript(typeof o.r === 'function' ? o.r() : o.r);
         again = !!o.back;
       }
     }
@@ -219,7 +220,6 @@ export function bark(who: Who | string, text: string): boolean {
   if (radioT > 0 || radioQ.length || G.busy) return false;
   const nm = who in WHO ? WHO[who as Who][0] : who;
   G.ctx.ui.subtitle(nm, text, lineTime(text));
-  G.ctx.audio.voice(nm, text);
   radioT = lineTime(text) * 0.9;
   return true;
 }
@@ -228,7 +228,6 @@ export function tickRadio(dt: number) {
   if (radioT <= 0 && radioQ.length && !G.busy) {
     const l = radioQ.shift()!;
     G.ctx.ui.subtitle(nameOf(l.who), l.text, lineTime(l.text));
-    G.ctx.audio.voice(nameOf(l.who), l.text);
     radioT = lineTime(l.text) + 0.15;
   }
 }
@@ -253,7 +252,7 @@ export interface Shot {
   on?: () => void;
 }
 let cam: { a: THREE.Vector3; b: THREE.Vector3; la: THREE.Vector3; lb: THREE.Vector3; t: number; d: number; fov: number } | null = null;
-let skipOne = false, skipAll = false;
+let skipOne = false, skipAll = false, curCast: ActorView[] = [];
 const P = new THREE.Vector3(), L = new THREE.Vector3();
 export function frame(at: Pos, v: V3, yaw?: number): THREE.Vector3 {
   const a = xz(at);
@@ -261,6 +260,16 @@ export function frame(at: Pos, v: V3, yaw?: number): THREE.Vector3 {
   // right = (-cos, 0, sin) for a viewer facing +forward
   const x = a.x + s * v[2] - c * v[0], z = a.z + c * v[2] + s * v[0];
   return new THREE.Vector3(x, G.ctx.world.heightAt(a.x, a.z) + v[1], z);
+}
+/** A temporary actor for a scene. Pass it in `cast` so it gets animated and removed. */
+export function actor(id: CharId, at: Pos, yaw = xz(at).yaw, anim?: AnimName): ActorView {
+  const v = G.ctx.chars.create(id);
+  const a = xz(at);
+  v.root.position.set(a.x, groundY(a.x, a.z), a.z);
+  v.root.rotation.y = yaw;
+  if (anim) v.play(anim, { loop: true });
+  G.ctx.scene.add(v.root);
+  return v;
 }
 export const inCine = () => cam !== null;
 /**
@@ -276,6 +285,7 @@ export async function cine(shots: Shot[], cast: ActorView[] = []): Promise<void>
   ctx.ui.cinematic(true);
   const fov0 = ctx.camera.fov;
   skipAll = false;
+  curCast = cast;
   for (const s of shots) {
     if (epoch !== G.epoch) return;
     s.on?.();
@@ -283,11 +293,12 @@ export async function cine(shots: Shot[], cast: ActorView[] = []): Promise<void>
     const a = frame(s.at, s.from, s.yaw), la = frame(s.at, s.look, s.yaw);
     const sec = Math.max(s.sec ?? 2.5, s.say ? lineTime(s.say[1]) : 0);
     cam = { a, b: s.to ? frame(s.at, s.to, s.yaw) : a, la, lb: s.look2 ? frame(s.at, s.look2, s.yaw) : la, t: 0, d: sec, fov: s.fov ?? 46 };
-    if (s.say) { ctx.ui.subtitle(nameOf(s.say[0]), s.say[1], sec); ctx.audio.voice(nameOf(s.say[0]), s.say[1]); }
+    if (s.say) ctx.ui.subtitle(nameOf(s.say[0]), s.say[1], sec);
     skipOne = false;
     await until(() => skipOne || skipAll, sec);
   }
   cam = null;
+  curCast = [];
   ctx.camera.fov = fov0;
   ctx.camera.updateProjectionMatrix();
   for (const v of cast) { v.root.removeFromParent(); v.dispose(); }
@@ -296,6 +307,7 @@ export async function cine(shots: Shot[], cast: ActorView[] = []): Promise<void>
   G.busy = false;
 }
 export function tickCine(dt: number) {
+  for (const v of curCast) v.update(dt);
   if (!cam) return;
   cam.t += dt;
   const i = G.ctx.input;
@@ -304,32 +316,16 @@ export function tickCine(dt: number) {
     else if (i.rawPressed('interact') || i.rawPressed('light')) skipOne = true;
   }
 }
-/** After the player's camera: cutscene framing, or the over-the-shoulder conversation camera. */
-let talkTo: ActorView | null = null, talkF = 0;
-export const talkCam = (v: ActorView | null) => { talkTo = v; if (!v) talkF = 0; };
-export function lateCine(raw: number) {
+/** Cutscene framing, after the player's own camera. */
+export function lateCine() {
   const c = G.ctx.camera;
-  if (cam) {
+  if (!cam) return;
+  {
     const f = THREE.MathUtils.smootherstep(cam.t / cam.d, 0, 1);
     P.lerpVectors(cam.a, cam.b, f);
     P.y = Math.max(P.y, G.ctx.world.heightAt(P.x, P.z) + 0.35);
     c.position.copy(P);
     c.lookAt(L.lerpVectors(cam.la, cam.lb, f));
     if (c.fov !== cam.fov) { c.fov = cam.fov; c.updateProjectionMatrix(); }
-    return;
   }
-  if (!talkTo) return;
-  talkF = Math.min(1, talkF + raw * 2.6);
-  const f = THREE.MathUtils.smoothstep(talkF, 0, 1);
-  const r = talkTo.root.position, p = G.ctx.player.pos;
-  const dx = p.x - r.x, dz = p.z - r.z, d = Math.hypot(dx, dz) || 1;
-  const h = talkTo.height * (talkTo.root.scale.y || 1);
-  const back = Math.min(2.1, 1.15 + h * 0.45);
-  L.set(r.x, r.y + h * 0.84, r.z);
-  P.set(r.x + (dx / d) * back + (dz / d) * 0.62, r.y + h * 0.9 + 0.08, r.z + (dz / d) * back - (dx / d) * 0.62);
-  if (!G.ctx.physics.los(L, P)) return;
-  c.position.lerp(P, f);
-  const q = c.quaternion.clone();
-  c.lookAt(L);
-  c.quaternion.copy(q.slerp(c.quaternion, f));
 }

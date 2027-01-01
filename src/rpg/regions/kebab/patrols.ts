@@ -31,12 +31,12 @@ export const GUARD_POSTS: { x: number; z: number; yaw: number; kind: 'guard' | '
   { x: 24, z: -512.5, yaw: 0, kind: 'guard', label: 'palace forecourt, left' },
   { x: 56, z: -512.5, yaw: 0, kind: 'guard', label: 'palace forecourt, right' },
   { x: 92.5, z: -555, yaw: -Math.PI / 2, kind: 'guard', label: 'barracks gate' },
-  { x: 106.5, z: -496.5, yaw: -Math.PI / 2, kind: 'guard', label: 'foundry yard' },
+  { x: 105.2, z: -496.5, yaw: -Math.PI / 2, kind: 'guard', label: 'foundry yard' },
 ];
 
 /** The Kebab King's daily promenade: palace door, arena, plaza, bazaar, and home for second lunch. */
 export const KING_WALK: P2[] = [
-  [40, -605], [21, -605], [21, -589], [30, -572], [40, -560], [40, -545], [40, -508], [40, -496], [52, -486], [54, -466], [61, -446],
+  [40, -605], [21, -605], [21, -589], [30, -572], [40, -560], [40, -545], [40, -508], [40, -496], [52, -486], [52, -466], [54, -449.5], [61, -446],
   [83, -446], [86.5, -451.5], [92, -454], [92, -475], [67, -475], [54, -490], [40, -500], [40, -545], [50, -572], [59, -589], [59, -605],
 ];
 
@@ -51,10 +51,10 @@ export const HIDE_SPOTS: { x: number; z: number; r: number; label: string; kind:
   { x: -19.5, z: -551, r: 1.5, label: 'Empty sauce barrels', kind: 'barrels' },
   { x: 72, z: -434, r: 1.6, label: 'Carpet seller\'s curtain', kind: 'curtain' },
   { x: 150, z: -427, r: 1.7, label: 'Hay cart', kind: 'hay' },
-  { x: 110, z: -467, r: 1.6, label: 'Coal bunker', kind: 'coal' },
+  { x: 112, z: -517, r: 1.6, label: 'Coal bunker', kind: 'coal' },
   { x: 98, z: -539.5, r: 1.5, label: 'Marinade barrels', kind: 'barrels' },
-  { x: -5, z: -606, r: 1.7, label: 'Royal shrubbery', kind: 'hedge' },
-  { x: 81.5, z: -611, r: 1.7, label: 'Royal shrubbery', kind: 'hedge' },
+  { x: -18, z: -608, r: 1.7, label: 'Royal shrubbery', kind: 'hedge' },
+  { x: 99, z: -611, r: 1.7, label: 'Royal shrubbery', kind: 'hedge' },
   { x: 17, z: -500.5, r: 1.5, label: 'Ceremonial sauce barrels', kind: 'barrels' },
   { x: 20, z: -369, r: 1.7, label: 'Hay cart', kind: 'hay' },
 ];
@@ -63,14 +63,14 @@ type Anim = 'idle' | 'idleB' | 'talk' | 'work' | 'sit' | 'hammer' | 'interact' |
 const PI = Math.PI;
 /** Townsfolk: where they stand and what they are doing. `sit` spots have a seat 0.45 m high right there. */
 export const CIVILIANS: { x: number; z: number; yaw: number; anim: Anim }[] = [
-  { x: 52, z: -430, yaw: -PI / 2, anim: 'talk' }, { x: 46.5, z: -424, yaw: PI / 2, anim: 'idle' },
+  { x: 46.2, z: -429, yaw: -PI / 2, anim: 'talk' }, { x: 46.5, z: -424, yaw: PI / 2, anim: 'idle' },
   { x: 32, z: -466, yaw: 2.2, anim: 'talk' }, { x: 33.6, z: -467.4, yaw: -0.9, anim: 'idleB' },
   { x: 47.6, z: -480, yaw: -PI / 2, anim: 'sit' }, { x: 40, z: -487.6, yaw: 0, anim: 'sit' },
   { x: 66.5, z: -443.4, yaw: PI, anim: 'work' }, { x: 77.5, z: -448.6, yaw: 0, anim: 'talk' }, { x: 78.5, z: -443.4, yaw: PI, anim: 'interact' },
   { x: 106, z: -448.6, yaw: 0, anim: 'work' }, { x: 111, z: -443.4, yaw: PI, anim: 'talk' }, { x: 92, z: -462, yaw: 0.4, anim: 'idle' },
   { x: -49, z: -484, yaw: -2.4, anim: 'talk' }, { x: -43.2, z: -492, yaw: -PI / 2, anim: 'work' }, { x: -59.4, z: -487, yaw: PI / 2, anim: 'sit' },
   { x: -26, z: -473.2, yaw: 0, anim: 'idleB' }, { x: 2, z: -473.4, yaw: 0.3, anim: 'talk' }, { x: -7, z: -549.5, yaw: PI / 2, anim: 'interact' },
-  { x: -30, z: -531.5, yaw: PI, anim: 'idle' }, { x: 146, z: -478, yaw: PI / 2, anim: 'work' }, { x: 146, z: -490, yaw: PI / 2, anim: 'hammer' },
+  { x: -27, z: -529.6, yaw: PI, anim: 'idle' }, { x: 146, z: -478, yaw: PI / 2, anim: 'work' }, { x: 146, z: -490, yaw: PI / 2, anim: 'hammer' },
   { x: 146, z: -502, yaw: PI / 2, anim: 'work' }, { x: 138, z: -438, yaw: -0.6, anim: 'sit' }, { x: 131, z: -432, yaw: 1.2, anim: 'eat' },
   { x: -30, z: -607, yaw: PI, anim: 'work' }, { x: 27, z: -365, yaw: 0.8, anim: 'talk' }, { x: 64, z: -372, yaw: -2.2, anim: 'eat' },
 ];
@@ -94,7 +94,7 @@ export const CHEST_SPOTS: { x: number; y?: number; z: number; label: string }[] 
 /** Mouths of the alleys and stairs that lead off the guarded streets, for hints and AI ("they went that way"). */
 export const ALLEY_ENTRANCES: { x: number; z: number; yaw: number; label: string }[] = [
   { x: 32, z: -445.5, yaw: -PI / 2, label: 'Tailors\' Alley' },
-  { x: -19, z: -431.5, yaw: PI / 2, label: 'Roof stairs, Tailors\' Alley' },
+  { x: -22, z: -431.6, yaw: PI / 2, label: 'Roof stairs, Tailors\' Alley' },
   { x: -22.5, z: -471, yaw: 0, label: 'Spice Street south, east alley' },
   { x: -52.5, z: -471, yaw: 0, label: 'Spice Street south, west alley' },
   { x: -14.5, z: -479, yaw: PI, label: 'Curtained alley' },

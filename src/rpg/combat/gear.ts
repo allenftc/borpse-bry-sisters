@@ -64,10 +64,10 @@ const LIST: GearDef[] = [
     { blunt: 4, pierce: 66, slash: 14, critChance: 0.34, critMult: 2.6, statusChance: 0.12, fireRate: 1.5, magazine: 1, reload: 0.55, multishot: 1, punch: 2, reserve: 60, spread: 0.002, recoil: 0.9, charge: 0.85, speed: 78, stagger: 24 },
     "Strung with noodle. Release just as it's fully drawn for a perfect shot: +50% crit."),
   g('ranged', 'creamcannon', 'creamcannon', 'Cream Cannon', '🍦', 'c-r-----', "Earwhen's creamery",
-    { blunt: 22, cold: 20, critChance: 0.08, critMult: 1.8, statusChance: 0.42, fireRate: 3.4, magazine: 18, reload: 2.4, multishot: 1, punch: 0, reserve: 126, spread: 0.02, recoil: 0.7, speed: 27, gravity: 12, blast: 2.4, stagger: 18 },
+    { blunt: 22, cold: 20, critChance: 0.08, critMult: 1.8, statusChance: 0.42, fireRate: 3.4, magazine: 18, reload: 2.4, multishot: 1, punch: 0, reserve: 126, spread: 0.02, recoil: 0.7, speed: 27, gravity: 12, blastR: 2.4, stagger: 18 },
     'Four hundred PSI of whipped dairy. Splashes, chills and freezes. Earwhen will want it back.'),
   g('ranged', 'applelauncher', 'applelauncher', 'Apple Launcher', '🍎', 'r-t-----', "Cider Pete's shed",
-    { blunt: 34, pierce: 0, slash: 12, blast: 62, critChance: 0.16, critMult: 2, statusChance: 0.3, fireRate: 1.7, magazine: 6, reload: 2.5, multishot: 1, punch: 0, reserve: 42, spread: 0.008, recoil: 1.6, speed: 31, gravity: 17, blast_r: 4.4, bounces: 1, stagger: 45 },
+    { blunt: 34, pierce: 0, slash: 12, blast: 62, critChance: 0.16, critMult: 2, statusChance: 0.3, fireRate: 1.7, magazine: 6, reload: 2.5, multishot: 1, punch: 0, reserve: 42, spread: 0.008, recoil: 1.6, speed: 31, gravity: 17, blastR: 4.4, bounces: 1, stagger: 45 },
     'Fermented past the point of no return. One bounce, one bang, a strong smell of October.'),
 ];
 export const GEAR: Record<string, GearDef> = Object.fromEntries(LIST.map((d) => [d.id, d]));
@@ -179,7 +179,7 @@ export function compute(part: Part, worn: Part[], level: number): Stats {
     T += base.blast ?? 0;
     const order: { type: DamageType; amount: number }[] = elems.map((e) => ({ type: e.type, amount: T * e.bonus * dm }));
     for (const k of BASE_ELEMENTS) if (base[k]) order.push({ type: k, amount: base[k] * dm });
-    if (base.blast && base.blast > 10) order.push({ type: 'blast', amount: base.blast * dm });
+    if (base.blast) order.push({ type: 'blast', amount: base.blast * dm });
     damage = combineElements(order);
     for (const k of PHYSICAL) if (base[k]) damage[k] = base[k] * (1 + B(k)) * dm;
     v.damage = total(damage);

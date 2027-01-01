@@ -20,8 +20,8 @@ const srgb = (t: THREE.Texture | null, rep: number) => { if (t) { t.colorSpace =
 function zellige(bump: boolean) {
   return (c: CanvasRenderingContext2D, n: number) => {
     const r = rng(11), k = n / 4;
-    c.fillStyle = bump ? '#000' : '#c9b78e'; c.fillRect(0, 0, n, n);
-    const blue = ['#1c5570', '#21657a', '#174a66', '#2a7480'], warm = ['#c9772c', '#b4561d', '#d99a3c'], pale = ['#efe4c6', '#e5d6b0', '#f3ead2'];
+    c.fillStyle = bump ? '#000' : '#123f52'; c.fillRect(0, 0, n, n);
+    const blue = ['#1c5570', '#21657a', '#174a66', '#2a7480'], warm = ['#c9772c', '#b4561d', '#d99a3c'], pale = ['#e6d29c', '#2b8583', '#dcc389'];
     const poly = (p: number[][], col: string) => { c.fillStyle = bump ? '#ddd' : col; c.beginPath(); for (const q of p) c.lineTo(q[0], q[1]); c.fill(); };
     for (let i = -1; i <= 4; i++) for (let j = -1; j <= 4; j++) {
       const x = (i + 0.5) * k, y = (j + 0.5) * k, star: number[][] = [], in2: number[][] = [];
@@ -51,6 +51,29 @@ function doner(bump: boolean) {
   };
 }
 
+/** Dressed blocks (`flags` = street slabs). Near-white: the builder tints them. Covers 4 m. */
+function masonry(bump: boolean, flags: boolean) {
+  return (c: CanvasRenderingContext2D, n: number) => {
+    const r = rng(flags ? 31 : 17), rows = flags ? 5 : 9, h = n / rows;
+    c.fillStyle = bump ? '#161616' : flags ? '#a08f76' : '#bda98a'; c.fillRect(0, 0, n, n);
+    for (let j = 0; j < rows; j++) {
+      const k = flags ? 4 + (j % 2) : 5 + (j % 3 === 1 ? 1 : 0), cuts: number[] = [];
+      for (let i = 0; i < k; i++) cuts.push(((i + (j % 2) * 0.5 + (r() - 0.5) * 0.36) / k) * n);
+      for (let i = 0; i < k; i++) {
+        const x = cuts[i], w = (i + 1 < k ? cuts[i + 1] : cuts[0] + n) - x, g = flags ? 5 : 3.5, R = flags ? 12 : 8, v = 205 + r() * 44, warm = r() * 14, lift = 150 + r() * 70;
+        const col = bump ? `rgb(${lift},${lift},${lift})` : `rgb(${v},${v - 5 - warm * 0.5},${v - 14 - warm})`;
+        for (const ox of [0, -n]) {
+          c.fillStyle = col; c.beginPath(); c.roundRect(x + g + ox, j * h + g, w - g * 2, h - g * 2, R); c.fill();
+          c.save(); c.clip();
+          for (let q = 0; q < 46; q++) { const a = r(), px = x + ox + r() * w, py = j * h + r() * h; c.fillStyle = bump ? `rgba(0,0,0,${a * 0.3})` : `rgba(${a < 0.4 ? '255,250,236' : '110,84,54'},${r() * 0.13})`; c.beginPath(); c.ellipse(px, py, 1 + r() * (a < 0.15 ? 34 : 6), 1 + r() * (a < 0.15 ? 16 : 3), r() * 3, 0, 7); c.fill(); }
+          if (!bump) { const s = c.createLinearGradient(0, j * h, 0, (j + 1) * h); s.addColorStop(0, 'rgba(255,250,235,.16)'); s.addColorStop(0.75, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(70,44,20,.2)'); c.fillStyle = s; c.fillRect(x + ox, j * h, w, h); }
+          c.restore();
+        }
+      }
+    }
+  };
+}
+
 /** Cloth and hanging things sway by their vertex alpha (1 = pinned, 0 = free). */
 function sway(m: THREE.MeshStandardMaterial, amp: number) {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
@@ -70,16 +93,17 @@ export function surfaces(ctx: Ctx): Record<Surf, THREE.Material> {
   const lib = (id: MaterialId, o: Parameters<Ctx['gfx']['mat']>[1]) => { const m = ctx.gfx.mat(id, { color: 0xffffff, unique: true, ...o }); m.vertexColors = true; return m; };
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   const out = {
-    sandstone: lib('sandstone', { repeat: 0.3 }),
+    sandstone: std({ map: srgb(paint(1024, masonry(false, false)), 0.25), bumpMap: srgbless(paint(1024, masonry(true, false)), 0.25), bumpScale: 2.2, roughness: 0.93 }),
     plaster: lib('plaster', { repeat: 0.3 }),
     stone: lib('stone', { repeat: 0.35 }),
     wood: lib('planks', { repeat: 0.55 }),
     fabric: lib('fabric', { repeat: 1.2, doubleSide: true }),
     gold: lib('gold', { repeat: 0.5 }),
     metal: lib('metal', { repeat: 0.5 }),
-    ground: lib('sand', { repeat: 0.28 }),
-    slab: lib('sandstone', { repeat: 0.25 }),
-    mosaic: std({ map: srgb(paint(512, zellige(false)), 0.5), bumpMap: srgbless(paint(512, zellige(true)), 0.5), bumpScale: 1.2, roughness: 0.32 }),
+    ground: lib('sandstone', { repeat: 0.22 }),
+    slab: std({ map: srgb(paint(1024, masonry(false, true)), 0.2), bumpMap: srgbless(paint(1024, masonry(true, true)), 0.2), bumpScale: 2, roughness: 0.85 }),
+    mosaic: std({ map: srgb(paint(512, zellige(false)), 0.5), bumpMap: srgbless(paint(512, zellige(true)), 0.5), bumpScale: 0.7, roughness: 0.34 }),
+    inlay: std({ map: srgb(paint(512, zellige(false)), 0.5), roughness: 0.36 }),
     plain: std({ roughness: 0.82 }),
     glaze: std({ roughness: 0.22, metalness: 0.05 }),
     carpet: std({ roughness: 1 }),
@@ -88,10 +112,13 @@ export function surfaces(ctx: Ctx): Record<Surf, THREE.Material> {
     ember: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: 0xff5a14, emissiveIntensity: 2.2 }),
     print: std({ roughness: 0.9, side: THREE.DoubleSide }),
   } satisfies Record<Surf, THREE.Material>;
+  // the library's photographs are darker than the tints were chosen for
+  out.wood.color.setRGB(2.3, 2.4, 2.5); out.ground.color.setRGB(1.55, 1.75, 2); out.plaster.color.setRGB(1.3, 1.35, 1.45); out.stone.color.setScalar(2);
+  out.sandstone.color.setRGB(0.96, 0.84, 0.68); out.slab.color.setRGB(0.86, 0.76, 0.63);
   const sheet = printSheet();
   if (sheet) { const t = new THREE.CanvasTexture(sheet); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; out.print.map = t; out.carpet.map = t; }
   sway(out.fabric, 1); sway(out.print, 1);
-  for (const m of [out.ground, out.slab]) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; }
+  for (const [m, k] of [[out.ground, 1], [out.slab, 1], [out.inlay, 2], [out.carpet, 3]] as const) { m.polygonOffset = true; m.polygonOffsetFactor = -k; m.polygonOffsetUnits = -4 * k; }
   onTick(ctx, 'kebab', (_dt, t, night) => {
     out.glow.emissiveIntensity = 0.08 + night * 1.7;
     out.ember.emissiveIntensity = 1.9 + Math.sin(t * 3.1) * 0.25 + Math.sin(t * 7.7) * 0.15;

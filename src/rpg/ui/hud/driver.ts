@@ -631,7 +631,7 @@ export const clock = (h: number) => {
   const H = Math.floor(h) % 24, m = Math.floor((h % 1) * 6) * 10;
   return `${H % 12 || 12}:${String(m).padStart(2, '0')} ${H < 12 ? 'am' : 'pm'}`;
 };
-export const markIcon = (k: string): IconName => (/ready|turnin/.test(k) ? 'ready' : /quest|avail/.test(k) ? 'quest' : /shop|trade/.test(k) ? 'shop' : /craft|lab/.test(k) ? 'craft' : /bount/.test(k) ? 'bounty' : /boss/.test(k) ? 'boss' : /shrine/.test(k) ? 'shrine' : /camp|enemy/.test(k) ? 'enemy' : 'npc');
+export const markIcon = (k: string): IconName => (/ready|turnin/.test(k) ? 'ready' : /quest|avail/.test(k) ? 'quest' : /shop|trade/.test(k) ? 'shop' : /craft|lab/.test(k) ? 'craft' : /bount/.test(k) ? 'bounty' : /boss/.test(k) ? 'boss' : /raid|event/.test(k) ? 'skull' : /garden/.test(k) ? 'truffle' : /place/.test(k) ? 'pin' : /shrine/.test(k) ? 'shrine' : /camp|enemy/.test(k) ? 'enemy' : 'npc');
 export const regionIcon = (r: string): IconName => (({ farm: 'home', kebab: 'boss', gened: 'handbook', arcade: 'play', troutlake: 'cold', folkvalley: 'curl', puyallup: 'heart', backrooms: 'eye' }) as Record<string, IconName>)[r] ?? 'pin';
 /** 0..1 towards the next level; the player system may expose a helper, otherwise found by asking playerLevel() (cached). */
 export function levelFrac(c: Ctx): number {

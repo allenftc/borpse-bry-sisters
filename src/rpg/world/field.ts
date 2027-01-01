@@ -393,7 +393,7 @@ export function onPad(x: number, z: number, margin = 0): boolean {
 export function bakeGrass(blocked: (x: number, z: number) => boolean): void {
   for (let j = 1; j < N - 1; j++)
     for (let i = 1; i < N - 1; i++) {
-      const k = j * N + i, x = i - HALF, z = j - HALF;
+      const k = j * N + i;
       const bk = ((j >> 1) * BN + (i >> 1)) * 4;
       const s = Math.hypot(heights[k + 1] - heights[k - 1], heights[k + N] - heights[k - N]) * 0.5;
       let g = 1 - smooth(0.45, 0.85, s);
