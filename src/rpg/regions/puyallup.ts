@@ -108,7 +108,7 @@ function downtown(b: Builder, ctx: Ctx) {
     b.cyl('ceramic', 0, 9.3, 1.52, 0.95, 0.08, { rx: PI / 2, tint: 0xf4f0e4, seg: 24 });
     b.box('plain', 0, 9.75, 1.6, 0.07, 0.65, 0.03, { tint: 0x111111 }); b.box('plain', 0.02, 9.74, 1.62, 0.5, 0.07, 0.03, { tint: 0x111111 });
     b.sign({ x: 0, y: 5.95, z: 4.75, w: 7, h: 0.5, text: 'PUYALLUP TOWN HALL', sub: 'all complaints will be eaten', board: 'stone', bg: '#d8d0c0', fg: '#3a2a20' });
-    for (const x of [-3.4, 3.4]) b.flag(x, 3.6, 4.8, 0.9, 1.5, 0xe07a1e, {});
+    for (const x of [-3.3, 2.4]) b.flag(x, 3.6, 4.8, 0.9, 1.5, 0xe07a1e, {});
     b.prop('allenStone', 7, 0, 7);
     b.sign({ x: 7, y: 0.5, z: 7.6, w: 1.4, h: 0.35, text: 'OUR BELOVED', sub: '(carved by court order)' });
   });

@@ -16,7 +16,7 @@ def pig(d, rig, head, v, W, mor, tone, corner):
     u = d.u; n = len(rig.names); hi = rig.names.index('head'); b = v[:mh.NB]; i, t = mh.tb('nose/nose-point-up'); w = np.linalg.norm(t, axis=1); tip = (b[i[i < mh.NB]] * w[i < mh.NB][:, None]).sum(0) / w[i < mh.NB].sum(); z = b[np.hypot(b[:, 0], b[:, 1] - tip[1]) < .01 * u][:, 2].max(); out = []
     pink = np.array([.86, .42, .36]); r = .076 * head.h; M, c = Fc.snout(rig, np.array([0, tip[1] + .009 * u, z + .004 * u]), r, None); wv = np.zeros(n); wv[hi] = 1; M.a = Fc.plain(len(M.v), corner, wv, pink / tone); M.a['col'] *= c[:, None]; M.a['rough'] = np.full(len(M.v), .38); out.append((M, 'skin'))
     for sg, L in ((1, 'L'), (-1, 'R')):
-        m, ins = Fc.pig_ear(.2 * head.h, sg); el = np.radians(31); p = head.c + np.array([np.cos(el) * head.xr * .93 * sg, head.h * .29, -.02 * head.h]); y = np.array([.5 * sg, .86, -.05]); y /= np.linalg.norm(y); zz = np.array([.5 * sg, -.05, .85]); zz -= y * (zz @ y); zz /= np.linalg.norm(zz); x = np.cross(y, zz); k = rig.add('ear' + L, 'head', p); n = len(rig.names); wv = np.zeros(n); wv[k] = 1
+        m, ins = Fc.pig_ear(.2 * head.h, sg); el = np.radians(31); p = head.c + np.array([np.cos(el) * np.abs(b[(b[:, 1] > head.chin + .8 * head.h), 0]).max() * 1.0 * sg, head.h * .29, -.02 * head.h]); y = np.array([.5 * sg, .86, -.05]); y /= np.linalg.norm(y); zz = np.array([.5 * sg, -.05, .85]); zz -= y * (zz @ y); zz /= np.linalg.norm(zz); x = np.cross(y, zz); k = rig.add('ear' + L, 'head', p); n = len(rig.names); wv = np.zeros(n); wv[k] = 1
         q = place(m, p, x, y, zz, wv); col = np.where(ins[:, None] < .5, np.array([.8, .36, .32]), np.array([.88, .5, .43])); q.a = Fc.plain(len(q.v), corner, wv, (1, 1, 1)); q.a['col'] = col / tone; q.a['rough'] = np.full(len(q.v), .6); out.append((q, 'skin'))
     J = d.J; base = np.array([0, J['hips'][1] + .075 * u, 0]); s = Surface(*d.parts[:1]); p, nn, WW = s.ray([base + [0, 0, -.8]], [0, 0, 1.], -.004 * u); P, rad = Fc.tail(p[0], .085 * u); k = rig.add('tail', 'hips', p[0]); wv = np.zeros(len(rig.names)); wv[k] = 1; t = tube(P, rad, wv[None].repeat(len(P), 0), 9); t.a = Fc.plain(len(t.v), corner, wv, pink * .95 / tone); t.a['rough'] = np.full(len(t.v), .45); out.append((t, 'skin')); return out
 
@@ -39,13 +39,13 @@ def wheat(d, rig, head, v, W, mor, tone, corner):
 def curse_tongue(d, rig, head, v, W, mor, tone, corner):
     """The colossal tongue: folded away to nothing at rest, unrolled by the 'curse' morph."""
     u = d.u; H = head.h; k = rig.add('tongue', 'head', head.c); n = len(rig.names); hi = np.zeros(n); hi[k] = 1; vv = mor['curse'][:mh.NB]; i = mh.tb('mouth/mouth-lowerlip-volume-incr')[0]; i = i[i < mh.NB]; lip = vv[i]; ly = lip[:, 1].mean(); lz = lip[:, 2].max(); t = np.linspace(0, 1, 34); S = 26
-    path = np.array([[0, ly + .14 * H, lz - .5 * H], [0, ly + .25 * H, lz - .2 * H], [.02 * H, ly + .25 * H, lz + .05 * H], [.05 * H, ly + .1 * H, lz + .23 * H], [.09 * H, ly - .2 * H, lz + .31 * H], [.11 * H, ly - .48 * H, lz + .29 * H], [.12 * H, ly - .7 * H, lz + .23 * H]]); from scipy.interpolate import CubicSpline; s0 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]; P = CubicSpline(s0 / s0[-1], path)(t); tg = np.gradient(P, axis=0); tg /= np.linalg.norm(tg, axis=1, keepdims=True); x = np.array([1., 0, 0]); w = np.interp(t, [0, .22, .4, .6, .78, .92, .98, 1], [.13, .19, .25, .32, .35, .25, .12, .02]) * H; th = np.interp(t, [0, .22, .5, .75, .93, 1], [.08, .12, .2, .2, .12, .015]) * H; V, C = [], []
+    path = np.array([[0, ly + .14 * H, lz - .5 * H], [0, ly + .14 * H, lz - .2 * H], [.02 * H, ly + .15 * H, lz + .05 * H], [.05 * H, ly + .03 * H, lz + .2 * H], [.09 * H, ly - .2 * H, lz + .31 * H], [.11 * H, ly - .48 * H, lz + .29 * H], [.12 * H, ly - .7 * H, lz + .23 * H]]); from scipy.interpolate import CubicSpline; s0 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]; P = CubicSpline(s0 / s0[-1], path)(t); tg = np.gradient(P, axis=0); tg /= np.linalg.norm(tg, axis=1, keepdims=True); x = np.array([1., 0, 0]); w = np.interp(t, [0, .22, .4, .6, .78, .92, .98, 1], [.13, .19, .25, .32, .35, .25, .12, .02]) * H; th = np.interp(t, [0, .22, .5, .75, .93, 1], [.08, .12, .2, .2, .12, .015]) * H; V, C = [], []
     for j in range(34):
         nn = np.cross(x, tg[j]); nn /= np.linalg.norm(nn); nn = -nn
         for q in range(S): a = 2 * np.pi * q / S; c, s = np.cos(a), np.sin(a); gv = -.3 * np.exp(-(c / .16) ** 2) * (s > 0) * np.clip(1.1 - t[j], 0, 1); V.append(P[j] + x * np.sign(c) * abs(c) ** .8 * w[j] + nn * (np.sign(s) * abs(s) ** .8 + gv) * th[j]); C.append(np.array([.43, .105, .11]) * (1 + .25 * (s > 0)) * (1 - .45 * np.exp(-(c / .09) ** 2) * (s > .2)) * (.6 + .4 * min(1, t[j] * 2.5)))
     V = np.array(V); T = [[a, b, c] for j in range(33) for q in range(S) for a, b, c in ((j * S + q, j * S + (q + 1) % S, (j + 1) * S + (q + 1) % S), (j * S + q, (j + 1) * S + (q + 1) % S, (j + 1) * S + q))]; M = Mesh(V, T, {})
     if np.einsum('ij,ij->i', M.n(), V - np.repeat(P, S, 0)).sum() < 0: M.flip()
-    rng = np.random.default_rng(1); nb = M.n(); M.a = {'W': np.tile(hi, (len(V), 1)), 'uv': np.tile([.985, 1 - .985], (len(V), 1)), 'nrm': nb, 'col': np.array(C) * (1 + .12 * rng.normal(size=(len(V), 1))), 'ao': np.ones(len(V)), 'rough': np.full(len(V), .2)}; rest = np.tile([0, ly + .22 * H, lz - .3 * H], (len(V), 1)) * 1.; M.morph = {'curse': V - rest}; M.v = rest.copy(); M.v += (V - V.mean(0)) * 1e-4; M.morph['curse'] = V - M.v; return [(M, 'detail')]
+    rng = np.random.default_rng(1); nb = M.n(); M.a = {'W': np.tile(hi, (len(V), 1)), 'uv': np.tile([.985, 1 - .985], (len(V), 1)), 'nrm': nb, 'col': np.array(C) * (1 + .02 * rng.normal(size=(len(V), 1))), 'ao': np.ones(len(V)), 'rough': np.full(len(V), .2)}; rest = np.tile([0, ly + .22 * H, lz - .3 * H], (len(V), 1)) * 1.; M.morph = {'curse': V - rest}; M.v = rest.copy(); M.v += (V - V.mean(0)) * 1e-4; M.morph['curse'] = V - M.v; return [(M, 'detail')]
 
 
 def held(D, L, size, col, screen='#9fd4ff', out=.0):
@@ -82,40 +82,45 @@ def tank(D):
 
 
 
+def edge(c, temple, burn, ear, nape):
+    """Hairline as (azimuth, height): forehead, corner, sideburn in front of the ear, round the ear, nape."""
+    return [(0, c), (28, c - .005), (44, c - .02), (54, temple), (62, (temple + burn) / 2), (72, burn), (84, burn), (98, ear), (112, (ear + nape) / 2 + .03), (128, nape + .03), (180, nape)]
+
+
 CHARS['kenji'] = dict(
-    soft=26, macro=dict(age=3.6, weight=.95, muscle=.45, race=AS), top=.955, height=1.1, unit=.85, armdown=62, stance=.05, legfwd=.07,
+    soft=40, macro=dict(age=3.6, weight=.95, muscle=.45, race=AS), top=.955, height=1.1, unit=.85, armdown=62, stance=.05, legfwd=.07,
     warp=dict(head=1.72, neck=(.42, 1.2, 1.2), hips=(1, 1.1, 1.2), spine=(.92, 1.2, 1.36), spine2=(.92, 1.08, 1.12), chest=(.9, .9, .95), **both(dict(clav=(.92, 1, 1), arm=(.84, 1.1, 1.1), fore=(.84, 1.08, 1.08), twist=(.84, 1.08, 1.08), hand=1.08, thigh=(.64, 1.12, 1.12), shin=(.66, 1.15, 1.15), foot=1.12))),
     cloth=.015, shape=dict(back=.14, chin=.05, head=[(.8, .3, .13, .05), (.15, .2, .0, 0)]),
     morph={'ears/~-ear-scale-decr': .5, 'cheek/~-cheek-volume-incr': 1., 'head/head-fat-incr': .15, 'head/head-round': .7, 'nose/nose-scale-depth-decr': 1, 'nose/nose-volume-decr': .8, 'head/head-scale-vert-decr': .25,
            'chin/chin-prominent-decr': .3, 'forehead/forehead-scale-vert-incr': .3, U + 'asian/mouth-corner-puller': .75, U + 'asian/mouth-open': .3, U + 'asian/mouth-elevation': .2, U + 'asian/eye-~-slit': .2, 'mouth/mouth-scale-horiz-incr': .45, 'eyebrows/eyebrows-trans-up': .5, 'eyes/~-eye-scale-incr': .6},
-    skin=dict(tex='young_asian_female_bare', tone=(.925, .705, .58), blur=2.6, contrast=.75, size=2048), face=dict(brow=('008', 1), blush=.38, browcol=(.035, .017, .01), lash=0, browup=.03, browtilt=-.05, browa=1.05, browt=.019, eyesize=.58, teeth=-.055, lower=0),
-    hair=('short', dict(length=0.085, top=0.15, width=0.06, n=1700, col=BLACK, spike=0.7, cap=.3, seed=5, sidelen=.35, line=[(0, 0.8), (28, 0.795), (44, .78), (53, .735), (59, .62), (66, .52), (84, .5), (98, .46), (112, .36), (126, .22), (142, .16), (180, .14)])), dress=O.kenji, after=[pig])
+    skin=dict(tex='young_asian_female_bare', tone=(.925, .705, .58), blur=2.6, contrast=.75, size=2048), face=dict(brow=('008', 1), blush=.38, browcol=(.035, .017, .01), lash=0, browup=.03, browtilt=-.05, browa=1.05, browt=.019, eyesize=.5, teeth=-.055, lower=0),
+    hair=('short', dict(length=0.085, top=0.15, width=0.06, n=1700, col=BLACK, spike=0.75, cap=.3, seed=5, sidelen=.35, line=edge(.82, .74, .57, .47, .32))), dress=O.kenji, after=[pig])
 CHARS['allen'] = dict(
-    soft=14, macro=dict(age=5.5, weight=.95, muscle=.5, race=AS), top=.965, height=1.275, unit=.95, armdown=60, stance=.14, legfwd=.1,
+    soft=24, macro=dict(age=5.5, weight=.95, muscle=.5, race=AS), top=.965, height=1.275, unit=.95, armdown=60, stance=.14, legfwd=.1,
     warp=dict(head=1.24, neck=(.5, 1.15, 1.15), hips=(1, 1.16, 1.16), spine=(1, 1.26, 1.25), spine2=(1, 1.2, 1.15), chest=(1, 1.1, 1.08), **both(dict(arm=(.88, 1.2, 1.2), fore=(.86, 1.2, 1.2), twist=(.86, 1.2, 1.2), hand=1.12, thigh=(.8, 1.2, 1.2), shin=(.82, 1.25, 1.25), foot=1.1))),
     shape=dict(back=.16, head=[(.8, .3, .13, .04), (.12, .22, -.02, 0)]),
     morph={'cheek/~-cheek-volume-incr': .7, 'head/head-fat-incr': .1, 'neck/neck-double-incr': .1, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-volume-decr': .3, 'nose/nose-scale-vert-decr': .3, 'mouth/mouth-lowerlip-volume-incr': .1, 'eyes/~-eye-scale-incr': .2, U + 'asian/mouth-open': .12, U + 'asian/mouth-corner-puller': .2, 'nose/nose-scale-depth-decr': .5, 'head/head-rectangular': .5, 'mouth/mouth-scale-horiz-decr': .2},
-    skin=dict(tex='young_asian_male_bare', tone=(.87, .665, .54), blur=1.6, contrast=.85, size=2048), face=dict(brow=('008', 1), blush=.2, browcol=(.035, .017, .01), lash=0, browa=1.0, eyesize=.55, browup=.015, browtilt=-.035, teeth=.1),
-    hair=('short', dict(length=.05, top=0.1, width=.045, n=1700, col=BLACK, spike=1.0, cap=.28, seed=6, sidelen=.22, line=[(0, 0.8), (28, 0.795), (44, .78), (53, .735), (59, .62), (66, .52), (84, .5), (98, .46), (112, .36), (126, .22), (142, .16), (180, .14)])), dress=O.allen)
+    skin=dict(tex='young_asian_male_bare', tone=(.87, .665, .54), blur=1.6, contrast=.85, size=2048), face=dict(brow=('008', 1), blush=.2, browcol=(.035, .017, .01), lash=0, browa=1.0, eyesize=.48, browup=.015, browtilt=-.035, teeth=.1),
+    hair=('short', dict(length=.05, top=0.14, width=.045, n=1700, col=BLACK, spike=1.0, cap=.28, seed=6, sidelen=.22, line=edge(.87, .77, .58, .52, .34))), dress=O.allen)
 CHARS['kebabking'] = {**CHARS['allen'], 'dress': O.kebabking}
 CHARS['kingger'] = dict(
     macro=dict(age=15, weight=.55, muscle=.45, race=EU), top=.965, height=1.585, cloth=.02, shape=dict(back=.1, head=[(.8, .3, .06, .02), (.15, .22, -.05, 0)]), armdown=68, stance=.01, legfwd=.09,
     warp=dict(head=1.12, neck=(.85, 1, 1), chest=(1, 1.03, 1)),
     morph={'head/head-oval': .75, 'chin/chin-prominent-incr': .15, 'nose/nose-scale-vert-incr': .15, U + 'caucasian/mouth-corner-puller': .75, U + 'caucasian/mouth-open': .25, 'eyebrows/eyebrows-trans-up': .2, 'eyes/~-eye-height2-incr': .4},
-    skin=dict(tex='young_caucasian_male_bare', tone=(.875, .675, .55), blur=.6, contrast=.85, size=2048), face=dict(brow=('009', 2), blush=.1, browcol=(.035, .024, .019), lash=0, browa=.7, eye='eye', browtilt=-.03, teeth=-.01),
-    hair=('short', dict(length=.1, top=.19, width=.075, n=1500, col=(.034, .023, .017), spike=.75, swirl=.9, cap=.4, seed=7, sidelen=.3, line=[(0, 0.81), (28, 0.8), (44, .785), (53, .735), (59, .62), (66, .52), (84, .5), (98, .46), (112, .36), (126, .22), (142, .16), (180, .14)])), dress=O.kingger, after=[glasses])
+    skin=dict(tex='young_caucasian_male_bare', tone=(.875, .675, .55), blur=.6, contrast=.85, size=2048), face=dict(brow=('009', 2), blush=.1, browcol=(.035, .024, .019), lash=0, browa=1.1, browt=.03, eye='eye', browtilt=-.03, teeth=-.01),
+    hair=('short', dict(length=.1, top=.2, width=.075, n=1500, col=(.034, .023, .017), spike=.75, swirl=.9, cap=.4, seed=7, sidelen=.2, sweep=.5, line=edge(.9, .81, .64, .53, .41))), dress=O.kingger, after=[glasses])
 CHARS['rickley'] = dict(
     soft=5, macro=dict(age=10, weight=.58, muscle=.5, race={'caucasian': .5, 'african': .2, 'asian': .3}), top=.965, height=1.37, cloth=.021, shape=dict(back=.1, head=[(.8, .3, .12, .04), (.15, .22, -.11, 0)]), armdown=68, stance=.07, legfwd=.09,
     warp=dict(head=1.14, neck=(.8, 1, 1), **both(dict(shin=(.94, 1, 1)))),
     morph={'eyes/~-eye-scale-incr': .5, U + 'caucasian/eyebrows-~-down': .45, U + 'caucasian/eye-~-slit': .35, 'mouth/mouth-upperlip-volume-incr': .25, 'mouth/mouth-lowerlip-volume-incr': .25, U + 'caucasian/mouth-corner-puller': .25, 'nose/nose-width3-incr': .15, 'head/head-oval': 1., 'mouth/mouth-scale-horiz-decr': .1},
     skin=dict(tex='young_caucasian_male_bare', tone=(.62, .4, .27), blur=1.2, contrast=.9, size=2048), face=dict(brow=('009', 2), blush=.05, browcol=(.016, .011, .009), lash=0, browa=1, browt=.027),
-    hair=('short', dict(length=.05, top=.145, width=.05, n=1700, col=(.0065, .006, .006), spike=.8, cap=.3, seed=8, sidelen=.38, line=[(0, 0.8), (28, 0.795), (44, .78), (53, .735), (59, .62), (66, .52), (84, .5), (98, .46), (112, .36), (126, .22), (142, .16), (180, .14)])), dress=O.rickley, after=[wheat])
+    hair=('short', dict(length=.05, top=.17, width=.05, n=1700, col=(.0065, .006, .006), spike=.8, cap=.3, seed=8, sidelen=.38, line=edge(.81, .71, .58, .55, .4))), dress=O.rickley, after=[wheat])
 CHARS['charig'] = dict(
     macro=dict(age=24, weight=.66, muscle=.55, height=.35, race={'caucasian': .6, 'african': .2, 'asian': .4}), top=.935, height=1.515, armdown=66, stance=.035, legfwd=.09,
     warp=dict(head=1.2, neck=(.7, 1.1, 1.1), **both(dict(thigh=(.95, 1, 1), shin=(.95, 1, 1)))), morph={'nose/nose-width3-incr': .4, 'nose/nose-scale-horiz-incr': .3},
     stretch=.95, extra={'curse': {U + 'caucasian/mouth-open': 1., U + 'caucasian/mouth-elevation': .3, U + 'caucasian/eyebrows-~-down': .3, 'eyes/~-eye-scale-incr': .6, 'mouth/mouth-scale-horiz-incr': .8}}, glow=1,
     skin=dict(tex='young_caucasian_male_bare', tone=(.68, .475, .345), contrast=1., size=2048), face=dict(brow=('009', 2), blush=.05, browcol=(.012, .009, .008), stubble=1., lash=0, teeth=-.05, lower=0),
-    hair=('afro', dict(line=[(0, .92), (26, .9), (44, .82), (60, .7), (74, .54), (90, .34), (110, .08), (180, -.04)], length=.37, rad=.06, n=300, col=(.042, .024, .016), seed=9)), dress=lambda D: (O.charig(D), held(D, 'R', (.072, .145, .009), '#15161a', '#bfe6ff')), after=[curse_tongue])
+    hair=('afro', dict(line=[(0, .95), (26, .93), (44, .84), (60, .72), (74, .56), (90, .36), (110, .14), (180, .05)], length=.3, rad=.045, n=390, col=(.042, .024, .016), seed=9)), dress=lambda D: (O.charig(D), held(D, 'R', (.072, .145, .009), '#15161a', '#bfe6ff')), after=[curse_tongue])
 def G(sex='male', age=30, old='middleage', eth='caucasian', tone=(.72, .53, .42), **k):
     """Economical adult: shared recipe for everyone who is not on a sheet."""
     d = dict(macro=dict(age=age, weight=.55, muscle=.6, race={eth: 1}, male=1. if sex == 'male' else 0.), height=1.76, armdown=62, stance=.04, skin=dict(tex=f'{old}_{eth}_{sex}_bare', tone=tone), face=dict(brow=('009', 2), lash=.3 if sex == 'female' else 0, browcol=(.02, .014, .011), blush=.1), lod=(.5, .2, .065)); m = k.pop('macro', {}); f = k.pop('face', {}); d['macro'] |= m; d['face'] |= f; return d | k
@@ -159,3 +164,7 @@ if os.path.exists(_f):
     for _k, _w in json.load(open(_f)).items():
         if _k in CHARS: CHARS[_k]['warp'] = _w
         if _k == 'allen': CHARS['kebabking']['warp'] = _w
+# likeness solved from the sheets' facial landmarks (landfit.py)
+_l = _f.replace('fitted', 'landfit')
+for _k, _w in json.load(open(_l)).items() if os.path.exists(_l) else ():
+    for _c in (_k, 'kebabking') if _k == 'allen' else (_k,): CHARS[_c]['land'] = _w; CHARS[_c]['morph'] = {a: b for a, b in CHARS[_c].get('morph', {}).items() if a not in _w['drop']} | _w['morph']

@@ -19,7 +19,18 @@ def make(spec, extra=None, full=False):
         x = raw * 10
         for a, w in t.items(): mh.add(x, a, w)
         D[n] = fin(run(x * .1)[0])
-    out = fin(v); return (out, W.copy(), rig, D) if extra is not None else (out, W.copy(), rig)
+    out = fin(v)
+    from landfit import frame
+    rig.face = frame(out, W, rig); L = spec.get('land')
+    if L and not L['on']: out, D, rig.J = likeness(out, W, rig, L), {k: likeness(x, W, rig, L) for k, x in D.items()}, likeness(rig.J, None, rig, L)
+    if L and spec.get('soft') and not L['on']: out, D = soften(out, W, rig, spec['soft']), {k: soften(x, W, rig, spec['soft']) for k, x in D.items()}
+    return (out, W.copy(), rig, D) if extra is not None else (out, W.copy(), rig)
+
+
+def likeness(p, W, rig, L):
+    """Adds the smooth offset field solved from the sheets' facial landmarks (landfit.py). W None: joints, only the eyes move."""
+    from landfit import field
+    o, H = rig.face; hi = [rig.names.index(n) for n in ('head', 'eyeL', 'eyeR')]; w = W[:, hi].sum(1) if W is not None else np.array([n in ('eyeL', 'eyeR') for n in rig.names]) * 1.; k = w > .01; p = np.array(p, float); p[k] += field((p[k] - o) / H, np.array(L['src']), np.array(L['off'])) * H * w[k][:, None]; return p if W is not None else list(p)
 
 
 def shape(v, W, rig, S):

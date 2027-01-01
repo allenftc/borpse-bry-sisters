@@ -154,7 +154,7 @@ def quilted(D, col='#5d4024'):
     for sg in (1, -1):
         ys = np.linspace(.775 * H, h + .004, 30); xs = sg * (np.interp(ys, [h, .6 * H, .7 * H, .8 * H], [.072 * u, .062 * u, .058 * u, .045 * u]) + .012 * u); p, n, W = s.ray(np.stack([xs, ys, np.full(30, .8)], 1), -FW); n = smooth_grid(n, (30, 1), 6); M = strip(p, n, W, .024 * u, .004 * u); orient(M, n.mean(0)); D.add(M, 'suede', '#4f361f'); q = p - np.array([sg, 0, 0]) * .0135 * u + n * .001 * u; D.add(tube(q, .0026 * u, W, 6), 'metal', '#3b3226', metal=.8, rough=.5)
         pocket(D, s, (sg * .125 * u, .565 * H, 0), np.array([1., 0, 0]), UP, -FW, .1 * u, .12 * u, 'quilt', col, thick=.005, puff=.006, stitch=rgb('#3a2816')); 
-    fold_collar(D, m0, 'suede', '#553b23', .024, .046, .03, .5, .012); return m
+    fold_collar(D, m0, 'suede', '#553b23', .02, .036, .02, .5, .009); return m
 
 
 def rickley(D):

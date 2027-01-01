@@ -61,11 +61,14 @@ export function createWorld(build: (c: Ctx) => void | Promise<void> = buildRegio
       c = ctx;
       let mark = performance.now();
       const lap = (what: string) => { const n = performance.now(); console.info(`[world] ${what} ${Math.round(n - mark)}ms`); mark = n; };
+      // yield between the heavy steps so the loading screen can paint
+      const breathe = () => new Promise((r) => setTimeout(r, 0));
+      await breathe();
       const tex = loadGround(ctx.quality === 'low' || ctx.quality === 'medium' ? 512 : 1024);
       buildField();
       lap('field');
       ctx.physics.heightAt = heightAt;
-      await new Promise((r) => setTimeout(r, 0));
+      await breathe();
       await build(ctx);
       lap('regions');
       bakeGrass((x, z) => {
@@ -77,11 +80,13 @@ export function createWorld(build: (c: Ctx) => void | Promise<void> = buildRegio
         return false;
       });
       lap('bake grass');
+      await breathe();
       const g = await tex;
       lap('ground textures');
       terrain = new Terrain(g);
       backdrop = makeBackdrop(g);
       lap('terrain');
+      await breathe();
       outdoor.push(terrain.mesh, backdrop);
       const water = createWater(), grass = createGrass(ctx.quality), veg = await createVegetation(ctx), life = createAmbient(ctx);
       subs.push(

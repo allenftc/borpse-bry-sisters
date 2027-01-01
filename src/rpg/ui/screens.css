@@ -97,3 +97,7 @@
 .dlg .box.has .pt, .dlg .box.has .say { grid-row: 2; }
 .dlg .box.has .pt { grid-column: 1; } .dlg .box.has .say { grid-column: 2; }
 @media (max-aspect-ratio: 3/4) { .dlg .pt { width: 6rem; height: 6rem; margin-right: -1rem; } .dlg .who { left: 5.6rem; } .dlg .say { padding: 1.6rem 1rem 1.1rem 1.6rem; } .dlg .tx { font-size: 1.1rem; } .dlg .ch { margin-left: 0; grid-column: 1 / -1; } }
+.dlg .box.has .who { grid-row: 2; grid-column: 2; left: 2rem; }
+@media (max-aspect-ratio: 3/4) { .dlg .box.has .who { left: 1rem; } }
+.bb.touch .tip .ks { display: none; }
+@media (max-aspect-ratio: 3/4) { .bb.touch .tip { top: 13rem; max-width: 62vw; } }

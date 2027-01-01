@@ -38,10 +38,16 @@ def render(out, yaw, size, cy, h, curse=1., flat=False):
         if n == 'hair' and flat: pass
         p = (m.v + (mo['curse'] * curse if 'curse' in mo else 0)) @ R.T; z = p[:, 2]; pk = D / (D - z); q = np.stack([p[:, 0] * k * pk + w / 2, H / 2 - (p[:, 1] - cy) * k * pk, z], 1); mt = m.a.get('mat', np.tile([0, .5, 0.], (len(p), 1)))
         r = np.where(mt[:, 1] < 0, .85, mt[:, 1]); draw(q, m.t.astype(np.int64), m.a['nrm'].astype(float) @ R.T, m.a['uv'].astype(float), m.a['col'].astype(float), m.a['ao'].astype(float), mt[:, 0].astype(float), r.astype(float), mt[:, 2], TEX[n], {'cloth': 1, 'hair': 2}.get(n, 0), img, zb, None)
+    if 'curse' in out['detail'][1] and EYES:  # the runtime's glowing eyes and halo
+        yy, xx = np.mgrid[0:H, 0:w]
+        for e in EYES:
+            e = (e + [0, 0, .012]) @ R.T; x0, y0, r = e[0] * k + w / 2, H / 2 - (e[1] - cy) * k, .03 * k
+            if zb[int(np.clip(y0, 0, H - 1)), int(np.clip(x0, 0, w - 1))] > e[2] + .03: continue
+            d = np.hypot(xx - x0, (yy - y0) * 1.25) / r; img += np.exp(-(d / .5) ** 2)[..., None] * [1.6, 1.5, 1.45] + (np.exp(-(d / 1.3) ** 2) * .75)[..., None] * [1, .03, .04]
     im = Image.fromarray((np.clip(img, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)).resize(size, Image.LANCZOS); return im, np.asarray(Image.fromarray(((zb > -1e8) * 255).astype(np.uint8)).resize(size, Image.BILINEAR)) > 127
 
 
-TEX = {}; BIG = 'big' in sys.argv
+TEX = {}; EYES = []; BIG = 'big' in sys.argv
 def hang(out, rig, a0, a1, flex=10):
     """Lower the arms from the modelled angle to the sheets' (same skinning as the game)."""
     I = rig.names.index; n = len(rig.names); G = [np.eye(3)] * n; rz = lambda a: np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1.]]); rx = lambda a: np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
@@ -57,7 +63,7 @@ def hang(out, rig, a0, a1, flex=10):
 
 
 def compare(who, face=False):
-    out, rig, meta = pickle.load(open(mh.CACHE + f'/built/{who}.pkl', 'rb')); hang(out, rig, meta['armdown'], dict(kenji=66, allen=64, charig=75, rickley=78).get(who, 77)); TEX.update(skin=tex(who + '.webp', 1), cloth=tex('fabric.webp', 0), hair=tex('hair.webp', 1), detail=tex('detail.webp', 1)); allv = np.concatenate([m.v + mo.get('curse', 0) for m, mo in out.values()]); top, bot = allv[:, 1].max(), allv[:, 1].min(); S = 420 if not BIG else 620; rows = []; io = []
+    out, rig, meta = pickle.load(open(mh.CACHE + f'/built/{who}.pkl', 'rb')); hang(out, rig, meta['armdown'], dict(kenji=66, allen=64, charig=75, rickley=78).get(who, 77)); TEX.update(skin=tex(who + '.webp', 1), cloth=tex('fabric.webp', 0), hair=tex('hair.webp', 1), detail=tex('detail.webp', 1)); allv = np.concatenate([m.v + mo.get('curse', 0) for m, mo in out.values()]); EYES[:] = [rig.J[rig.names.index(e)] for e in ('eyeL', 'eyeR')]; top, bot = allv[:, 1].max(), allv[:, 1].min(); S = 420 if not BIG else 620; rows = []; io = []
     for (m, rgb), yaw in zip(refs.masks(who), refs.YAWS):
         ys = np.where(m.any(1))[0]; y0, y1 = ys[0], ys[-1]; hp = y1 - y0; f = 1.08; xs = np.where(m.any(0))[0]; cx = (xs[0] + xs[-1]) / 2; W = int(S * .74)
         if face: hh = FACE.get(who, .3) * hp; fx = np.where(m[int(y0 + hh * .45)])[0]; cx = fx.mean(); box = (cx - hh * .5, y0 - hh * .02, cx + hh * .5, y0 + hh * .98); size = (S, S); cy, h = top - (top - bot) * FACE.get(who, .3) * .48, (top - bot) * FACE.get(who, .3)

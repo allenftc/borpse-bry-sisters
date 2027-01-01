@@ -162,7 +162,7 @@ def makeup(im, M, v, W, head, spec, hairf, rigeyes):
         b = L[np.abs(L[:, 0] - e[0]) < .12 * H]; ra = np.linalg.norm(b - e, axis=1); up = b[:, 1] > e[1] - .2 * np.ptp(b[:, 1]); root = b[(ra < np.percentile(ra, 45)) & up]
         if len(root) < 4: continue
         k = np.linalg.norm(p - e, axis=1) < .2 * H; d = np.full(len(p), 9.); d[k] = cKDTree(root).query(p[k])[0]; coat(np.exp(-(d / (.011 * H)) ** 2) * .75, (.02, .012, .01))
-    if hairf is not None: coat(np.clip(q[:, 4] / .07 + .5 + .12 * n, 0, 1) ** 1.4 * spec.get('scalp', .9), np.array(spec['hair'][1].get('col', (.012, .011, .011))) * 1.3 + .004)
+    if hairf is not None: hh = (p[:, 1] - head.chin) / H; wd = np.interp(hh, [.5, .8], [.075, .035]); coat(np.clip(q[:, 4] / wd + .75 + .14 * n * (q[:, 4] < .03), 0, 1) ** 1.5 * spec.get('scalp', .96), np.array(spec['hair'][1].get('col', (.012, .011, .011))) * 1.3 + .004)
     if 'stubble' in f:
         up, lo = (v[mh.tb(f'mouth/mouth-{w}lip-volume-incr')[0]] for w in ('upper', 'lower')); mx = np.abs(up[:, 0]).max(); y0 = np.percentile(up[:, 1], 80); ax = np.abs(p[:, 0]) / mx; fr = p[:, 2] > up[:, 2].mean() - .25 * H; sn = np.clip(.75 + .3 * n, 0, 1)
         al = np.exp(-((p[:, 1] - (y0 + .05 * H - .06 * H * ax ** 2)) / (.03 * H)) ** 2) * (ax < 1.25) * np.clip((1.3 - ax) / .25, 0, 1) * .95; al = np.maximum(al, np.clip((1.9 - ax) / .5, 0, 1) * np.clip((np.percentile(lo[:, 1], 25) - .01 * H - p[:, 1]) / (.05 * H), 0, 1) * .42); al = np.maximum(al, .14 * np.clip((y0 - p[:, 1]) / (.05 * H), 0, 1)); coat(al * sn * fr * f['stubble'], (.016, .01, .008))
