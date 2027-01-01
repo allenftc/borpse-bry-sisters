@@ -14,6 +14,13 @@ def proxy_mesh(name, v, W, rect, cols=None, drop=None):
     p = mh.Proxy(name); key = p.fv.ravel() * 100000 + p.ft.ravel(); uq, inv = np.unique(key, return_inverse=True); vi, ti = uq // 100000, uq % 100000; q = inv.reshape(-1, 4); M = Mesh(p.fit(v)[vi], raster.quads(q), {'W': p.weights(W)[vi], 'uv': uvrect(p.uv[ti], rect) if rect else p.uv[ti]}); M.raw = p.uv[ti]; return M, (lambda x: p.fit(x)[vi])
 
 
+def lower_row(name, M):
+    """Which vertices belong to the lower jaw. In the library mesh the 16 lower teeth are separate pieces listed before the 16 upper ones; gum goes with its nearest tooth."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.spatial import cKDTree
+    p = mh.Proxy(name); q = p.fit(mh.V0); t = p.fv; n = len(q); _, l = connected_components(coo_matrix((np.ones(3 * len(t)), (t[:, :3].T.ravel(), t[:, 1:].T.ravel())), (n, n)), False); k = l > 0; low = (l >= 1) & (l <= 16); low[~k] = low[k][cKDTree(q[k]).query(q[~k])[1]]
+    return low[np.unique(p.fv.ravel() * 100000 + p.ft.ravel()) // 100000]
+
+
 def face_parts(v, W, rig, D, spec):
     """Eyes, brows, lashes, teeth, tongue as one list of (mesh, morph dict, rough)."""
     out = []; I = rig.names.index; n = len(rig.names); head = np.zeros(n); head[I('head')] = 1; f = spec.get('face', {})
@@ -32,7 +39,7 @@ def face_parts(v, W, rig, D, spec):
         c0 = E.v[sel].mean(0); w = np.ptp(E.v[sel][:, 0]); kk = f.get('eyesize', .5) * np.ptp(g[:, 0]) / w; c1 = np.array([c0[0], c0[1], g[:, 2].max() - .29 * w * kk - np.ptp(E.v[sel][:, 2]) * kk / 2]); E.v[sel] = (E.v[sel] - c0) * kk + c1
     rig.J[I('eyeL')] = E.v[E.v[:, 0] > 0].mean(0); rig.J[I('eyeR')] = E.v[E.v[:, 0] < 0].mean(0)
     hw = lambda M: np.tile(head, (len(M.v), 1))
-    TT = reg('teeth_teeth_base', 'teeth', (1.1, 1.03, .9), .45, hw); low = TT.v[:, 1] < (TT.v[:, 1].min() + TT.v[:, 1].max()) / 2; TT.v[:, 1] += f.get('teeth', 0) * .14 * spec['height']; TG = reg('tongue_tongue01', 'tongue', (1, .9, .9), .35, hw)
+    TT = reg('teeth_teeth_base', 'teeth', (1.1, 1.03, .9), .45, hw); low = lower_row('teeth_teeth_base', TT); TT.v[:, 1] += f.get('teeth', 0) * .14 * spec['height']; TG = reg('tongue_tongue01', 'tongue', (1, .9, .9), .35, hw)
     if 'lower' in f: TT.t = TT.t[~low[TT.t].any(1)]  # only the upper row shows
     else: TT.v[low, 1] -= .0064 * spec['height']
     if 'curse' in D:  # rows ride rigidly with the lips instead of extrapolating

@@ -101,7 +101,7 @@ export class Loot {
     if (boss || Math.random() < 0.75) this.drop(at, 'item', 'truffle', Math.max(1, Math.round((2 + lv * 0.5) * size * luck * (0.7 + Math.random() * 0.6))));
     if (boss || Math.random() < 0.4 * luck) this.drop(at, 'item', 'slop', Math.max(1, Math.round((3 + lv * 0.25) * size * (0.7 + Math.random() * 0.6))));
     for (const [id, c] of MATS[e.kind] ?? []) if (boss || Math.random() < c * 0.7 * luck) this.drop(at, 'item', id, boss ? 5 + Math.floor(Math.random() * 4) : e.elite ? 2 : 1);
-    const modChance = boss ? 1 : e.elite ? 0.4 : 0.035 * luck;
+    const modChance = boss ? 1 : e.elite ? 0.4 : 0.05 * luck;
     for (let i = boss ? 2 : 1; i > 0; i--) if (Math.random() < modChance) this.drop(at, 'mod', rollMod(luck, boss ? (i === 2 ? 2 : 1) : e.elite ? 1 : 0));
     if (boss ? Math.random() < 0.6 : e.elite && Math.random() < 0.04 * luck) this.drop(at, 'item', 'supercharger');
     if (boss ? Math.random() < 0.6 : e.elite && Math.random() < 0.04 * luck) this.drop(at, 'item', 'polarizer');
