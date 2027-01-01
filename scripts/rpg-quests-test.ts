@@ -80,7 +80,7 @@ window.__boot = async () => {
           break;
         }
         case 'goto': if (o.night) g.gfx.setHour(23); m.kebab.setWanted(0); await tp(p); await tick(0.5); break;
-        case 'use': {
+        case 'use': { if (o.quiet) { m.kebab.setWanted(0); m.kebab.wantedState.suspicion = 0; }
           const id = [...reg.keys()].find((k) => k.startsWith(tag + ':'));
           if (!id) { await tick(0.5); break; }
           if (o.night) g.gfx.setHour(23);
@@ -274,6 +274,16 @@ try {
         if (!exact && (moved > 5 || !m.core.isFree(v.x, v.z, 0.5) || lift > 1.3)) bad.push(name + ' moved ' + moved.toFixed(1) + ' lift ' + lift.toFixed(1));
       }
       return { checked: list.length, bad };`);
+    await run('Hwang Manor gate opens from both sides', `
+      const a = (await import('/src/rpg/core/layout.ts')).ANCHORS.hwangGate, res = [];
+      for (const dx of [-6, 6]) {
+        await q.tp({ x: a.x - 60, z: a.z }); await q.tick(2);
+        await q.tp({ x: a.x + dx, z: a.z }); await q.tick(3);
+        const door = g.physics.near(a.x, a.z, 6, []).find?.((c) => c.tag === 'hwangGate');
+        res.push(door ? door.enabled : 'open');
+      }
+      if (res.some((x) => x === true)) throw new Error('shut: ' + res);
+      return res;`);
     await run('bounty', `const ok = await q.doBounty(); if (!ok) throw new Error('not paid'); return m.index.bountyMeta();`);
     await run('raid won', `const s = m.core.G.s.raid, won = s.won; m.events.startRaid(2); for (let i = 0; i < 300 && m.index.raidState(); i++) { await q.tp({ x: 0, z: 10 }); await q.tick(1); q.killTag((e) => e.tag === 'raid'); if (g.enemies.boss) { g.enemies.boss.invulnerable = false; q.hit(g.enemies.boss); } } if (s.won !== won + 1) throw new Error('not won ' + JSON.stringify([s, m.index.raidState()])); return s;`);
     await run('raid lost', `const s = m.core.G.s.raid, lost = s.lost; await q.tp({ x: 400, z: 120 }); m.events.startRaid(2); for (let i = 0; i < 400 && m.index.raidState(); i++) await q.tick(2); if (s.lost !== lost + 1) throw new Error('not lost ' + JSON.stringify(m.index.raidState())); return { lost: s.lost, trampled: s.trampled };`);

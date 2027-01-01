@@ -17,6 +17,8 @@ export interface Part { name: PartName; lods: THREE.BufferGeometry[]; morphs: st
 export interface CharData {
   id: string; bones: string[]; parent: number[]; offset: number[]; inv: THREE.Matrix4[]; parts: Part[]; index: Record<string, number>;
   height: number; leg: number; radius: number; armdown: number; head: [number, number, number]; headh: number; glow: number; skinMap: THREE.Texture;
+  /** Index range, per cloth LOD, holding the whole coarse body: the only thing drawn into shadow maps. */
+  caster: { start: number; count: number }[];
 }
 
 const cache = new Map<string, Promise<CharData>>();
@@ -72,8 +74,40 @@ function build(id: string, h: any, buf: ArrayBuffer, o: number, map: THREE.Textu
     });
     return { name: p.name, lods, morphs };
   });
+  const caster = addCaster(parts);
   const inv = h.bones.map((_: string, i: number) => new THREE.Matrix4().fromArray(h.inv, i * 16));
-  return { id, bones: h.bones, parent: h.parent, offset: h.offset, inv, parts, index: Object.fromEntries(h.bones.map((b: string, i: number) => [b, i])), height: h.height, leg: h.leg, radius: h.radius, armdown: h.armdown, head: h.head, headh: h.headh, glow: h.glow, skinMap: map };
+  return { id, bones: h.bones, parent: h.parent, offset: h.offset, inv, parts, index: Object.fromEntries(h.bones.map((b: string, i: number) => [b, i])), height: h.height, leg: h.leg, radius: h.radius, armdown: h.armdown, head: h.head, headh: h.headh, glow: h.glow, skinMap: map, caster };
+}
+
+/** Appends the coarsest skin and hair to the cloth buffers so one draw casts the shadow of the whole person. */
+function addCaster(parts: Part[]): { start: number; count: number }[] {
+  const cloth = parts.find((p) => p.name === 'cloth')!, base = cloth.lods[0], nv = base.attributes.position.count;
+  const extra = parts.filter((p) => p.name === 'skin' || p.name === 'hair').map((p) => {
+    const ix = p.lods[p.lods.length - 1].index!, seen = new Map<number, number>(), verts: number[] = [], tri = new Uint32Array(ix.count);
+    for (let i = 0; i < ix.count; i++) { const v = ix.getX(i); let n = seen.get(v); if (n === undefined) { n = verts.length; seen.set(v, n); verts.push(v); } tri[i] = n; }
+    return { g: p.lods[0], verts, tri };
+  });
+  const more = extra.reduce((a, e) => a + e.verts.length, 0), grow = (a: THREE.BufferAttribute, src: ((e: (typeof extra)[0]) => THREE.BufferAttribute) | null) => {
+    const k = a.itemSize, out = new (a.array.constructor as Float32ArrayConstructor)((nv + more) * k);
+    out.set(a.array as Float32Array);
+    let o = nv * k;
+    for (const e of extra) { if (!src) break; const f = src(e).array; for (const v of e.verts) for (let c = 0; c < k; c++) out[o++] = f[v * k + c]; }
+    return new THREE.BufferAttribute(out, k, a.normalized);
+  };
+  for (const k of ['position', 'skinIndex', 'skinWeight', 'uv', 'color', 'aMat']) { const a = grow(base.attributes[k] as THREE.BufferAttribute, k === 'position' || k.startsWith('skin') ? (e) => e.g.attributes[k] as THREE.BufferAttribute : null); for (const l of cloth.lods) l.setAttribute(k, a); }
+  const n = base.attributes.normal as THREE.InterleavedBufferAttribute, n4 = new Int8Array((nv + more) * 4); n4.set(n.data.array as Int8Array);
+  const na = new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(n4, 4), 3, 0, true);
+  const morph = base.morphAttributes.position?.map((a) => grow(a as THREE.BufferAttribute, null));
+  const low = cloth.lods[cloth.lods.length - 1].index!.array.slice();
+  return cloth.lods.map((l) => {
+    const own = l.index!.array, all = new Uint32Array(own.length + low.length + extra.reduce((a, e) => a + e.tri.length, 0));
+    all.set(own); all.set(low, own.length);
+    let o = own.length + low.length, first = nv;
+    for (const e of extra) { for (let i = 0; i < e.tri.length; i++) all[o++] = e.tri[i] + first; first += e.verts.length; }
+    l.setAttribute('normal', na); l.setIndex(new THREE.BufferAttribute(all, 1)); l.setDrawRange(0, own.length);
+    if (morph && l.morphAttributes.position) l.morphAttributes = { position: morph };
+    return { start: own.length, count: all.length - own.length };
+  });
 }
 
 /* ───────────── textures ───────────── */

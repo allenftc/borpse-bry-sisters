@@ -21,6 +21,23 @@ let MASK: Float32Array | null = null;
 export const view = { cam: null as THREE.Camera | null, lodScale: 1 };
 const camPos = new THREE.Vector3();
 
+/** Soft red bloom in front of cursed eyes. */
+let haloMat: THREE.SpriteMaterial | null = null;
+function halo(): THREE.Sprite {
+  if (!haloMat) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(255,235,230,1)'); r.addColorStop(0.16, 'rgba(255,120,110,.9)'); r.addColorStop(0.4, 'rgba(255,20,24,.4)'); r.addColorStop(1, 'rgba(255,0,10,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    haloMat = new THREE.SpriteMaterial({ map: t, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  }
+  return new THREE.Sprite(haloMat);
+}
+
+/** Nearest body when somebody's own file cannot be had. */
+const standIn = (id: string) => (id === 'kebabking' ? 'allen' : id.startsWith('guard') || id === 'shawarma' ? 'guard' : 'kingger');
+
 /** Animated person. Usable straight away; the mesh appears when its file has loaded. */
 export class HumanActor implements ActorView {
   readonly root = new THREE.Group();
@@ -52,6 +69,7 @@ export class HumanActor implements ActorView {
   private flashT = 0; private flashD = 1; private flashC = new THREE.Color(); private tintC = new THREE.Color(0); private tintK = 0;
   private opacity = 1; private talking = false; private mouth = 0; private blinkT = Math.random() * 4; private talkT = 0;
   private look: THREE.Vector3 | null = null; private yaw = 0; private pitch = 0;
+  private halos: THREE.Sprite[] = [];
   private spring = { x: 0, z: 0, vx: 0, vz: 0, lx: 0, ly: 0, lz: 0, init: false };
   private minLod: number; private lod = -1; private skip = 0; private acc = 0; private gone = false;
 
@@ -64,7 +82,8 @@ export class HumanActor implements ActorView {
     for (const k of SLOTS) { const g = (this.slots[k] = new THREE.Group()); g.position.set(k === 'handR' ? -0.3 : k === 'handL' ? 0.3 : 0, y[k] * o.height, k === 'back' ? -0.15 : 0); this.body.add(g); g.visible = false; }
     if (id === 'allen') { this.own = [dinnerFork(), chopsticks()]; this.attach('handR', this.own[0]); this.attach('handL', this.own[1]); }
     const d = ready.get(file);
-    if (d) this.setup(d); else loadChar(file).then((c) => { if (!this.gone) this.setup(c); }, (e) => console.error(`[chars] ${file}`, e));
+    if (d) this.setup(d); else loadChar(file).catch(() => loadChar(standIn(file)).then((c) => { this.body.scale.multiplyScalar(o.height / c.height); return c; }))
+      .then((c) => { if (!this.gone) this.setup(c); }).catch((e) => console.error(`[chars] ${file}`, e));
   }
 
   private setup(d: CharData) {
@@ -78,11 +97,16 @@ export class HumanActor implements ActorView {
     MASK ??= upperMask();
     for (const p of d.parts) {
       const { m, x } = material(p.name, d), me = new THREE.SkinnedMesh(p.lods[0], m);
-      me.castShadow = p.name !== 'detail'; me.receiveShadow = true;
+      me.castShadow = p.name === 'cloth'; me.receiveShadow = true;
+      if (me.castShadow) {
+        me.onBeforeShadow = (_r, _o, _c, _s, g) => { const r = d.caster[p.lods.indexOf(g)]; if (r) g.setDrawRange(r.start, r.count); };
+        me.onAfterShadow = (_r, _o, _c, _s, g) => { const r = d.caster[p.lods.indexOf(g)]; if (r) g.setDrawRange(0, r.start); };
+      }
       me.boundingSphere = p.lods[0].boundingSphere!; me.boundingBox = p.lods[0].boundingBox!;
       me.bind(this.skel, ID); me.updateMorphTargets(); me.userData.part = p;
       this.meshes.push(me); this.mats.push(m); this.extra.push(x); this.body.add(me);
     }
+    if (d.glow) for (const e of ['eyeL', 'eyeR']) { const h = halo(); h.position.z = d.headh * 0.12; this.bones[d.index[e]].add(h); this.halos.push(h); }
     this.placeSlots(d);
     this.setOpacity(this.opacity);
     this.acc = 0.001; this.step(0);
@@ -135,7 +159,7 @@ export class HumanActor implements ActorView {
   setOpacity(a: number) {
     this.opacity = a;
     for (const m of this.mats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } m.opacity = a; }
-    for (const m of this.meshes) { m.visible = a > 0.01; m.castShadow = a > 0.5 && m.userData.part.name !== 'detail'; }
+    for (const m of this.meshes) { m.visible = a > 0.01; m.castShadow = a > 0.5 && m.userData.part.name === 'cloth'; }
   }
   setTalking(on: boolean) { this.talking = on; }
   lookAt(p: THREE.Vector3 | null) { this.look = p; }
@@ -251,6 +275,7 @@ export class HumanActor implements ActorView {
       if (inf) for (let j = 0; j < names.length; j++) inf[j] = names[j] === 'blink' ? blink * (1 - curse) : names[j] === 'open' ? this.mouth * (1 - curse * 0.8) : names[j] === 'curse' ? curse : 0;
       this.extra[i].uGlow.value = curse * (1 + 0.12 * Math.sin(t * 5));
     }
+    for (const h of this.halos) { h.visible = curse > 0.05 && this.opacity > 0.3; h.scale.setScalar(d.headh * (0.3 + 0.03 * Math.sin(t * 5)) * curse); }
     if (I.tongue) b[I.tongue].quaternion.setFromEuler(E.set(-this.spring.x * 0.5 + 0.03 * Math.sin(t * 1.7) + this.mouth * 0.06, 0, this.spring.z * 0.6 + 0.04 * Math.sin(t * 1.3)));
     if (I.tail !== undefined || I.tongue !== undefined) this.wobble(dt, I, t);
   }

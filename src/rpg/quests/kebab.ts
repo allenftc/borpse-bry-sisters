@@ -264,7 +264,10 @@ export function updateKebab(dt: number) {
   const was = W.hidden;
   W.hidden = !!hs && still;
   // nobody can chase what they can't see; breaking cover sets them off again
-  if (W.level && W.hidden !== was) for (const e of enemies.list) if (e.alive && (e.tag === 'kk:hunt' || e.tag === 'kk:guard')) setPassive(e, W.hidden);
+  if (W.level && W.hidden !== was) for (const e of [...enemies.list]) if (e.alive && (e.tag === 'kk:hunt' || e.tag === 'kk:guard')) {
+    // hunters on top of the hiding place run straight past it, so they can't shove him out
+    if (W.hidden && e.tag === 'kk:hunt' && playerDist(e.pos) < 7) e.despawn(); else setPassive(e, W.hidden);
+  }
   if (W.hidden && !was) { sfx('rustle'); if (!hinted) { hinted = true; G.ctx.ui.toast('Hidden', `${hs!.label}. Keep still and nobody can see you`, '🧺'); } }
   scanT -= dt;
   if (scanT <= 0) {

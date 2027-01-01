@@ -160,6 +160,6 @@ export class CameraRig {
     if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
     // don't film the inside of a pig
-    p.view?.setOpacity?.(clamp((this.dist - 0.55) / 0.7, 0.12, 1));
+    p.view?.setOpacity?.(clamp((this.dist - 0.55) / 0.7, 0.12, 1) * (p.invisible ? 0.28 : 1));
   }
 }

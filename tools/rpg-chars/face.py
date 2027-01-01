@@ -32,7 +32,7 @@ def face_parts(v, W, rig, D, spec):
         c0 = E.v[sel].mean(0); w = np.ptp(E.v[sel][:, 0]); kk = f.get('eyesize', .5) * np.ptp(g[:, 0]) / w; c1 = np.array([c0[0], c0[1], g[:, 2].max() - .29 * w * kk - np.ptp(E.v[sel][:, 2]) * kk / 2]); E.v[sel] = (E.v[sel] - c0) * kk + c1
     rig.J[I('eyeL')] = E.v[E.v[:, 0] > 0].mean(0); rig.J[I('eyeR')] = E.v[E.v[:, 0] < 0].mean(0)
     hw = lambda M: np.tile(head, (len(M.v), 1))
-    TT = reg('teeth_teeth_base', 'teeth', (1.15, 1.1, 1.0), .25, hw); TT.v[:, 1] += f.get('teeth', 0) * .14 * spec['height']; reg('tongue_tongue01', 'tongue', (1, .9, .9), .35, hw)
+    TT = reg('teeth_teeth_base', 'teeth', (1.1, 1.03, .9), .45, hw); low = TT.v[:, 1] < (TT.v[:, 1].min() + TT.v[:, 1].max()) / 2; TT.v[low, 1] -= f.get('lower', .035) * .14 * spec['height'] * 1.3; TT.v[:, 1] += f.get('teeth', 0) * .14 * spec['height']; reg('tongue_tongue01', 'tongue', (1, .9, .9), .35, hw)
     sh = f.get('lash', 1.)
     if sh <= 0: return out
     L = reg('eyelashes_eyelashes02', 'lash', (.02, .014, .012), .8, hw);
@@ -138,6 +138,8 @@ def makeup(im, M, v, W, head, spec, hairf, rigeyes):
     from scipy.ndimage import gaussian_filter; from scipy.spatial import cKDTree
     f = spec.get('face', {}); H = head.h; keep = W[M.a['id'].astype(int)][:, head.rig.names.index('head')]; hf = hairf[M.a['id'].astype(int)] if hairf is not None else np.full(len(M.v), -1.); size = im.size[0]; r, c, q = posmap(M, size, np.c_[M.v, keep, hf]); k = q[:, 3] > .5; r, c, q = r[k], c[k], q[k]; p = q[:, :3]; A = np.asarray(im, float) / 255; px = A[r, c] ** 2.2; rng = np.random.default_rng(5); N = gaussian_filter(rng.normal(size=(size, size)), .7); N /= N.std(); n = N[r, c]
     def coat(al, col): nonlocal px; al = np.clip(al, 0, 1)[:, None]; px = px * (1 - al) + al * np.asarray(col, float)
+    base = np.median(px, 0)  # calm the raw red lid corners
+    for e in rigeyes: k = np.clip(1.6 - np.linalg.norm(p - e, axis=1) / (.13 * H), 0, 1); lum = px.mean(1, keepdims=True) / base.mean(); ex = np.clip((px[:, 0] / (px[:, 1] + 1e-4)) / (base[0] / base[1]) - 1.12, 0, .25) * 4; a_ = (k * ex)[:, None]; px = px * (1 - a_) + a_ * base * np.clip(lum, .45, 1) * .9
     bc = f.get('browcol', (.03, .02, .016)); pr = mh.Proxy('eyebrows_eyebrow%s' % f.get('brow', ('010', 2))[0]); B = pr.fit(v)
     for sg in (1, -1):
         b = B[B[:, 0] * sg > 0]; x0, x1 = np.abs(b[:, 0]).min(), np.abs(b[:, 0]).max(); cf = np.polyfit(np.abs(b[:, 0]), b[:, 1], 2); k = (p[:, 0] * sg > x0 - .05 * H) & (np.abs(p[:, 1] - b[:, 1].mean()) < .12 * H) & (p[:, 2] > b[:, 2].min() - .03 * H); u = (np.abs(p[:, 0]) - x0) / (x1 - x0); arch = np.polyval(cf, np.abs(p[:, 0])) + f.get('browup', 0) * H + f.get('browtilt', 0) * H * (u - .4); t = f.get('browt', .022) * H * np.interp(u, [-.05, .1, .55, 1, 1.05], [.55, 1, .85, .3, .1]); d = (p[:, 1] - arch) / t

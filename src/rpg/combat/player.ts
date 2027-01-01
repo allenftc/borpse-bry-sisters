@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { ANCHORS, type AnchorId } from '../core/layout';
-import type { ActorView, Combatant, Ctx, DamageMap, HealthClass, HitInfo, HitResult, PlayerApi, StatusInstance } from '../core/types';
-import { abilitiesOf } from './abilities';
+import type { ActorView, AnimName, Combatant, Ctx, DamageMap, HealthClass, HitInfo, HitResult, PlayerApi, StatusInstance } from '../core/types';
+import { abilitiesOf, clearSummons } from './abilities';
+import { Loot } from './loot';
 import { Anim } from './anim';
 import type { ArsenalX } from './arsenal';
 import { Buffs } from './buffs';
@@ -59,6 +60,7 @@ export class Kenji implements PlayerApi {
   anim = new Anim(this);
   buffs = new Buffs();
   tasks = new Tasks();
+  loot = new Loot(this);
   mode: Mode = 'move';
   grounded = true;
   /** Direction the stick asks for, in the world. Zero length when idle. */
@@ -135,6 +137,7 @@ export class Kenji implements PlayerApi {
     this.combat.hooks = playerHooks(this);
     this.xp = this.saved.xp;
     this.sync(true);
+    this.loot.init(ctx);
     this.teleport(this.saved.x, this.saved.z, this.saved.yaw);
     ctx.bus.on('game:start', () => {
       this.xp = this.saved.xp;
@@ -353,6 +356,7 @@ export class Kenji implements PlayerApi {
   }
   onDeath(hit: HitInfo) {
     this.melee.cancel();
+    clearSummons();
     this.tasks.clear();
     this.buffs.clear();
     this.mode = 'dead';
@@ -553,7 +557,7 @@ export class Kenji implements PlayerApi {
     return true;
   }
   /** Freeze into a cast pose; `fn` fires at the release. */
-  channel(anim: 'cast' | 'castLong' | 'castRaise' | 'summon', sec: number, fn: () => void, at = 0.45) {
+  channel(anim: AnimName, sec: number, fn: () => void, at = 0.45) {
     this.enter('cast', sec);
     this.turnTo(this.camYaw, true);
     this.anim.play(anim, sec);
@@ -597,6 +601,7 @@ export class Kenji implements PlayerApi {
     this.buffs.update(dt);
     if (this.alive && !this.locked) this.intents(dt);
     if (!this.alive) { this.dead(dt); return; }
+    this.loot.update(dt);
     this.melee.update(dt);
     this.ranged.update(dt);
     this.move(dt);
