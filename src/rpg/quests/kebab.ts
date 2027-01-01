@@ -45,7 +45,8 @@ export function setWanted(n: number, why?: string) {
     sfx('wantedClear');
   } else {
     if (up) { waveT = Math.min(waveT, 3); sfx('wantedUp'); G.ctx.ui.banner('★'.repeat(n) + '☆'.repeat(5 - n), why ?? 'WANTED', 'danger'); }
-    for (const s of sentries) if (playerDist(s.e.pos) < 45) { setPassive(s.e, false); s.e.alerted = true; }
+    // only a rising alarm rouses them: a star falling must not wake the guards beside a hiding pig
+    if (up && !W.hidden) for (const s of sentries) if (playerDist(s.e.pos) < 45) { setPassive(s.e, false); s.e.alerted = true; }
   }
 }
 rumour.calm = () => later(0.1, () => setWanted(0, 'Poor Gerald'));

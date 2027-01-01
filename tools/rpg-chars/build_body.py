@@ -27,8 +27,9 @@ def shape(v, W, rig, S):
     v = v.copy(); hi = rig.names.index('head'); w = W[:, hi]; b = v[:mh.NB]; chin = b[mh.tb('chin/chin-height-incr')[0], 1].min(); top = b[:, 1].max(); H = top - chin; f = (v[:, 1] - chin) / H; zc = rig.J[hi][2]
     bump = lambda c, s: np.exp(-((f - c) / s) ** 2) * w
     for c, s, kx, kz in S.get('head', []): x = bump(c, s); v[:, 0] *= 1 + kx * x; v[:, 2] = zc + (v[:, 2] - zc) * (1 + kz * x)
+    if 'chin' in S: v[:, 1] += S['chin'] * H * np.clip((.3 - f) / .3, 0, 1.3) * w * np.clip((v[:, 2] - zc) / (.25 * H) + .5, 0, 1)
     if 'top' in S: v[:, 1] += np.clip(f - .6, 0, 1) * H * S['top'] * w
-    if 'back' in S: v[:, 2] -= np.clip((zc - v[:, 2]) / H, 0, 1) * H * S['back'] * w
+    if 'back' in S: v[:, 2] -= np.clip((zc - v[:, 2]) / H, 0, 1) * H * S['back'] * w * np.clip((f - .12) / .4, 0, 1)
     return v
 
 

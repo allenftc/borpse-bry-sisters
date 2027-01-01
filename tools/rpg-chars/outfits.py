@@ -12,9 +12,9 @@ def hem_band(D, m, y0, y1, layer, col, bulge=.0015, f=None): D.add(band(m, -(m.v
 
 
 def allen(D, coat='#ea7420', layer='twill', trim=None, tie='#e56f1c', king=False):
-    H, u = D.H, D.u; tr = D.bottom(leg=1.93, gap=.017 * u, slack=(1.05, 1.07), stack=.1, seed=4); D.add(hem(tr, .004 * u), 'twill', '#57565a'); leg_cuffs(D, tr, 1.8, 1.935, 'twill', '#57565a')
+    H, u = D.H, D.u; tr = D.bottom(leg=1.93, gap=.024 * u, slack=(1.1, 1.06), stack=.1, seed=4); D.add(hem(tr, .004 * u), 'twill', '#57565a'); leg_cuffs(D, tr, 1.8, 1.935, 'twill', '#57565a')
     for L in 'LR': shoe(D, L, 'derby', sole_h=.026, h=1.0, w=1.05)
-    c = D.top(sleeve=1.2, hem=.322 * H, gap=.016 * u, sgap=.022 * u, neck=.0, neckdrop=(.012 * u, 0), slack=(1.025, 1.02), sl=(1.1, 1.16), taper=.05, seed=5); s = Surface(c); D.add(hem(c, .004 * u), layer, coat); rolled_cuffs(D, c, 1.0, 1.21, layer, coat)
+    c = D.top(sleeve=1.32, hem=.322 * H, gap=.016 * u, sgap=.022 * u, neck=.0, neckdrop=(.012 * u, 0), slack=(1.025, 1.02), sl=(1.1, 1.16), taper=.05, seed=5); s = Surface(c); D.add(hem(c, .004 * u), layer, coat); rolled_cuffs(D, c, 1.08, 1.33, layer, coat)
     hem_band(D, c, .322 * H, .336 * H, layer, coat); stand_collar(D, c, .03, layer, coat, lean=.25, open_=.12, lift=.004)
     top, low = .722 * H, .324 * H; w = .078 * H
     for x in (-w, w): placket(D, s, x, top - .01 * H, low, .006 * u, .0016 * u, layer, coat, xf=lambda y, x=x: x * np.clip(1.0 + .06 * (1 - (y - low) / (top - low)), 0, 2))
@@ -42,9 +42,9 @@ def crown(D, r=None, y=None, h=.085, col='#e2ad3c'):
 def kenji(D, crm='#efe5d0'):
     H, u = D.H, D.u; m = D.shells[2].copy(); n0 = m.n(); ny = D.J['neck'][1]
     # one-piece: torso, short legs and sleeves cut from the same shell
-    m = clip(m, 1.66 - m.a['lt']); m = clip(m, .9 - m.a['at']); m = clip(m, ny + .012 * u - m.v[:, 1]); g = .012 * u * (1 + 1.1 * np.clip(m.a['lt'] - .2, 0, .9)) * np.clip((ny + .03 * u - m.v[:, 1]) / (.05 * u) + .3, .3, 1); D.loosen(m, g, 26); J = D.J
+    m = clip(m, 1.66 - m.a['lt']); m = clip(m, .9 - m.a['at']); m = clip(m, ny + .012 * u - m.v[:, 1]); g = .012 * u * (1 + .5 * np.clip(m.a['lt'] - .2, 0, .9)) * np.clip((ny + .03 * u - m.v[:, 1]) / (.05 * u) + .3, .3, 1); D.loosen(m, g, 26); J = D.J
     m = clip(m, 1.55 - m.a['lt']); m = clip(m, .78 - m.a['at']); lt, at = m.a['lt'], m.a['at']; pin = np.maximum(np.clip((m.v[:, 1] - ny + .03 * u) / (.02 * u), 0, 1), np.maximum(np.clip((lt - 1.47) / .06, 0, 1), np.clip((at - .7) / .06, 0, 1)) * .7)
-    def sf(a, e, d): l = a['lt'][e].mean(1); dy = d[:, 1] ** 2; leg = (l > .2) & (a['at'][e].mean(1) < 0); return np.where(leg, 1.02 * (1 - dy) + 1.07 * dy, 1.0)
+    def sf(a, e, d): l = a['lt'][e].mean(1); dy = d[:, 1] ** 2; leg = (l > .2) & (a['at'][e].mean(1) < 0); return np.where(leg, 1.0 * (1 - dy) + .9 * dy, 1.0)
     m = simulate(m, D.col, gap=.006 * u, slack=sf, pin=pin, seed=3, bend=.7); D.col = Collider(m, D.cshell); D.hide |= (D.bodyf['y'] < ny - .005 * u) & (D.bodyf['lt'] < 1.45) & (D.bodyf['at'] < .68) & (D.W[:mh.NB, D.rig.names.index('head')] < .5)
     m.a['legs'] = (lt > .25) * 1.; s = Surface(m); D.add(hem(m, .004 * u), 'fleece', crm, tile=.05); D.add(band(m, m.a['at'], .7, .785, .002 * u, .004 * u), 'rib', crm); D.add(band(m, m.a['lt'], 1.47, 1.555, .0025 * u, .004 * u), 'rib', crm)
     placket(D, s, 0, .55 * H, .2 * H, .004 * u, .0014 * u, 'cotton', crm); buttons(D, s, [(0, y * H, 0) for y in (.5, .38, .28)], .0085, '#e6dcc6', rough=.35)
@@ -144,7 +144,7 @@ def kingger(D):
             A = np.linspace(.15, .42, 9); ps = [top2(surf, pos, t, abs(sd - (1.0 - .5 * (t - .1))), u) for t in A]; D.add(strip([x[0] for x in ps], np.array([x[1] for x in ps]), np.array([x[2] for x in ps]), .016 * u, .0014 * u), 'leather', '#9c1420')
         A = np.linspace(.5, np.pi - .5, 12)
         for t in (.02, .05, .08): ps = [top2(surf, pos, t, a, u) for a in A]; D.add(strip([x[0] for x in ps], np.array([x[1] for x in ps]), np.array([x[2] for x in ps]), .022 * u, .002 * u), 'leather', '#9c1420')
-    toolbelt(D, tr, .492 * H); s = Surface(tr); m, sh = hoodie(D, '#bcb09a', .495 * H, 1.93, .024, seed=8, size=.56); return m
+    toolbelt(D, tr, .492 * H); s = Surface(tr); m, sh = hoodie(D, '#bcb09a', .495 * H, 1.93, .024, seed=8, size=.48); return m
 
 
 def quilted(D, col='#5d4024'):

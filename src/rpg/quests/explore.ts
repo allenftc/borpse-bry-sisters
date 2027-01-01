@@ -157,7 +157,7 @@ function tickGarden(dt: number) {
       G.ctx.scene.add(g);
       v = plotViews[i] = { g, kind };
     }
-    if (p.planted) v.g.scale.setScalar(0.4 + Math.min(1, p.g) * 1.4);
+    if (p.planted) v.g.scale.setScalar(0.35 + Math.min(1, p.g) * 0.75);
   }
 }
 

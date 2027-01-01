@@ -4,13 +4,14 @@ import json, os, sys
 import numpy as np
 from scipy.optimize import least_squares
 import mh
+ptp = lambda a: float(a.max() - a.min()) if len(a) else .5  # empty slices count as badly off
 from build_body import make
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Fractions of total height (hair included), read off the sheets: skull top, chin, eyes; head width/depth; shoulder joint height and outer half width; fingertip height with
 # hanging arms; crotch; then body half widths [(height, half width)] and depths [(height, depth)], without cloth thickness.
 T = {
-    'kenji': dict(ft=0.125, top=.955, chin=.585, eye=.762, hw=.3, hd=.31, sh=.49, so=0.185, tip=.255, cr=.21, wid=[(.33, .15), (.25, .15)], dep=[(.34, .265), (.46, .19), (.24, .24)], arm=(0.07, 0.06), leg=(0.105, 0.075), nk=0.085),
-    'allen': dict(ft=0.155, top=.965, chin=.745, eye=.855, hw=.168, hd=.195, sh=.645, so=0.15, tip=.35, cr=.3, wid=[(.5, .128), (.38, .124)], dep=[(.48, .215), (.6, .17), (.38, .19)], arm=(0.066, 0.052), leg=(0.115, 0.085), nk=0.062),
+    'kenji': dict(ft=0.145, top=.955, chin=.585, eye=.742, hw=.3, hd=.31, sh=.49, so=0.185, tip=.235, cr=.21, wid=[(.33, .15), (.25, .15)], dep=[(.34, .265), (.46, .19), (.24, .24)], arm=(0.088, 0.08), leg=(0.125, 0.1), nk=0.085),
+    'allen': dict(ft=0.155, top=.965, chin=.745, eye=.855, hw=.168, hd=.195, sh=.645, so=0.15, tip=.325, cr=.3, wid=[(.5, .128), (.38, .124)], dep=[(.48, .215), (.6, .17), (.38, .19)], arm=(0.082, 0.07), leg=(0.132, 0.105), nk=0.062),
     'kingger': dict(ft=0.14, top=.965, chin=.818, eye=.905, hw=.104, hd=.132, sh=.758, so=0.122, tip=.39, cr=.43, wid=[(.65, .085), (.5, .082)], dep=[(.65, .118), (.72, .115), (.5, .12)], arm=(0.045, 0.036), leg=(0.085, 0.064), nk=0.034),
     'rickley': dict(ft=0.15, top=.965, chin=.805, eye=.88, hw=.126, hd=.153, sh=.738, so=0.122, tip=.385, cr=.405, wid=[(.6, .09), (.48, .092)], dep=[(.6, .135), (.7, .12), (.48, .135)], arm=(0.05, 0.038), leg=(0.1, 0.078), nk=0.04),
     'charig': dict(ft=0.14, top=.935, chin=.79, eye=.895, hw=.106, hd=.14, sh=.72, so=0.13, tip=.36, cr=.42, wid=[(.6, .092), (.48, .088)], dep=[(.58, .17), (.7, .15), (.48, .15)], arm=(0.055, 0.045), leg=(0.105, 0.075), nk=0.045)}
@@ -28,15 +29,15 @@ def solve(who, spec):
     def f(x):
         sp = {**spec, 'warp': warpof(x), 'height': t['top']}; v, W, rig = make(sp); b = v[:mh.NB]; w = W[:mh.NB]; J = {n: rig.J[i] for i, n in enumerate(rig.names)}; arm = w[:, ARM].sum(1); hd = w[:, rig.names.index('head')] > .95; h = b[hd]; r = {}
         ear = np.zeros(mh.NB, bool); ear[mh.tb('ears/l-ear-scale-incr')[0]] = ear[mh.tb('ears/r-ear-scale-incr')[0]] = True; he = b[hd & ~ear]; body = b[(arm < .25) & ~hd]
-        slab = lambda y: body[np.abs(body[:, 1] - y) < .012]; r['chin'] = b[chin_i, 1].min() - t['chin']; r['eye'] = (J['eyeL'][1] - t['eye']) * 1.; r['hw'] = np.ptp(he[:, 0]) - t['hw']; r['hd'] = np.ptp(he[np.abs(he[:, 1] - t['eye']) < .05][:, 2]) - t['hd']
+        slab = lambda y: body[np.abs(body[:, 1] - y) < .012]; r['chin'] = b[chin_i, 1].min() - t['chin']; r['eye'] = (J['eyeL'][1] - t['eye']) * 1.; r['hw'] = ptp(he[:, 0]) - t['hw']; r['hd'] = ptp(he[np.abs(he[:, 1] - t['eye']) < .05][:, 2]) - t['hd']
         r['sh'] = J['armL'][1] - t['sh']; i = rig.names.index('armL'); near = (w[:, i] > .5) & (np.abs(b[:, 1] - J['armL'][1]) < .03); r['so'] = (b[near, 0].max() - t['so']) if near.any() else 0
         hand = b[w[:, rig.names.index('handL')] + w[:, rig.names.index('fingBL')] > .6]; L = np.linalg.norm(hand - J['armL'], axis=1).max(); r['tip'] = t['sh'] - L * .99 - t['tip']
         cr = b[(np.abs(b[:, 0]) < .004) & (w[:, rig.names.index('hips')] > .2)][:, 1].min(); r['cr'] = cr - t['cr']
-        for k, (y, q) in enumerate(t['wid']): s = slab(y); r[f'w{k}'] = (np.ptp(s[:, 0]) / 2 - q) if len(s) else 0
-        for k, (y, q) in enumerate(t['dep']): s = slab(y); r[f'd{k}'] = (np.ptp(s[:, 2]) - q) if len(s) else 0
-        nk = b[(w[:, rig.names.index('neck')] > .5) & (arm < .1)]; c = nk[np.abs(nk[:, 1] - (J['neck'][1] * .4 + J['head'][1] * .6)) < .012]; r['nk'] = np.ptp(c[:, 0]) / 2 - t['nk'] if len(c) > 3 else 0
+        for k, (y, q) in enumerate(t['wid']): s = slab(y); r[f'w{k}'] = (ptp(s[:, 0]) / 2 - q) if len(s) else 0
+        for k, (y, q) in enumerate(t['dep']): s = slab(y); r[f'd{k}'] = (ptp(s[:, 2]) - q) if len(s) else 0
+        nk = b[(w[:, rig.names.index('neck')] > .5) & (arm < .1)]; c = nk[np.abs(nk[:, 1] - (J['neck'][1] * .4 + J['head'][1] * .6)) < .012]; r['nk'] = ptp(c[:, 0]) / 2 - t['nk'] if len(c) > 3 else 0
         def girth(bn, c, tt): a, e = J[bn], J[c]; m = (w[:, rig.names.index(bn)] > .6); p = b[m] - a; d = (e - a) / np.linalg.norm(e - a); s = p @ d; k = np.abs(s - .5 * np.linalg.norm(e - a)) < .02; return 2 * np.linalg.norm(p - s[:, None] * d, axis=1)[k].max() - tt if k.any() else 0
-        fo = b[w[:, [rig.names.index('footL'), rig.names.index('toeL')]].sum(1) > .5]; r['foot'] = np.ptp(fo[:, 2]) - t['ft']; r['sh'] *= 2
+        fo = b[w[:, [rig.names.index('footL'), rig.names.index('toeL')]].sum(1) > .5]; r['foot'] = ptp(fo[:, 2]) - t['ft']; r['sh'] *= 2
         r['aT'] = girth('armL', 'foreL', t['arm'][0]); r['fT'] = girth('foreL', 'twistL', t['arm'][1]); r['tT'] = girth('thighL', 'shinL', t['leg'][0]); r['sT'] = girth('shinL', 'footL', t['leg'][1]); best.update(r); return np.r_[np.array(list(r.values())), (.008 * x), .03 * (x[2] - (x[1] + x[3]) / 2)]
     x0 = np.zeros(len(P)); x0[1:4] = np.log(1.7) if who == 'kenji' else 0; x0[5] = -.3 * (who == 'kenji'); x0[P.index('legL')] = -.4 * (who == 'kenji'); s = least_squares(lambda y: f(y - 1), 1 + x0, diff_step=.03, max_nfev=25); s.x = s.x - 1; f(s.x); print(who, 'residuals %', {k: round(float(v) * 100, 1) for k, v in best.items() if abs(v) > .004}); return warpof(s.x)
 

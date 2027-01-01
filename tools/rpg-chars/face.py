@@ -32,7 +32,12 @@ def face_parts(v, W, rig, D, spec):
         c0 = E.v[sel].mean(0); w = np.ptp(E.v[sel][:, 0]); kk = f.get('eyesize', .5) * np.ptp(g[:, 0]) / w; c1 = np.array([c0[0], c0[1], g[:, 2].max() - .29 * w * kk - np.ptp(E.v[sel][:, 2]) * kk / 2]); E.v[sel] = (E.v[sel] - c0) * kk + c1
     rig.J[I('eyeL')] = E.v[E.v[:, 0] > 0].mean(0); rig.J[I('eyeR')] = E.v[E.v[:, 0] < 0].mean(0)
     hw = lambda M: np.tile(head, (len(M.v), 1))
-    TT = reg('teeth_teeth_base', 'teeth', (1.1, 1.03, .9), .45, hw); low = TT.v[:, 1] < (TT.v[:, 1].min() + TT.v[:, 1].max()) / 2; TT.v[low, 1] -= f.get('lower', .035) * .14 * spec['height'] * 1.3; TT.v[:, 1] += f.get('teeth', 0) * .14 * spec['height']; reg('tongue_tongue01', 'tongue', (1, .9, .9), .35, hw)
+    TT = reg('teeth_teeth_base', 'teeth', (1.1, 1.03, .9), .45, hw); low = TT.v[:, 1] < (TT.v[:, 1].min() + TT.v[:, 1].max()) / 2; TT.v[:, 1] += f.get('teeth', 0) * .14 * spec['height']; TG = reg('tongue_tongue01', 'tongue', (1, .9, .9), .35, hw)
+    if 'lower' in f: TT.t = TT.t[~low[TT.t].any(1)]  # only the upper row shows
+    else: TT.v[low, 1] -= .0064 * spec['height']
+    if 'curse' in D:  # rows ride rigidly with the lips instead of extrapolating
+        lip = {w: np.median((D['curse'] - v)[mh.tb(f'mouth/mouth-{w}lip-volume-incr')[0]], 0) for w in ('upper', 'lower')}
+        out[-2][1]['curse'] = np.where(low[:, None], lip['lower'], lip['upper'] * [0, .5, 1]) * 1.; out[-1][1]['curse'] = np.tile(lip['lower'], (len(TG.v), 1))
     sh = f.get('lash', 1.)
     if sh <= 0: return out
     L = reg('eyelashes_eyelashes02', 'lash', (.02, .014, .012), .8, hw);

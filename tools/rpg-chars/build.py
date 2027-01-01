@@ -53,7 +53,7 @@ def hm_cap(H): return Mesh(H.v, H.t, {'nrm': H.a['nrm']})
 
 def stretch(sp, v, D):
     """Drag the open jaw far down for the cursed face."""
-    d = D.pop('_o') - v; w = np.clip(-d[:, 1] / np.percentile(-d[:mh.NB, 1], 99.7), 0, 1); w[:mh.NB] = smooth(w[:mh.NB], raster.quads(mh.group('body')[0]), 3, .5); H = sp['stretch'] * .14 * sp['height']; c = D['curse']; c[:, 1] -= H * w; c[:, 2] += .1 * H * w; c[:, 0] *= 1 - .1 * w
+    d = D.pop('_o') - v; w = np.clip(-d[:, 1] / np.percentile(-d[:mh.NB, 1], 99.7), 0, 1); w[:mh.NB] = smooth(w[:mh.NB], raster.quads(mh.group('body')[0]), 3, .5); H = sp['stretch'] * .14 * sp['height']; c = D['curse']; c[:, 1] -= H * w; c[:, 2] += .1 * H * w; c[:, 0] += v[:, 0] * .38 * w * (np.abs(v[:, 0]) < .5 * .14 * sp['height'] * 1.6)
 
 
 def paint(skin, head, v, sp, tone):

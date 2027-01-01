@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ANIM_IMPACT } from '../chars/animInfo';
 import { CreatureView } from '../chars/creatures/view';
 import type { CombatX } from '../combat/combat';
-import { enemyArmor, enemyDamage, enemyHealth } from '../combat/damage';
+import { BOSS_HP, enemyArmor, enemyDamage, enemyHealth } from '../combat/damage';
 import type { ActorView, AnimName, Combatant, Ctx, DamageMap, DamageType, Enemy, EnemyKind, Faction, HealthClass, HitInfo, HitResult, ProjectileSpec, StatusInstance } from '../core/types';
 import type { Hazards } from './hazards';
 
@@ -134,7 +134,7 @@ export class Foe implements Enemy {
     this.isBoss = !!def.brain;
     const t = host.worldTier;
     this.power = enemyDamage(def.dmg, this.level) * (1 + 0.15 * t);
-    this.maxHp = enemyHealth(def.hp, this.level) * (1 + 0.3 * t);
+    this.maxHp = enemyHealth(def.hp, this.level) * (1 + 0.3 * t) * (BOSS_HP[kind] ?? 1);
     this.maxShield = def.shield ? enemyHealth(def.shield, this.level) : 0;
     this.armor = enemyArmor(def.armor, this.level);
     this.scale = def.scale ?? 1;

@@ -13,6 +13,7 @@ window.__boot = async () => {
   const g = window.__game;
   const m = {};
   for (const k of ['engine', 'core', 'events', 'explore', 'kebab', 'npcs', 'bounties', 'index']) m[k] = await import('/src/rpg/quests/' + k + '.ts');
+  window.__render = g.gfx.render;
   g.gfx.render = () => {};
   const asked = {};
   const seen = { lines: 0, choices: 0 };
@@ -278,7 +279,11 @@ try {
       const a = (await import('/src/rpg/core/layout.ts')).ANCHORS.hwangGate, res = [];
       for (const dx of [-6, 6]) {
         await q.tp({ x: a.x - 60, z: a.z }); await q.tick(2);
-        await q.tp({ x: a.x + dx, z: a.z }); await q.tick(3);
+        await q.tp({ x: a.x + dx, z: a.z });
+        // region animation runs off the renderer, so draw for real while the leaves swing
+        const off = g.gfx.render; g.gfx.render = window.__render;
+        for (let i = 0; i < 25; i++) { await new Promise((r) => setTimeout(r, 60)); await q.tick(0.2); }
+        g.gfx.render = off;
         const door = g.physics.near(a.x, a.z, 6, []).find?.((c) => c.tag === 'hwangGate');
         res.push(door ? door.enabled : 'open');
       }

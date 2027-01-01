@@ -90,6 +90,8 @@ export class Kenji implements PlayerApi {
   private slideBuf = 0;
   private wall = new THREE.Vector3();
   private wallT = 0;
+  /** Just after a wall kick the stick can't drag you straight back. */
+  private kickT = 0;
   private sprintT = 0;
   private sprinting = false;
   private staminaWait = 0;
@@ -205,7 +207,8 @@ export class Kenji implements PlayerApi {
     let raw = 0;
     for (const k of ['blunt', 'pierce', 'slash', 'heat', 'cold', 'shock', 'toxin']) raw += ms?.base[k] ?? 0;
     const modded = ms && raw ? (ms.v.damage ?? raw) / (raw * levelDamage(this.level)) : 1;
-    return scale(base, this.strength() * levelDamage(this.level) * (1 + Math.max(0, modded - 1) * 0.4), {});
+    // abilities keep pace with enemy health, which climbs faster than bare weapon damage
+    return scale(base, this.strength() * levelDamage(this.level) * (1 + (this.level - 1) * 0.09) * (1 + Math.max(0, modded - 1) * 0.4), {});
   }
   gainEnergy(n: number) { this.energy = Math.min(this.maxEnergy, this.energy + n); }
   noteCombat() { this.combatT = 5; }
@@ -403,7 +406,8 @@ export class Kenji implements PlayerApi {
     }
     if (this.wallT > 0 && this.wallKicks < 4) {
       this.wallKicks++;
-      const n = this.wall, along = this.tmp.copy(this.wish).multiplyScalar(5);
+      const n = this.wall, into = Math.min(0, this.wish.x * n.x + this.wish.z * n.z), along = this.tmp.copy(this.wish).addScaledVector(n, -into).multiplyScalar(5);
+      this.kickT = 0.28;
       this.vel.set(n.x * 7.5 + along.x, 9.2, n.z * 7.5 + along.z);
       this.jumpBuf = this.wallT = 0;
       this.jumps = 0;
@@ -610,7 +614,7 @@ export class Kenji implements PlayerApi {
   private timers(dt: number) {
     const dec = (v: number) => (v > 0 ? v - dt : v);
     this.god = dec(this.god); this.iframes = dec(this.iframes); this.perfectT = dec(this.perfectT); this.jumpBuf = dec(this.jumpBuf); this.slideBuf = dec(this.slideBuf);
-    this.wallT = dec(this.wallT); this.combatT = dec(this.combatT); this.critNext = dec(this.critNext); this.lastBacon = dec(this.lastBacon); this.autoParry = dec(this.autoParry); this.hang = dec(this.hang); this.sneakNoise = Math.max(0, this.sneakNoise - dt * 2);
+    this.wallT = dec(this.wallT); this.kickT = dec(this.kickT); this.combatT = dec(this.combatT); this.critNext = dec(this.critNext); this.lastBacon = dec(this.lastBacon); this.autoParry = dec(this.autoParry); this.hang = dec(this.hang); this.sneakNoise = Math.max(0, this.sneakNoise - dt * 2);
     this.sinceDodge += dt;
     for (const k in this.cds) if (this.cds[k] > 0) this.cds[k] = Math.max(0, this.cds[k] - dt);
     if (!this.alive) return;
@@ -752,6 +756,7 @@ export class Kenji implements PlayerApi {
         // never lunge off the far side of the target
       }
     }
+    if (this.kickT > 0) accel = 3;
     if (free) {
       const tx = this.wish.x * target, tz = this.wish.z * target, dx = tx - v.x, dz = tz - v.z, d = Math.hypot(dx, dz);
       const a = (wl < 0.05 && this.grounded ? 46 : !this.grounded && wl < 0.05 ? 3 : accel) * dt;

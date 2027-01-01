@@ -28,10 +28,12 @@ const patch: Record<PartName, (f: string) => string> = {
     // cloth catches a soft rim of light
     .replace('#include <aomap_fragment>', `{ float rim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * (1.0 - vMat.y) * step(0.7, roughnessFactor); reflectedLight.indirectDiffuse *= 1.0 + rim * 1.2; }${AO}`),
   skin: (f) => f
-    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMat.x;')
-    .replace('#include <normal_fragment_maps>', 'normal = bumpBy(normal, vMapUv * 26.0, texture(uFabN, vec3(vMapUv * 26.0, 5.0)).xy * 2.0 - 1.0, 0.16);')
+    // pores: two scales of fine grain break up the sheen, fading with distance before they can shimmer
+    .replace('#include <roughnessmap_fragment>', `vec3 poreA = texture(uFabN, vec3(vMapUv * 30.0, 5.0)).xyz, poreB = texture(uFabN, vec3(vMapUv * 11.0 + 0.37, 5.0)).xyz;
+      float pore = smoothstep(5.0, 1.2, vViewPosition.z); float roughnessFactor = clamp(vMat.x * 0.86 + (poreA.z - 0.5) * 0.3 * pore, 0.2, 1.0);`)
+    .replace('#include <normal_fragment_maps>', 'normal = bumpBy(normal, vMapUv * 30.0, poreA.xy * 2.0 - 1.0, 0.34 * pore); normal = bumpBy(normal, vMapUv * 11.0, poreB.xy * 2.0 - 1.0, 0.14 * pore);')
     // light bleeds red through thin and grazing skin
-    .replace('#include <aomap_fragment>', `{ float nv = saturate(dot(normal, normalize(vViewPosition))); float rim = pow(1.0 - nv, 2.5); reflectedLight.indirectDiffuse *= 1.0 + vec3(0.5, 0.16, 0.1) * rim; reflectedLight.directDiffuse += diffuseColor.rgb * sssLight * vec3(0.2, 0.045, 0.022);
+    .replace('#include <aomap_fragment>', `{ float nv = saturate(dot(normal, normalize(vViewPosition))); float rim = pow(1.0 - nv, 2.5); reflectedLight.indirectDiffuse *= 1.0 + vec3(0.8, 0.26, 0.15) * rim; reflectedLight.directDiffuse += diffuseColor.rgb * sssLight * vec3(0.34, 0.085, 0.04);
       reflectedLight.directDiffuse *= mix(vec3(vMat.z), vec3(1.0), vec3(0.55, 0.35, 0.3)); reflectedLight.indirectDiffuse *= mix(vec3(vMat.z), vec3(1.0), vec3(0.22, 0.06, 0.03)); reflectedLight.indirectSpecular *= vMat.z * vMat.z; reflectedLight.directSpecular *= vMat.z; }`)
     .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
       vec3 sssLight = vec3(0.0);
