@@ -16,7 +16,7 @@ class Dresser:
         for _ in range(3):
             t = raster.quads(q); s.shells.append(Mesh(V, t, s.fields(V, WW))); q, (V, WW) = subdivide_quads(q, [V, WW])
         bq = raster.quads(mh.group('body')[0]); s.body = Mesh(v[:mh.NB], bq, {'W': W[:mh.NB]}); s.bodyf = s.fields(v[:mh.NB], W[:mh.NB]); cs = s.shells[1].copy(); n0 = cs.n(); sv = smooth(cs.v, cs.t, 10, .5); cs.v = sv + n0 * np.clip(((cs.v - sv) * n0).sum(1), 0, None)[:, None]; s.cshell = cs; s.col = Collider(cs); s.hide = np.zeros(mh.NB, bool)
-        t = s.shells[2].v; mid = np.abs(t[:, 0]) < .004 * s.u; s.crotch = t[mid & (t[:, 1] < s.J['hips'][1] + .1)][:, 1].min()
+        t = s.shells[2].v; mid = np.abs(t[:, 0]) < .012 * s.u; s.crotch = t[mid & (s.shells[2].a['W'][:, s.rig.names.index('hips')] > .2)][:, 1].min()
 
     def w(s, *bones):
         o = np.zeros(len(s.rig.names))

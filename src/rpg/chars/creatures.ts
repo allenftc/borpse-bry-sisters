@@ -2,7 +2,9 @@ import type { ActorView, EnemyKind } from '../core/types';
 import { boar, hog, pathguppy, trout, witchHen } from './creatures/animals';
 import { bomber, grillbot, skewerhound, spitter, tenderizer } from './creatures/brigade';
 import type { Blueprint } from './creatures/kit';
+import { glitchFighter, glitchTurret, hallCrawler, nullMesh } from './creatures/glitch';
 import { CreatureView, type Species } from './creatures/view';
+import { codlingDrone, guppyling, mushling, rottenApple, scarecrow, tandoorGolem } from './creatures/wild';
 
 const cache = new Map<Species, (Blueprint | undefined)[]>();
 function make(sp: Species, variant: number, o?: { scale?: number; seed?: number }): CreatureView {
@@ -24,7 +26,10 @@ export function createCreature(id: 'trout' | 'pathguppy' | 'hog', o: { scale?: n
   if (seed === 666) return make(witchHen, 0, { ...o, seed });
   return make(hog, seed, { ...o, seed });
 }
-const SPECIES: Partial<Record<EnemyKind, Species>> = { boar, grillbot, spitter, skewerhound, tenderizer, bomber };
+const SPECIES: Partial<Record<EnemyKind, Species>> = {
+  boar, grillbot, spitter, skewerhound, tenderizer, bomber, tandoorGolem, rottenApple, codlingDrone, scarecrow, mushling, guppyling,
+  glitchFighter, glitchTurret, nullMesh, hallCrawler,
+};
 export function createEnemyView(kind: EnemyKind, o: { seed?: number; scale?: number } = {}): CreatureView {
   const sp = SPECIES[kind] ?? boar;
   return make(sp, o.seed ?? 0, o);

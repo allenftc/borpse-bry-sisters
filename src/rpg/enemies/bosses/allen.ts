@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import type { ActorView, Combatant, Ctx } from '../../core/types';
 import { aimed, pool } from '../kinds';
 import { leap, melee, pick, rand, wait, type Foe, type KindDef, type Script } from '../foe';
@@ -120,7 +119,7 @@ const brain = plan({
       try { yield* wait(f, 3, () => { const y = f.target ? f.yawTo(f.target.pos) : f.yaw; f.turn(y, 2.4); f.go(f.yaw, 7.4); if ((n -= f.dt) <= 0) { n = 0.4; f.sfx('swing'); f.slash(3.3, 7, f.hit(0.7, 'slash', { stagger: 30, kb: 12 })); } if ((e -= f.dt) <= 0) { e = 0.06; f.ctx.vfx.burst(f.at(rand(-1.6, 1.6), rand(0.5, 2.6), rand(-1.6, 1.6)), { count: 3, color: 0xff8a2e, speed: 7, size: 0.1, life: 0.35 }); } }); } finally { f.invulnerable = false; f.view.stop(); }
       yield* dazed(f, 2.2, 'DIZZY!', 1.25);
     } },
-    { id: 'rain', min: 3, max: 40, cd: 13, token: 'free', *run(f) { f.halt(); f.view.play('castRaise', { speed: 0.7 }); f.shout('HOT POT RAIN!', '#ff7a4a'); f.sfx('roar'); yield* wait(f, 0.5); f.bg(rain(f, 5 + f.mem.phase * 2, 0.3)); yield* wait(f, 1.1); } },
+    { id: 'rain', min: 3, max: 40, cd: 13, token: 'free', *run(f) { f.halt(); f.view.play('castRaise', { speed: 0.7 }); f.shout('SOY SAUCE RAIN!', '#ff7a4a'); f.sfx('roar'); yield* wait(f, 0.5); f.bg(rain(f, 5 + f.mem.phase * 2, 0.3)); yield* wait(f, 1.1); } },
     { id: 'call', min: 0, max: 40, cd: 24, token: 'free', when: (f) => f.host.list.filter((o) => o.alive && o.tag === ADD).length < 2, *run(f) { f.halt(); f.view.play('summon'); f.say(pick(['Kitchen brigade, ORDER UP!', 'Sous-chefs, tenderize that pork!', 'Turn up the heat! Not a single hog leaves!', 'Bring the skewers, the sauce, AND the mallet!']), 2.8); yield* wait(f, 0.8); summon(f, 1 + f.mem.phase); yield* wait(f, 0.5); } },
     { id: 'snack', min: 2, max: 60, cd: 26, token: 'free', weight: 2, when: (f) => f.hp < f.maxHp * 0.9 && !!carts.get(f)?.length, *run(f) {
       const l = carts.get(f)!, c = l.reduce((a, b) => (b.pos.distanceTo(f.pos) < a.pos.distanceTo(f.pos) ? b : a));

@@ -126,7 +126,7 @@ def buttons(D, surf, pts, r=.011, col='#222222', layer='plain', rough=.35, d=-FW
 def placket(D, surf, x, y0, y1, width, thick, layer, col, n=24, back=False, xf=None, stitch=None, **k):
     """Vertical strip down the front at x from y0 (top) to y1."""
     ys = np.linspace(y0, y1, n); xs = np.full(n, x) if xf is None else xf(ys); p, nn, W = surf.ray(np.stack([xs, ys, np.full(n, -.8 if back else .8)], 1), FW if back else -FW); nn = smooth_grid(nn, (n, 1), 4); M = strip(p, nn, W, width, thick, prof=5); orient(M, nn.mean(0)); D.add(M, layer, col, **k)
-    if stitch: stitches(D, p + nn * thick, nn, W, [-width * .38, width * .38], stitch)
+    if stitch is not None and stitch is not False: stitches(D, p + nn * thick, nn, W, [-width * .38, width * .38], stitch)
     return p, nn, W
 def orient(M, n):
     if (M.n() * 1. @ n).sum() < 0 and False: M.flip()

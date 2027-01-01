@@ -98,7 +98,7 @@ def target(name):
             p = MH + 'targets/' + name + '.target'
             if not os.path.exists(p): raise KeyError(name)
             r = [l.split() for l in open(p) if l.strip() and l[0] != '#']
-            np.savez(f, i=np.array([int(x[0]) for x in r], int), d=np.array([[float(y) for y in x[1:4]] for x in r], np.float32).reshape(-1, 3))
+            tmp = f + f'.{os.getpid()}.npz'; np.savez(tmp, i=np.array([int(x[0]) for x in r], int), d=np.array([[float(y) for y in x[1:4]] for x in r], np.float32).reshape(-1, 3)); os.replace(tmp, f)
         d = np.load(f); _tcache[name] = (d['i'], d['d'])
     return _tcache[name]
 
@@ -242,3 +242,8 @@ def body(spec):
     v = V0.copy(); macro(v, **spec.get('macro', {}))
     for k, w in spec.get('morph', {}).items(): add(v, k, w)
     return v * .1
+
+
+def tb(name):
+    """A target's moved body vertices (helpers left out) and their offsets."""
+    i, d = target(name); k = i < NB; return i[k], d[k]

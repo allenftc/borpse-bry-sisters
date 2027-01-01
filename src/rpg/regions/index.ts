@@ -3,6 +3,7 @@ import { buildArcade } from './arcade';
 import { buildBackrooms } from './backrooms';
 import { buildFarm } from './farm';
 import { buildFolkValley } from './folkvalley';
+import { buildForest } from './forest';
 import { buildGenEd } from './gened';
 import { buildKebab } from './kebab';
 import { buildPuyallup } from './puyallup';
@@ -14,6 +15,7 @@ export async function buildRegions(ctx: Ctx): Promise<void> {
     ['farm', buildFarm], ['folkvalley', buildFolkValley], ['troutlake', buildTroutLake], ['puyallup', buildPuyallup],
     ['kebab', buildKebab], ['arcade', buildArcade], ['gened', buildGenEd], ['backrooms', buildBackrooms],
   ];
+  all.push(['forest', buildForest]);
   for (const [id, fn] of all) {
     try {
       await fn(ctx);

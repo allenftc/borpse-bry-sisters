@@ -25,7 +25,7 @@ def face_parts(v, W, rig, D, spec):
         out.append([M, mor]); return M
     def eyeW(M):
         w = np.zeros((len(M.v), n)); w[M.v[:, 0] > 0, I('eyeL')] = 1; w[M.v[:, 0] <= 0, I('eyeR')] = 1; return w
-    E = reg('eyes_high-poly', f.get('eye', 'eye'), (1, 1, 1), .06, eyeW); E.a['eye'] = np.ones(len(E.v)); mor = out[-1][1]
+    E = reg('eyes_high-poly', f.get('eye', 'eye'), (1, 1, 1), .06, eyeW); E.t = E.t[~((E.raw[:, 0] > .84) & (E.raw[:, 1] < .16))[E.t].any(1)]; E.a['eye'] = np.ones(len(E.v)); mor = out[-1][1]
     for a in mor: mor[a][:] = 0 if a == 'blink' else mor[a]
     rig.J[I('eyeL')] = E.v[E.v[:, 0] > 0].mean(0); rig.J[I('eyeR')] = E.v[E.v[:, 0] < 0].mean(0)
     hw = lambda M: np.tile(head, (len(M.v), 1))
@@ -78,7 +78,7 @@ def snout(rig, tip, r, W, out=(0, .08, 1.)):
         for t in a: V.append((np.cos(t) * q * 1.06, np.sin(t) * q * .9, h)); C.append(1.)
     V.append((0, 0, .33)); C.append(1.); V = np.array(V); C = np.array(C)
     for s in (1, -1):
-        d = np.hypot((V[:, 0] - s * .36) / .2, (V[:, 1] + .02) / .3); k = (V[:, 2] > .2); q = np.clip(1.25 - d, 0, 1) ** .7 * k; V[:, 2] -= q * .5; C *= 1 - .8 * np.clip(1.15 - d, 0, 1) * k
+        d = np.hypot((V[:, 0] - s * .36) / .2, (V[:, 1] + .02) / .3); k = (V[:, 2] > .2); q = np.clip(1.25 - d, 0, 1) ** .7 * k; V[:, 2] -= q * .3; C *= 1 - .8 * np.clip(1.15 - d, 0, 1) * k
     T = []; n = len(prof)
     for i in range(n - 1):
         for j in range(NA): p, q = i * NA + j, i * NA + (j + 1) % NA; T += [[p, q, q + NA], [p, q + NA, p + NA]]

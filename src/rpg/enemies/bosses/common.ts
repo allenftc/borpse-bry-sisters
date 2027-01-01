@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Ctx, DamageType, Enemy, EnemyKind, Mood, RegionId } from '../../core/types';
+import type { Combatant, Ctx, DamageType, Enemy, EnemyKind, Mood, RegionId } from '../../core/types';
 import type { Enemies } from '../enemies';
 import { wait, type Foe, type Move, type Script } from '../foe';
 
@@ -40,13 +40,13 @@ export function engage(f: Foe, quiet = false) {
     f.ctx.ui.banner(t[0], t[1], 'boss');
     f.ctx.audio.music(MUSIC[f.kind] ?? 'boss');
   }
-  f.ctx.bus.emit('boss:start', { enemy: f });
+  if (!quiet) f.ctx.bus.emit('boss:start', { enemy: f });
 }
 export function finishBoss(ctx: Ctx, won: boolean) {
   const E = ctx.enemies as Enemies, b = E.boss as Foe | null;
   if (!b) return;
   E.boss = null;
-  for (const f of E.list) if (f.tag === ADD || (f.isBoss && f !== b)) { if (won && f.alive && !f.isBoss) { f.hp = 0; ctx.vfx.burst(f.at(0, 0.8), { count: 20, color: 0xffc070, speed: 5, size: 0.14, life: 0.6 }); } if (!f.isBoss || !won) f.despawn(); }
+  for (const f of E.list) if (f.tag === ADD || (f.isBoss && f !== b)) { if (won && f.alive) { ctx.vfx.burst(f.at(0, 0.8), { count: 20, color: 0xffc070, speed: 5, size: 0.14, life: 0.6 }); } f.despawn(); }
   E.hazards.clear();
   ctx.audio.music(REGION_MOOD[ctx.world.region] ?? 'farm');
   ctx.bus.emit('boss:end', { kind: b.kind, won });
@@ -94,7 +94,7 @@ export function plan(o: BossPlan) {
     let side = Math.random() < 0.5 ? 1 : -1, sideT = 2;
     for (;;) {
       const p = phaseUp(f, o.marks);
-      if (p) { yield* o.phase(f, p); continue; }
+      if (p) { f.armored = true; yield* o.phase(f, p); f.armored = false; continue; }
       const t = f.target;
       if (!t || !t.alive) { f.halt(); if (!f.mem.gloat) { f.mem.gloat = 1; f.view.play('cheer', { loop: true }); } yield; continue; }
       const extra = o.tick?.(f);
@@ -167,4 +167,41 @@ export function* dazed(f: Foe, s: number, word: string, exposed = 1.3): Script {
   f.halt(); f.armored = false; f.exposed = exposed; f.shout(word, '#ffe08a'); f.sfx('stun'); f.view.play('hitB', { speed: 0.6 });
   let n = 0;
   try { yield* wait(f, s, () => { if ((n -= f.dt) <= 0) { n = 0.35; f.ctx.vfx.burst(f.at(0, f.height * 1.05), { count: 3, color: 0xffe36a, speed: 1.4, size: 0.1, life: 0.6, gravity: 0 }); } }); } finally { f.exposed = 1; }
+}
+
+/** Glowing bar from `from` along `yaw`: a laser, a blade, a tongue. */
+export function beam(ctx: Ctx, color: number, width = 0.22, opacity = 0.85) {
+  const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  const mesh = new THREE.Mesh(BAR, m);
+  ctx.scene.add(mesh);
+  return {
+    mesh,
+    set(from: THREE.Vector3, yaw: number, len: number, w = width) { mesh.visible = len > 0.05; mesh.position.copy(from); mesh.rotation.y = yaw; mesh.scale.set(w, w, Math.max(0.01, len)); },
+    remove() { mesh.removeFromParent(); m.dispose(); },
+  };
+}
+const BAR = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5);
+/** Is `t` inside the strip of length `len` and half-width `w`? Jumping clears low strips. */
+export function onLine(f: Foe, t: Combatant, from: THREE.Vector3, yaw: number, len: number, w: number): boolean {
+  const dx = t.pos.x - from.x, dz = t.pos.z - from.z, s = Math.sin(yaw), c = Math.cos(yaw), along = dx * s + dz * c;
+  if (along < 0 || along > len || Math.abs(dx * c - dz * s) > w + t.radius) return false;
+  return t.pos.y - f.ctx.physics.floorAt(t.pos.x, t.pos.z, t.pos.y + 0.3).y < 0.9;
+}
+/** Yank the player towards the boss. */
+export function reel(f: Foe, speed = 22) {
+  const p = f.ctx.player, dx = f.pos.x - p.pos.x, dz = f.pos.z - p.pos.z, l = Math.hypot(dx, dz) || 1;
+  p.vel.set((dx / l) * speed, 4, (dz / l) * speed);
+}
+/** A snack that heals until finished; hit him hard enough to interrupt it. */
+export function* munch(f: Foe, s: number, rate: number, lines: string[], done: string): Script {
+  f.halt(); f.say(lines[Math.floor(Math.random() * lines.length)], 2.6); f.view.play('eat', { loop: true });
+  let n = 0, last = f.hp, lost = 0;
+  for (let t = 0; t < s; t += f.dt) {
+    lost += Math.max(0, last - f.hp);
+    if (lost > f.maxHp * 0.035) { f.view.stop(); f.shout('INTERRUPTED', '#ffe08a'); yield* dazed(f, 2.2, 'CHOKING', 1.25); return; }
+    f.hp = Math.min(f.maxHp, f.hp + f.maxHp * rate * f.dt); last = f.hp;
+    if ((n -= f.dt) <= 0) { n = 0.35; f.sfx('chomp'); f.ctx.vfx.burst(f.at(1, f.height * 0.8), { count: 5, color: 0xd89a52, speed: 3, size: 0.1, life: 0.5, gravity: 10 }); }
+    yield;
+  }
+  f.view.stop(); f.say(done, 2.4);
 }

@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 import type { Ctx } from '../core/types';
-import { Builder } from './kit/build';
-import { buildShrine } from './kit/shrine';
 import { City } from './kebab/b';
 import { buildDistricts } from './kebab/districts';
 import { buildHouses } from './kebab/houses';

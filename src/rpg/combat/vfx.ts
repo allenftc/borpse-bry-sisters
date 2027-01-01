@@ -147,7 +147,7 @@ class Vfx implements VfxX {
         }`,
       fragmentShader: `uniform sampler2D map; uniform vec3 lit; varying vec2 u; varying vec4 vC; varying float vAdd; varying float vNear;
         void main(){ vec2 s = texture2D(map, u).rg; float al = s.r * vC.a * vNear; if (al < 0.004) discard; float ad = vAdd;
-          gl_FragColor = vec4(vC.rgb * mix(lit * s.g, vec3(1.0), ad), 1.0); ${out} }`,
+          gl_FragColor = vec4(vC.rgb * mix(lit * s.g, vec3(1.0), ad), 1.0);\n${out} }`,
     }), 20);
 
     const dyn = (a: Float32Array, s: number) => { const b = new THREE.BufferAttribute(a, s); b.setUsage(THREE.DynamicDrawUsage); return b; };
@@ -166,7 +166,7 @@ class Vfx implements VfxX {
           vC = aC; vW = aW.yz; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader: `varying vec4 vC; varying vec2 vW;
         void main(){ float x = abs(vW.x); float core = vW.y > 0.5 ? smoothstep(1.0, 0.0, x) * smoothstep(1.0, 0.0, x) + smoothstep(0.35, 0.0, x) : mix(0.15, 1.0, pow(vW.x * 0.5 + 0.5, 1.6)) * smoothstep(1.0, 0.94, vW.x);
-          float al = clamp(vC.a * core, 0.0, 1.0); float ad = 0.85; if (al < 0.003) discard; gl_FragColor = vec4(vC.rgb * (0.9 + core * 0.9), 1.0); ${out} }`,
+          float al = clamp(vC.a * core, 0.0, 1.0); float ad = 0.85; if (al < 0.003) discard; gl_FragColor = vec4(vC.rgb * (0.9 + core * 0.9), 1.0);\n${out} }`,
     }), 21);
 
     quad(this.sg);
@@ -180,7 +180,7 @@ class Vfx implements VfxX {
           float r = iA.z * (1.0 - pow(1.0 - f, 2.6)); gl_Position = projectionMatrix * viewMatrix * vec4(iP + vec3(position.x * r, 0.12, position.y * r), 1.0); }`,
       fragmentShader: `varying vec2 u; varying float f; varying vec3 c;
         void main(){ float r = length(u); float w = 0.05 + 0.3 * (1.0 - f); float al = smoothstep(1.0 - w, 0.97, r) * smoothstep(1.0, 0.97, r) * pow(1.0 - f, 1.4) * 0.8; if (al < 0.004) discard; float ad = 0.6;
-          gl_FragColor = vec4(c * 1.3, 1.0); ${out} }`,
+          gl_FragColor = vec4(c * 1.3, 1.0);\n${out} }`,
     }), 19);
 
     const gl = glyphAtlas();
@@ -204,7 +204,7 @@ class Vfx implements VfxX {
           u = (vec2(mod(iB.y, 16.0), floor(iB.y / 16.0)) + vec2(position.x, -position.y) * 0.5 + 0.5) / vec2(16.0, 6.0);
           c = iC; a = 1.0 - smoothstep(0.65, 1.0, f); gl_Position = projectionMatrix * mv; gl_Position.z = -gl_Position.w * 0.99; }`,
       fragmentShader: `uniform sampler2D map; varying vec2 u; varying vec3 c; varying float a;
-        void main(){ vec2 s = texture2D(map, u).rg; float al = s.g * a; if (al < 0.01) discard; float ad = 0.0; gl_FragColor = vec4(c * smoothstep(0.35, 0.65, s.r), 1.0); ${out} }`,
+        void main(){ vec2 s = texture2D(map, u).rg; float al = s.g * a; if (al < 0.01) discard; float ad = 0.0; gl_FragColor = vec4(c * smoothstep(0.35, 0.65, s.r), 1.0);\n${out} }`,
     });
     add(this.gg, gm, 50);
 

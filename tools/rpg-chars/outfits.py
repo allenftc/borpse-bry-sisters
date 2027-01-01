@@ -150,12 +150,12 @@ def kingger(D):
 
 def quilted(D, col='#5d4024'):
     """Open jacket over a shirt that is already on."""
-    H, u = D.H, D.u; h = .462 * H; m = D.top(sleeve=1.9, hem=h, gap=.026 * u, sgap=.026 * u, neck=-.002, neckdrop=(.03 * u, 0), slack=(1.03, 1.05), sl=(1.07, 1.14), taper=.03, seed=11, bend=.5); z = m.v[:, 2] - D.J['chest'][2]; y = m.v[:, 1]; ed = np.interp(y, [h, .6 * H, .7 * H, .8 * H], [.072 * u, .062 * u, .058 * u, .045 * u]); m = clip(m, np.where(z > 0, np.abs(m.v[:, 0]) - ed, .2)); w = np.exp(-((np.abs(m.v[:, 0]) - .06 * u) / (.03 * u)) ** 2) * (z > 0); m.v[:, 2] += 0 * w
+    H, u = D.H, D.u; h = .462 * H; m = D.top(sleeve=1.9, hem=h, gap=.026 * u, sgap=.026 * u, neck=.02 * u, neckdrop=(.03 * u, 0), slack=(1.03, 1.05), sl=(1.07, 1.14), taper=.03, seed=11, bend=.5); z = m.v[:, 2] - D.J['chest'][2]; y = m.v[:, 1]; ed = np.interp(y, [h, .6 * H, .7 * H, .8 * H], [.072 * u, .062 * u, .058 * u, .045 * u]); m0 = m; m = clip(m, np.where(z > 0, np.abs(m.v[:, 0]) - ed, .2))
     s = Surface(m); D.add(hem(m, .009 * u, .016 * u), 'quilt', col); hem_band(D, m, h, h + .03 * u, 'suede', '#543a22', .004); D.add(band(m, m.a['at'], 1.76, 1.91, .004 * u, .006 * u), 'suede', '#543a22')
     for sg in (1, -1):
         ys = np.linspace(.775 * H, h + .004, 30); xs = sg * (np.interp(ys, [h, .6 * H, .7 * H, .8 * H], [.072 * u, .062 * u, .058 * u, .045 * u]) + .012 * u); p, n, W = s.ray(np.stack([xs, ys, np.full(30, .8)], 1), -FW); n = smooth_grid(n, (30, 1), 6); M = strip(p, n, W, .024 * u, .004 * u); orient(M, n.mean(0)); D.add(M, 'suede', '#4f361f'); q = p - np.array([sg, 0, 0]) * .0135 * u + n * .001 * u; D.add(tube(q, .0026 * u, W, 6), 'metal', '#3b3226', metal=.8, rough=.5)
         pocket(D, s, (sg * .125 * u, .565 * H, 0), np.array([1., 0, 0]), UP, -FW, .1 * u, .12 * u, 'quilt', col, thick=.005, puff=.006, stitch=rgb('#3a2816')); 
-    fold_collar(D, m, 'suede', '#553b23', .032, .06, .03, .5, .012); return m
+    fold_collar(D, m0, 'suede', '#553b23', .032, .06, .03, .5, .012); return m
 
 
 def rickley(D):
@@ -169,7 +169,7 @@ def charig(D):
     s0 = Surface(tr)
     for sg in (1, -1): placket(D, s0, sg * .075 * H, .44 * H, .385 * H, .003 * u, .0014 * u, 'twill', nv, xf=lambda y, sg=sg: sg * (.06 * H + (.44 * H - y) * .55))
     for L in 'LR': shoe(D, L, 'derby', sole_h=.03, w=1.05, h=1.)
-    m = D.top(sleeve=.86, hem=.432 * H, gap=.018 * u, sgap=.024 * u, neck=.0, neckdrop=(.028 * u, 0), slack=(1.035, 1.03), sl=(1.06, 1.05), taper=.02, seed=13, hemcurve=lambda t: -.008 * H * np.cos(t * 2)); s = Surface(m); D.add(hem(m, .004 * u), 'cotton', gr); D.add(band(m, m.a['at'], .79, .865, .0025 * u, .004 * u), 'cotton', gr); hem_band(D, m, .42 * H, .44 * H, 'cotton', gr, .001)
+    m = D.top(sleeve=.86, hem=.445 * H, gap=.014 * u, sgap=.022 * u, neck=.015 * u, neckdrop=(.028 * u, 0), slack=(1.035, 1.03), sl=(1.06, 1.05), taper=.02, seed=13, hemcurve=lambda t: -.008 * H * np.cos(t * 2)); s = Surface(m); D.add(hem(m, .004 * u), 'cotton', gr); D.add(band(m, m.a['at'], .79, .865, .0025 * u, .004 * u), 'cotton', gr); hem_band(D, m, .42 * H, .44 * H, 'cotton', gr, .001)
     placket(D, s, 0, .715 * H, .43 * H, .034 * u, .0025 * u, 'cotton', gr, stitch=rgb('#1b2a1d')); buttons(D, s, [(0, y * H, 0) for y in (.68, .625, .57, .515, .46)], .0085, '#1a211b'); fold_collar(D, m, 'cotton', gr, .03, .05, .034, .14, .01)
     p, W, c = ring_at(m, D, np.linspace(0, 6.28, 40)); return m
 
@@ -192,7 +192,7 @@ def soldier(D, rank=0, red='#7d1420', archer=False):
 
 
 def helmet(D, rank=0, archer=False, col='#9a968e', gold='#c8922e'):
-    u = D.u; b = D.v[:mh.NB]; hi = D.rig.names.index('head'); hv = b[D.W[:mh.NB, hi] > .95]; top = hv[:, 1].max(); chin = b[mh.target('chin/chin-height-incr')[0], 1].min(); hh = top - chin; up = hv[hv[:, 1] > chin + .62 * hh]; cx, cz = 0, (up[:, 2].min() + up[:, 2].max()) / 2; rx, rz_ = (up[:, 0].max() - up[:, 0].min()) / 2 + .014 * u, (up[:, 2].max() - up[:, 2].min()) / 2 + .016 * u; W = D.w('head'); y0 = chin + .7 * hh; N = 40; ht = top + .012 * u - y0
+    u = D.u; b = D.v[:mh.NB]; hi = D.rig.names.index('head'); hv = b[D.W[:mh.NB, hi] > .95]; top = hv[:, 1].max(); chin = b[mh.tb('chin/chin-height-incr')[0], 1].min(); hh = top - chin; up = hv[hv[:, 1] > chin + .62 * hh]; cx, cz = 0, (up[:, 2].min() + up[:, 2].max()) / 2; rx, rz_ = (up[:, 0].max() - up[:, 0].min()) / 2 + .014 * u, (up[:, 2].max() - up[:, 2].min()) / 2 + .016 * u; W = D.w('head'); y0 = chin + .7 * hh; N = 40; ht = top + .012 * u - y0
     if archer:  # cloth wrap cap
         rows = [np.stack([np.sin(a) * rx * r, y0 + ht * y, cz + np.cos(a) * rz_ * r], 1) for a in [np.linspace(0, 2 * np.pi, N + 1)] for r, y in ((1.02, -.12), (1.1, -.05), (1.13, .1), (1.1, .25), (1.06, .34), (1.05, .5), (.9, .85), (.6, 1.07), (.25, 1.14), (.001, 1.15))]; M = loft(rows, np.tile(W, (N + 1, 1)))
         if (M.n() * (M.v - [0, y0, cz])).sum() < 0: M.flip()
@@ -245,7 +245,7 @@ def robe(D, col='#3a5a4a', trim='#b98a3a', layer='linen', inner='#d8c9ac', sash=
 
 def cap_(D, col, back=False, layer='cotton', brim='#8e1018'):
     """Baseball cap (back=True wears it backwards) or flat cap."""
-    u = D.u; b = D.v[:mh.NB]; hi = D.rig.names.index('head'); hv = b[D.W[:mh.NB, hi] > .95]; top = hv[:, 1].max(); chin = b[mh.target('chin/chin-height-incr')[0], 1].min(); hh = top - chin; up = hv[hv[:, 1] > chin + .68 * hh]; cz = (up[:, 2].min() + up[:, 2].max()) / 2; rx, rz_ = (up[:, 0].max() - up[:, 0].min()) / 2 + .01 * u, (up[:, 2].max() - up[:, 2].min()) / 2 + .012 * u; W = D.w('head'); y0 = chin + .72 * hh; ht = top + .014 * u - y0; N = 48; a = np.linspace(0, 2 * np.pi, N + 1)
+    u = D.u; b = D.v[:mh.NB]; hi = D.rig.names.index('head'); hv = b[D.W[:mh.NB, hi] > .95]; top = hv[:, 1].max(); chin = b[mh.tb('chin/chin-height-incr')[0], 1].min(); hh = top - chin; up = hv[hv[:, 1] > chin + .68 * hh]; cz = (up[:, 2].min() + up[:, 2].max()) / 2; rx, rz_ = (up[:, 0].max() - up[:, 0].min()) / 2 + .01 * u, (up[:, 2].max() - up[:, 2].min()) / 2 + .012 * u; W = D.w('head'); y0 = chin + .72 * hh; ht = top + .014 * u - y0; N = 48; a = np.linspace(0, 2 * np.pi, N + 1)
     pr = [(.985, .0), (1.0, 0), (1.03, .02), (1.03, .14), (1.02, .17), (1.03, .4), (.95, .68), (.76, .88), (.48, 1.0), (.2, 1.05), (.001, 1.06)]; rib = 1 + .008 * np.abs(np.cos(a * 3)) ** 8; rows = [np.stack([np.sin(a) * rx * r, np.full(N + 1, y0 + ht * y), cz + np.cos(a) * rz_ * r], 1) for r, y in pr]; M = loft(rows, np.tile(W, (N + 1, 1)))
     if (M.n() * (M.v - [0, y0, cz])).sum() < 0: M.flip()
     D.add(M, layer, col); f = -1 if back else 1; q = np.linspace(-1.05, 1.05, 19); br = []
@@ -254,7 +254,7 @@ def cap_(D, col, back=False, layer='cotton', brim='#8e1018'):
 
 
 def straw_hat(D, col='#b8923f', band_='#7a2a1a', size=1.): 
-    u = D.u; b = D.v[:mh.NB]; hi = D.rig.names.index('head'); hv = b[D.W[:mh.NB, hi] > .95]; top = hv[:, 1].max(); chin = b[mh.target('chin/chin-height-incr')[0], 1].min(); hh = top - chin; up = hv[hv[:, 1] > chin + .68 * hh]; cz = (up[:, 2].min() + up[:, 2].max()) / 2; rx, rz_ = (up[:, 0].max() - up[:, 0].min()) / 2 + .012 * u, (up[:, 2].max() - up[:, 2].min()) / 2 + .014 * u; W = D.w('head'); y0 = chin + .76 * hh; ht = top + .03 * u - y0; N = 48; a = np.linspace(0, 2 * np.pi, N + 1); wv = .006 * u * np.sin(a * 3)
+    u = D.u; b = D.v[:mh.NB]; hi = D.rig.names.index('head'); hv = b[D.W[:mh.NB, hi] > .95]; top = hv[:, 1].max(); chin = b[mh.tb('chin/chin-height-incr')[0], 1].min(); hh = top - chin; up = hv[hv[:, 1] > chin + .68 * hh]; cz = (up[:, 2].min() + up[:, 2].max()) / 2; rx, rz_ = (up[:, 0].max() - up[:, 0].min()) / 2 + .012 * u, (up[:, 2].max() - up[:, 2].min()) / 2 + .014 * u; W = D.w('head'); y0 = chin + .76 * hh; ht = top + .03 * u - y0; N = 48; a = np.linspace(0, 2 * np.pi, N + 1); wv = .006 * u * np.sin(a * 3)
     for pr, c in (([(2.0, -.12), (2.02, -.1), (1.6, -.02), (1.15, .03), (1.03, .08), (1.0, .45), (.92, .85), (.7, 1.02), (.3, 1.0), (.001, .98)], col), ([(1.0, .0), (1.5, -.05), (2.0, -.12)], col), ([(1.045, .08), (1.06, .1), (1.045, .34), (1.01, .36)], band_)):
         rows = [np.stack([np.sin(a) * rx * r, y0 + ht * y + wv * max(0, r - 1), cz + np.cos(a) * rz_ * r], 1) for r, y in pr]; M = loft(rows, np.tile(W, (N + 1, 1)))
         if (M.n() @ UP).sum() * (1 if len(pr) != 3 else -1) < 0: M.flip()

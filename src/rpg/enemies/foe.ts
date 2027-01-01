@@ -230,7 +230,8 @@ export class Foe implements Enemy {
     this.script = null; this.moveId = ''; this.armored = false; this.noGravity = false; this.ghostWalk = false; this.hover = this.def.fly ?? 0;
     for (const c of this.cleanups) c();
     this.cleanups.length = 0;
-    if (s) s.return();
+    // a script can trigger its own end (self-inflicted damage); it cannot be closed while it runs
+    if (s) try { s.return(); } catch { /* finishes on its own */ }
     this.host.dropToken(this);
   }
   despawn() { this.stopScript(); this.host.release(this); }

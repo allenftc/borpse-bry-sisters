@@ -131,7 +131,7 @@ export class Melee {
     this.forward = fwd;
     this.bonus = 1;
     this.start(s, spd, this.kind === 'heavy' ? 0.85 + 0.15 / spd : 1);
-    ctx.bus.emit('player:attack', { kind: this.kind === 'finisher' ? 'heavy' : this.kind });
+    ctx.bus.emit('player:attack', { kind: this.kind });
     if (k === 'heavy') ctx.audio.sfx('heavyCharge', { volume: 0.5 });
   }
   private start(s: Swing, spd: number, slow = 1) {
@@ -214,7 +214,6 @@ export class Melee {
       p.anim.stop();
     }
   }
-  private hitMap: DamageMap = {};
   private strike(s: Swing, first: boolean) {
     const p = this.p, ctx = p.ctx;
     const reach = this.reach(s);
