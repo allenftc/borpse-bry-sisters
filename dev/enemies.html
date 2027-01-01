@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#556;overflow:hidden}</style><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import * as CR from '/src/rpg/chars/creatures.ts';
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8fa3b0);
+const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff0dc, 3.2); sun.position.set(4, 7, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); sun.shadow.bias = -0.0008; scene.add(sun);
+const g = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6d6a5c, roughness: 1 })); g.receiveShadow = true; scene.add(g);
+const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 100);
+const views = [];
+window.L = { THREE, CR, scene, views, cam, r,
+  put(v, x, z, yaw = 0) { v.root.position.set(x, 0, z); v.root.rotation.y = yaw; scene.add(v.root); views.push(v); return v; },
+  clear() { for (const v of views) { v.root.removeFromParent(); } views.length = 0; },
+  step(s) { for (let t = 0; t < s; t += 1 / 30) for (const v of views) v.update(1 / 30); },
+  shot(px, py, pz, tx, ty, tz, fov = 32) { cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz); r.render(scene, cam); return r.info.render.calls + ' calls ' + r.info.render.triangles + ' tris'; } };
+window.__ready = true;
+</script>
