@@ -22,7 +22,7 @@ const as = ids.map((id) => { const a = chars.create(id, { seed: 1 }); if (q.has(
 while (as.some((a) => a instanceof HumanActor && !ready.has(a.id))) await new Promise((f) => setTimeout(f, 50));
 await new Promise((f) => setTimeout(f, 50));
 const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
-const YAW = (q.get('yaw') ?? (face ? '0,45,90' : '0,90,180,-90')).split(',').map(Number), anim = q.get('anim')?.split(',') as AnimName[] | undefined, ts = (q.get('t') ?? '0').split(',').map(Number);
+const YAW = (q.get('yaw') ?? (face ? '0,-40,-90' : '0,-90,180,90')).split(',').map(Number), anim = q.get('anim')?.split(',') as AnimName[] | undefined, ts = (q.get('t') ?? '0').split(',').map(Number);
 function draw(mask = false) {
   const cols = anim ? anim.length * ts.length : YAW.length, rows = as.length, W = innerWidth / cols, H = innerHeight / rows; r.setScissorTest(true);
   if (mask) { scene.overrideMaterial = white; scene.background = new THREE.Color(0); r.toneMapping = THREE.NoToneMapping; floor.visible = false; }

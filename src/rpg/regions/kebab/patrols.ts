@@ -21,7 +21,7 @@ export const PATROLS: { id: string; kind: 'guard' | 'archer' | 'captain'; pts: P
   { id: 'rampartSW', kind: 'archer', y: 'roof', pts: [[26, -410.4], [-89.6, -410.4], [-89.6, -520], [-89.6, -410.4]] },
   { id: 'rampartSE', kind: 'archer', y: 'roof', pts: [[54, -410.4], [169.6, -410.4], [169.6, -520], [169.6, -410.4]] },
   { id: 'rampartN', kind: 'archer', y: 'roof', pts: [[-89.6, -540], [-89.6, -629.6], [169.6, -629.6], [169.6, -540], [169.6, -629.6], [-89.6, -629.6]] },
-  { id: 'outpost', kind: 'guard', pts: [[24, -380], [48, -380], [48, -362], [24, -362]] },
+  { id: 'outpost', kind: 'guard', pts: [[22, -380], [48, -380], [48, -362], [22, -362]] },
 ];
 
 /** Standing sentries (facing `yaw`). */
@@ -36,8 +36,8 @@ export const GUARD_POSTS: { x: number; z: number; yaw: number; kind: 'guard' | '
 
 /** The Kebab King's daily promenade: palace door, arena, plaza, bazaar, and home for second lunch. */
 export const KING_WALK: P2[] = [
-  [40, -605], [21, -605], [21, -589], [30, -572], [40, -560], [40, -545], [40, -508], [40, -496], [52, -486], [52, -466], [54, -449.5], [61, -446],
-  [83, -446], [86.5, -451.5], [92, -454], [92, -475], [67, -475], [54, -490], [40, -500], [40, -545], [50, -572], [59, -589], [59, -605],
+  [45, -593], [35, -593], [35, -589], [30, -572], [40, -560], [40, -545], [40, -508], [40, -496], [52, -486], [52, -466], [54, -449.5], [61, -446],
+  [83, -446], [86.5, -451.5], [92, -454], [92, -475], [67, -475], [54, -490], [40, -500], [40, -545], [50, -572], [45, -589],
 ];
 
 /** Places that break line of sight: step inside the circle. All of them are built. */

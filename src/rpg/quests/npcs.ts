@@ -202,7 +202,13 @@ export function puppet(id: string) {
 
 /* ───────────── conversations ───────────── */
 /** Services that NPCs offer depending on the story (arena, tiers…), filled by other modules. */
-export const extraTopics = new Map<string, () => Opt[]>();
+const sources = new Map<string, Map<string, () => Opt[]>>();
+export function addTopics(npc: string, key: string, fn: () => Opt[]) {
+  let m = sources.get(npc);
+  if (!m) sources.set(npc, (m = new Map()));
+  m.set(key, fn);
+}
+const topicsFor = (npc: string) => [...(sources.get(npc)?.values() ?? [])].flatMap((f) => f());
 
 export async function talk(id: string): Promise<void> {
   const n = npcs.get(id);
@@ -246,7 +252,7 @@ async function converse(def: NpcDef): Promise<(() => void) | null> {
   for (let guard = 0; guard < 40; guard++) {
     const offers = offersOf(def.id);
     const live = [...runs.values()].filter((r) => r.def.giver === def.id && r.s?.st === 'active');
-    const topics = [...(typeof def.topics === 'function' ? def.topics() : def.topics ?? []), ...(extraTopics.get(def.id)?.() ?? [])].filter((o) => !o.if || o.if());
+    const topics = [...(typeof def.topics === 'function' ? def.topics() : def.topics ?? []), ...topicsFor(def.id)].filter((o) => !o.if || o.if());
     type Row = { t: string; tag?: string; go: () => Promise<(() => void) | null | 'more'> };
     const rows: Row[] = [
       ...offers.slice(0, 4).map((q): Row => ({ t: q.title, tag: q.kind === 'main' ? 'Main quest' : 'Quest', go: async () => {

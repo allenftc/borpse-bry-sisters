@@ -11,7 +11,7 @@ def rgb(h): return np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]) ** 2
 class Dresser:
     """Holds a body and everything worn so far. Lengths scale with s.k (body height / 1.7 m)."""
     def __init__(s, v, W, rig, spec):
-        s.v, s.W, s.rig, s.spec = v, W, rig, spec; s.H = spec['height']; s.parts = []; s.J = {n: rig.J[i] for i, n in enumerate(rig.names)}; s.u = spec.get('unit', s.H / 1.5)
+        s.v, s.W, s.rig, s.spec = v, W, rig, spec; s.H = spec['height'] / spec.get('top', 1.); s.parts = []; s.J = {n: rig.J[i] for i, n in enumerate(rig.names)}; s.u = spec.get('unit', s.H / 1.5)
         fv, _ = mh.group('helper-tights'); ids, inv = np.unique(fv, return_inverse=True); q = inv.reshape(-1, 4); V, WW = v[ids], W[ids]; s.shells = []
         for _ in range(3):
             t = raster.quads(q); s.shells.append(Mesh(V, t, s.fields(V, WW))); q, (V, WW) = subdivide_quads(q, [V, WW])
@@ -95,7 +95,7 @@ class Dresser:
         m = clip(m, a['y'] - low); m = clip(m, sleeve + .12 - m.a['at']); ny = J['neck'][1]
         m = m.keep((m.a['W'][:, s.rig.names.index('head')] < .5)[m.t].all(1)); g = np.where(m.a['at'] > .1, sg, gap) * np.clip((ny + .05 - m.v[:, 1]) / .1 + .35, .35, 1); s.loosen(m, g, smoothing)
         if hem - .03 < low: m = s.extend(m, hem - .03)
-        if hang is not False: s.hang(m, hang or J['chest'][1], taper)
+        if hang is not False: q = (m.a['at'] > .06) & (m.a['at'] < .3); s.hang(m, min(hang or J['chest'][1], m.v[q, 1].min() - .01 * s.u if q.any() else 9), taper)
         fr = np.cos(np.arctan2(m.v[:, 0], m.v[:, 2] - J['neck'][2])); line = ny + neck - np.where(fr > 0, neckdrop[0] * fr, neckdrop[1] * -fr); m = clip(m, line - m.v[:, 1])
         h = hem if hemcurve is None else hem + hemcurve(m.a['th']); m = clip(m, m.v[:, 1] - h); m = clip(m, sleeve - m.a['at'])
         if sim:

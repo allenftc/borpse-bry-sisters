@@ -24,9 +24,10 @@ def assemble(name):
     img = Image.open(mh.ARA + f'textures/skin_{sk["tex"]}.jpg').convert('RGB'); img = Fc.grade(img, sk['tone'], sk.get('sat', 1), sk.get('blur', 0), sk.get('contrast', 1)); size = sk.get('size', 1024); im, uv = Fc.atlas(skin, img, size); skin.a['uv'] = uv; corner = np.array([1 - 8 / size, 8 / size]); hs = np.asarray(sk['tone'], float)
     im.paste(tuple(int(c * 255) for c in hs), (size - 20, size - 20, size, size)); tone = hs ** 2.2
     paint(skin, head, v, sp, tone); skin.a['rough'] = np.full(len(skin.v), .5)
-    parts = []; hm = []
+    parts = []; hm = []; hairf = None
     if sp.get('hair'):
-        kind, kw = sp['hair']; h, f = getattr(Hr, kind)(head, **kw); hm.append(h); ff = np.full(mh.NB, -1.); ff[head.m.a['id'].astype(int)] = f; q = np.clip(ff[skin.a['id'].astype(int)] / .035 + .35, 0, 1) * sp.get('scalp', .9); skin.a['col'] *= (1 - q + q * np.asarray(kw.get('col', (.012, .011, .011))) * 1.6 / tone.mean())[:, None] if 0 else 1; skin.a['col'] = skin.a['col'] * (1 - q[:, None]) + q[:, None] * np.asarray(kw.get('col', (.012, .011, .011))) * 1.5 / tone
+        kind, kw = sp['hair']; h, f = getattr(Hr, kind)(head, **kw); hm.append(h); ff = np.full(mh.NB, -1.); ff[head.m.a['id'].astype(int)] = f; hairf = ff
+    im = Fc.makeup(im, skin, v, W, head, sp, hairf, [rig.J[rig.names.index('eye' + k)] for k in 'LR'])
     for fn in sp.get('after', []):
         for m, k in fn(d, rig, head, v, W, D, tone, corner): (hm if k == 'hair' else parts).append(m if k == 'hair' else (m, k))
     n = len(rig.names)
@@ -61,9 +62,6 @@ def paint(skin, head, v, sp, tone):
     for L, sg in (('l', 1), ('r', -1)):
         i, d = mh.tb(f'cheek/{L}-cheek-volume-incr'); w = np.linalg.norm(d, axis=1); cc = (b[i] * w[:, None]).sum(0) / w.sum(); k = np.exp(-(np.linalg.norm(p - cc, axis=1) / (.17 * H)) ** 2)[:, None] * blush; c *= 1 - k * np.array([-.1, .55, .45])
         i, d = mh.tb(f'ears/{L}-ear-scale-incr'); i = i[i < mh.NB]; e = b[i].mean(0); k = np.exp(-(np.linalg.norm(p - e, axis=1) / (.1 * H)) ** 2)[:, None] * blush * .8; c *= 1 - k * np.array([-.05, .4, .4])
-    if 'stubble' in f:
-        up, lo = (b[mh.tb(f'mouth/mouth-{k}lip-volume-incr')[0]] for k in ('upper', 'lower')); nz = b[mh.tb('nose/nose-point-up')[0]]; y0, y1 = up[:, 1].mean(), nz[:, 1].min(); mx = np.abs(up[:, 0]).max(); i = skin.a['id'].astype(int); zf = p[:, 2] > up[:, 2].mean() - .2 * H
-        k = np.exp(-((p[:, 1] - (y0 + .055 * H)) / (.035 * H)) ** 2) * (np.abs(p[:, 0]) < mx * 1.05) * .8; k = np.maximum(k, np.clip((lo[:, 1].mean() - .05 * H - p[:, 1]) / (.06 * H), 0, 1) * (np.abs(p[:, 0]) < mx * 1.3) * .35 * (p[:, 1] > head.chin - .05 * H)); c *= 1 - (k * zf * f['stubble'])[:, None] * np.array([.85, .9, .9])
     skin.a['col'] = c
 
 

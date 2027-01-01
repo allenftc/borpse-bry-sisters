@@ -9,11 +9,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Fractions of total height (hair included), read off the sheets: skull top, chin, eyes; head width/depth; shoulder joint height and outer half width; fingertip height with
 # hanging arms; crotch; then body half widths [(height, half width)] and depths [(height, depth)], without cloth thickness.
 T = {
-    'kenji': dict(top=.955, chin=.585, eye=.762, hw=.315, hd=.30, sh=.49, so=0.185, tip=.255, cr=.21, wid=[(.33, .15), (.25, .15)], dep=[(.34, .265), (.46, .19), (.24, .24)], arm=(0.07, 0.06), leg=(0.105, 0.075), nk=0.085),
-    'allen': dict(top=.965, chin=.745, eye=.855, hw=.17, hd=.185, sh=.645, so=0.15, tip=.35, cr=.3, wid=[(.5, .122), (.38, .11)], dep=[(.48, .215), (.6, .17), (.38, .19)], arm=(0.066, 0.052), leg=(0.115, 0.085), nk=0.062),
-    'kingger': dict(top=.965, chin=.828, eye=.905, hw=.108, hd=.128, sh=.758, so=0.122, tip=.39, cr=.43, wid=[(.65, .085), (.5, .082)], dep=[(.65, .118), (.72, .115), (.5, .12)], arm=(0.045, 0.036), leg=(0.085, 0.064), nk=0.034),
-    'rickley': dict(top=.965, chin=.805, eye=.88, hw=.132, hd=.15, sh=.738, so=0.122, tip=.385, cr=.405, wid=[(.6, .09), (.48, .092)], dep=[(.6, .135), (.7, .12), (.48, .135)], arm=(0.05, 0.038), leg=(0.1, 0.078), nk=0.04),
-    'charig': dict(top=.935, chin=.79, eye=.895, hw=.106, hd=.14, sh=.72, so=0.13, tip=.36, cr=.42, wid=[(.6, .092), (.48, .088)], dep=[(.58, .17), (.7, .15), (.48, .15)], arm=(0.055, 0.045), leg=(0.105, 0.075), nk=0.045)}
+    'kenji': dict(ft=0.125, top=.955, chin=.585, eye=.762, hw=.3, hd=.31, sh=.49, so=0.185, tip=.255, cr=.21, wid=[(.33, .15), (.25, .15)], dep=[(.34, .265), (.46, .19), (.24, .24)], arm=(0.07, 0.06), leg=(0.105, 0.075), nk=0.085),
+    'allen': dict(ft=0.155, top=.965, chin=.745, eye=.855, hw=.168, hd=.195, sh=.645, so=0.15, tip=.35, cr=.3, wid=[(.5, .108), (.38, .1)], dep=[(.48, .215), (.6, .17), (.38, .19)], arm=(0.066, 0.052), leg=(0.115, 0.085), nk=0.062),
+    'kingger': dict(ft=0.13, top=.965, chin=.818, eye=.905, hw=.104, hd=.132, sh=.758, so=0.122, tip=.39, cr=.43, wid=[(.65, .085), (.5, .082)], dep=[(.65, .118), (.72, .115), (.5, .12)], arm=(0.045, 0.036), leg=(0.085, 0.064), nk=0.034),
+    'rickley': dict(ft=0.135, top=.965, chin=.805, eye=.88, hw=.126, hd=.153, sh=.738, so=0.122, tip=.385, cr=.405, wid=[(.6, .09), (.48, .092)], dep=[(.6, .135), (.7, .12), (.48, .135)], arm=(0.05, 0.038), leg=(0.1, 0.078), nk=0.04),
+    'charig': dict(ft=0.13, top=.935, chin=.79, eye=.895, hw=.106, hd=.14, sh=.72, so=0.13, tip=.36, cr=.42, wid=[(.6, .092), (.48, .088)], dep=[(.58, .17), (.7, .15), (.48, .15)], arm=(0.055, 0.045), leg=(0.105, 0.075), nk=0.045)}
 P = ['neckT', 'hx', 'hy', 'hz', 'neck', 'torso', 'hipL', 'hipW', 'hipD', 'belW', 'belD', 'cheW', 'cheD', 'clav', 'armL', 'armT', 'foreT', 'legL', 'thiT', 'shiT', 'hand', 'foot']
 
 
@@ -36,7 +36,8 @@ def solve(who, spec):
         for k, (y, q) in enumerate(t['dep']): s = slab(y); r[f'd{k}'] = (np.ptp(s[:, 2]) - q) if len(s) else 0
         nk = b[(w[:, rig.names.index('neck')] > .5) & (arm < .1)]; c = nk[np.abs(nk[:, 1] - (J['neck'][1] * .4 + J['head'][1] * .6)) < .012]; r['nk'] = np.ptp(c[:, 0]) / 2 - t['nk'] if len(c) > 3 else 0
         def girth(bn, c, tt): a, e = J[bn], J[c]; m = (w[:, rig.names.index(bn)] > .6); p = b[m] - a; d = (e - a) / np.linalg.norm(e - a); s = p @ d; k = np.abs(s - .5 * np.linalg.norm(e - a)) < .02; return 2 * np.linalg.norm(p - s[:, None] * d, axis=1)[k].max() - tt if k.any() else 0
-        r['aT'] = girth('armL', 'foreL', t['arm'][0]); r['fT'] = girth('foreL', 'twistL', t['arm'][1]); r['tT'] = girth('thighL', 'shinL', t['leg'][0]); r['sT'] = girth('shinL', 'footL', t['leg'][1]); best.update(r); return np.r_[np.array(list(r.values())), .012 * x, .03 * (x[2] - (x[1] + x[3]) / 2)]
+        fo = b[w[:, [rig.names.index('footL'), rig.names.index('toeL')]].sum(1) > .5]; r['foot'] = np.ptp(fo[:, 2]) - t['ft']; r['sh'] *= 2
+        r['aT'] = girth('armL', 'foreL', t['arm'][0]); r['fT'] = girth('foreL', 'twistL', t['arm'][1]); r['tT'] = girth('thighL', 'shinL', t['leg'][0]); r['sT'] = girth('shinL', 'footL', t['leg'][1]); best.update(r); return np.r_[np.array(list(r.values())), (.008 * x), .03 * (x[2] - (x[1] + x[3]) / 2)]
     x0 = np.zeros(len(P)); x0[1:4] = np.log(1.7) if who == 'kenji' else 0; x0[5] = -.3 * (who == 'kenji'); x0[P.index('legL')] = -.4 * (who == 'kenji'); s = least_squares(lambda y: f(y - 1), 1 + x0, diff_step=.03, max_nfev=25); s.x = s.x - 1; f(s.x); print(who, 'residuals %', {k: round(float(v) * 100, 1) for k, v in best.items() if abs(v) > .004}); return warpof(s.x)
 
 

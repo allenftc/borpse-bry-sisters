@@ -7,7 +7,7 @@ import type { DoEvent, Obj, QuestDef, Reward } from './defs';
 import { QUESTS, runs, start } from './engine';
 import { note } from './objectives';
 import { PERIOD, period } from './shops';
-import { extraTopics } from './npcs';
+import { addTopics } from './npcs';
 
 const NAMES = ['Greasy', 'Big', 'Double', 'Sad', 'Uncle', 'Crispy', 'The Honourable', 'Little', 'Two-Time', 'Undercooked'], LAST = ['Skillet', 'Gristle', 'Margarine', 'Colander', 'Brisket', 'Ladle', 'Crouton', 'Spatchcock', 'Dripping', 'Whisk'];
 const KN: Partial<Record<EnemyKind, string>> = {
@@ -100,7 +100,7 @@ export function refresh(force = false) {
 }
 export function initBounties() {
   for (const x of G.s.bounty.list) { const q = parse(x.id); if (q) QUESTS[q.id] = q; }
-  extraTopics.set('rickley', () => [{ t: "What's on the bounty board?", tag: 'Bounties', do: () => { void Promise.resolve().then(() => setTimeout(openBoard, 60)); } }]);
+  addTopics('rickley', 'bounties', () => [{ t: "What's on the bounty board?", tag: 'Bounties', do: () => { void Promise.resolve().then(() => setTimeout(openBoard, 60)); } }]);
 }
 export const openBoard = () => { refresh(); G.ctx.ui.open('bounties'); };
 export const bountyIds = () => G.s.bounty.list.map((b) => b.id);

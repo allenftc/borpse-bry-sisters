@@ -6,8 +6,8 @@ import { accept, bountyIds, initBounties, openBoard, refresh, refreshIn, streakB
 import { G, clearSpots, flag, freshSave, lateCine, later, questDone, questLive, resetLocks, resetTimers, setFlag, spot, tickCine, tickRadio, tickTimers, type QSave } from './core';
 import { QUESTS, abandon, load, nextMain, register, runs, start, tick, view } from './engine';
 import { handbook, initTutorial, updateTutorial } from './tutorial';
-import { initEvents, markersEvents, updateEvents } from './events';
-import { initExplore, lorePages, markersExplore, updateExplore } from './explore';
+import { buffetView, disposeEvents, initEvents, markersEvents, raidView, rematchList, setTier, startRematch, tierView, updateEvents } from './events';
+import { chestTotals, disposeExplore, gardenState, goldenCount, initExplore, lorePages, markersExplore, shrineList, travelTo, updateExplore } from './explore';
 import { FOLK } from './folk';
 import { impl, type MapMarker } from './index';
 import { initKebab, updateKebab, wantedState, king } from './kebab';
@@ -70,7 +70,7 @@ export function createQuests(): QuestsApi {
       cacheT -= raw;
     },
     lateUpdate() { lateCine(); },
-    dispose() { for (const f of offs) f(); resetNpcs(); alliesOff(); },
+    dispose() { for (const f of offs) f(); disposeEvents(); disposeExplore(); resetNpcs(); alliesOff(); },
     list() {
       if (cacheT > 0 && cached.length) return cached;
       cacheT = 0.2;
@@ -112,6 +112,17 @@ export function createQuests(): QuestsApi {
   }
   function wire() {
     impl.markers = markers;
+    impl.shrines = shrineList;
+    impl.travelTo = travelTo;
+    impl.raid = raidView;
+    impl.buffet = buffetView;
+    impl.garden = gardenState;
+    impl.golden = goldenCount;
+    impl.chests = chestTotals;
+    impl.rematches = rematchList;
+    impl.startRematch = startRematch;
+    impl.tiers = tierView;
+    impl.setTier = setTier;
     impl.abandon = (id) => { abandon(id); cacheT = 0; };
     impl.bountyMeta = () => ({ streak: G.s.bounty.streak, bonus: streakBonus(), doneTotal: G.s.bounty.total, refreshIn: refreshIn() });
   }

@@ -57,7 +57,7 @@ def hang(out, rig, a0, a1, flex=10):
 
 
 def compare(who, face=False):
-    out, rig, meta = pickle.load(open(mh.CACHE + f'/built/{who}.pkl', 'rb')); hang(out, rig, meta['armdown'], dict(kenji=72, allen=72, charig=75).get(who, 78)); TEX.update(skin=tex(who + '.webp', 1), cloth=tex('fabric.webp', 0), hair=tex('hair.webp', 1), detail=tex('detail.webp', 1)); allv = np.concatenate([m.v + mo.get('curse', 0) for m, mo in out.values()]); top, bot = allv[:, 1].max(), allv[:, 1].min(); S = 420 if not BIG else 620; rows = []; io = []
+    out, rig, meta = pickle.load(open(mh.CACHE + f'/built/{who}.pkl', 'rb')); hang(out, rig, meta['armdown'], dict(kenji=70, allen=68, charig=72).get(who, 76)); TEX.update(skin=tex(who + '.webp', 1), cloth=tex('fabric.webp', 0), hair=tex('hair.webp', 1), detail=tex('detail.webp', 1)); allv = np.concatenate([m.v + mo.get('curse', 0) for m, mo in out.values()]); top, bot = allv[:, 1].max(), allv[:, 1].min(); S = 420 if not BIG else 620; rows = []; io = []
     for (m, rgb), yaw in zip(refs.masks(who), refs.YAWS):
         ys = np.where(m.any(1))[0]; y0, y1 = ys[0], ys[-1]; hp = y1 - y0; f = 1.08; xs = np.where(m.any(0))[0]; cx = (xs[0] + xs[-1]) / 2; W = int(S * .74)
         if face: hh = FACE.get(who, .3) * hp; fx = np.where(m[int(y0 + hh * .45)])[0]; cx = fx.mean(); box = (cx - hh * .5, y0 - hh * .02, cx + hh * .5, y0 + hh * .98); size = (S, S); cy, h = top - (top - bot) * FACE.get(who, .3) * .48, (top - bot) * FACE.get(who, .3)

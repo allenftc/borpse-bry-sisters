@@ -12,7 +12,7 @@ class Head:
         s.m = Mesh(b, bq[k], {'W': W[:mh.NB], 'id': np.arange(mh.NB)}).compact(); ear = np.zeros(mh.NB, bool)
         for L in 'lr':
             i, d = mh.tb(f'ears/{L}-ear-scale-incr'); n_ = np.linalg.norm(d, axis=1); ear[i[n_ > .3 * n_.max()]] = True
-        s.ear = ear[s.m.a['id'].astype(int)]; s.v = v
+        s.v = v; az, hh = s.polar(s.m.v); e = ear[s.m.a['id'].astype(int)]; s.ear = ((hh - np.median(hh[e])) / .15) ** 2 + ((az - np.median(az[e])) / 15) ** 2 < 1
 
     def polar(s, p):
         """Azimuth in degrees (0 front, 90 side, 180 back; symmetric) and height fraction chin..top."""
@@ -75,8 +75,8 @@ def short(head, line=LINE, length=.03, top=None, width=.014, n=1500, col=(.012, 
 
 def afro(head, length=.33, n=620, col=(.0125, .0078, .006), seed=9, rad=.05, line=None):
     """Big loose curls: an inner mass plus layers of corkscrew ribbons at several depths."""
-    r = np.random.default_rng(seed); H = head.h; f = head.scalp(line or [(0, .8), (30, .76), (45, .62), (58, .36), (72, .16), (90, .08), (120, .02), (180, -.04)]); m = head.m; nn = smooth(m.n(), m.t, 10); nn /= np.linalg.norm(nn, axis=1, keepdims=True); p, i, b = sample(m, (f[m.t] > 0).all(1) * 1., n, r); N = (nn[m.t[i]] * b[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True); c = head.c + [0, .06 * H, -.04 * H]; d = p - c; d /= np.linalg.norm(d, axis=1, keepdims=True); out = []
-    az, h = head.polar(p); L = length * H * (.72 + .28 * np.clip((h - .3) / .4, 0, 1)); L = L * np.clip(.62 + az / 110, .62, 1)
+    r = np.random.default_rng(seed); H = head.h; f = head.scalp(line or [(0, .84), (30, .82), (48, .74), (62, .62), (76, .46), (90, .2), (110, .05), (180, -.04)]); m = head.m; nn = smooth(m.n(), m.t, 10); nn /= np.linalg.norm(nn, axis=1, keepdims=True); p, i, b = sample(m, (f[m.t] > 0).all(1) * 1., n, r); N = (nn[m.t[i]] * b[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True); c = head.c + [0, .06 * H, -.04 * H]; d = p - c; d /= np.linalg.norm(d, axis=1, keepdims=True); out = []
+    az, h = head.polar(p); L = length * H * (.72 + .28 * np.clip((h - .3) / .4, 0, 1)); L = L * np.clip(.42 + (az + np.clip(h - .9, 0, 1) * 500) / 130, .3, 1)
     for k, (o, l, rr) in enumerate(((.25, .6, 1.), (.5, .55, 1.1), (.72, .4, 1.))): q = p + d * (L * o)[:, None] + r.normal(size=p.shape) * .03 * H; dd = d + r.normal(size=p.shape) * .55; out.append(ringlets(q, d, dd, L * l, rad * H * rr, 2.1, .03 * H, head.W1, r, 11, col, .25))
-    a = clip(Mesh(m.v, m.t, {'W': m.a['W'], 'f': f, 'n': nn}), f - .004); g = np.clip(a.a['f'] / .12, 0, 1) ** .6; dr = a.v - c; dr /= np.linalg.norm(dr, axis=1, keepdims=True); a.v = a.v + dr * (g * length * H * .62)[:, None]; q = a.v - c; a.a = {'W': np.tile(head.W1, (len(a.v), 1)), 'uv': np.stack([.8 + .15 * np.abs(((np.arctan2(q[:, 0], q[:, 2]) * 5) % 2) - 1), .1 + .2 * np.abs((q[:, 1] / H * 6) % 2 - 1)], 1), 'col': np.tile(np.array(col) * .3, (len(a.v), 1)), 'nrm': a.n(), 'ao': np.ones(len(a.v)), 'cid': np.zeros(len(a.v))}
+    a = clip(Mesh(m.v, m.t, {'W': m.a['W'], 'f': f, 'n': nn}), f - .004); g = np.clip(a.a['f'] / .12, 0, 1) ** .6; dr = a.v - c; dr /= np.linalg.norm(dr, axis=1, keepdims=True); a.v = a.v + dr * (g * length * H * .62 * np.clip(.25 + head.polar(a.v)[0] / 120, 0, 1))[:, None]; q = a.v - c; a.a = {'W': np.tile(head.W1, (len(a.v), 1)), 'uv': np.stack([.8 + .15 * np.abs(((np.arctan2(q[:, 0], q[:, 2]) * 5) % 2) - 1), .1 + .2 * np.abs((q[:, 1] / H * 6) % 2 - 1)], 1), 'col': np.tile(np.array(col) * .3, (len(a.v), 1)), 'nrm': a.n(), 'ao': np.ones(len(a.v)), 'cid': np.zeros(len(a.v))}
     return join([a] + out), f

@@ -27,10 +27,19 @@ def face_parts(v, W, rig, D, spec):
         w = np.zeros((len(M.v), n)); w[M.v[:, 0] > 0, I('eyeL')] = 1; w[M.v[:, 0] <= 0, I('eyeR')] = 1; return w
     E = reg('eyes_high-poly', f.get('eye', 'eye'), (1, 1, 1), .06, eyeW); E.t = E.t[~((E.raw[:, 0] > .84) & (E.raw[:, 1] < .16))[E.t].any(1)]; E.a['eye'] = np.ones(len(E.v)); mor = out[-1][1]
     for a in mor: mor[a][:] = 0 if a == 'blink' else mor[a]
+    lid = [v[mh.tb(f'eyes/{k}-eye-scale-incr')[0]] for k in 'lr']
+    for g, sel in zip(lid, (E.v[:, 0] > 0, E.v[:, 0] <= 0)):  # eyeballs sized to the lids
+        c0 = E.v[sel].mean(0); w = np.ptp(E.v[sel][:, 0]); kk = f.get('eyesize', .5) * np.ptp(g[:, 0]) / w; c1 = np.array([c0[0], c0[1], g[:, 2].max() - .29 * w * kk - np.ptp(E.v[sel][:, 2]) * kk / 2]); E.v[sel] = (E.v[sel] - c0) * kk + c1
     rig.J[I('eyeL')] = E.v[E.v[:, 0] > 0].mean(0); rig.J[I('eyeR')] = E.v[E.v[:, 0] < 0].mean(0)
     hw = lambda M: np.tile(head, (len(M.v), 1))
-    reg('teeth_teeth_base', 'teeth', (1.15, 1.1, 1.0), .25, hw); reg('tongue_tongue01', 'tongue', (1, .9, .9), .35, hw)
-    b = f.get('brow', ('010', 2)); reg('eyebrows_eyebrow%s' % b[0], 'brow%d' % b[1], f.get('browcol', (.02, .015, .012)), .8, hw, shift=.0006); reg('eyelashes_eyelashes02', 'lash', (.03, .02, .02), .8, hw); return out
+    TT = reg('teeth_teeth_base', 'teeth', (1.15, 1.1, 1.0), .25, hw); TT.v[:, 1] += f.get('teeth', 0) * .14 * spec['height']; reg('tongue_tongue01', 'tongue', (1, .9, .9), .35, hw)
+    sh = f.get('lash', 1.)
+    if sh <= 0: return out
+    L = reg('eyelashes_eyelashes02', 'lash', (.02, .014, .012), .8, hw);
+    if sh < 1:  # short, natural lashes
+        for j in ('eyeL', 'eyeR'):
+            k = (L.v[:, 0] > 0) == (j == 'eyeL'); c = rig.J[I(j)]; d = L.v[k] - c; r = np.linalg.norm(d, axis=1); r0 = np.percentile(r, 12); L.v[k] = c + d * ((r0 + (r - r0) * sh) / r)[:, None]
+    return out
 
 
 def skin_mesh(v, W, D, hide, extra_keep=None):
@@ -78,7 +87,7 @@ def snout(rig, tip, r, W, out=(0, .08, 1.)):
         for t in a: V.append((np.cos(t) * q * 1.06, np.sin(t) * q * .9, h)); C.append(1.)
     V.append((0, 0, .33)); C.append(1.); V = np.array(V); C = np.array(C)
     for s in (1, -1):
-        d = np.hypot((V[:, 0] - s * .36) / .2, (V[:, 1] + .02) / .3); k = (V[:, 2] > .2); q = np.clip(1.25 - d, 0, 1) ** .7 * k; V[:, 2] -= q * .3; C *= 1 - .8 * np.clip(1.15 - d, 0, 1) * k
+        d = np.hypot((V[:, 0] - s * .36) / .2, (V[:, 1] + .02) / .3); k = (V[:, 2] > .2); q = np.clip(1.25 - d, 0, 1) ** .7 * k; V[:, 2] -= q * .3; C *= 1 - .97 * np.clip(1.7 - 1.35 * d, 0, 1) * k
     T = []; n = len(prof)
     for i in range(n - 1):
         for j in range(NA): p, q = i * NA + j, i * NA + (j + 1) % NA; T += [[p, q, q + NA], [p, q + NA, p + NA]]
@@ -103,3 +112,44 @@ def pig_ear(size, sg):
 def tail(base, size, n=44):
     """Curly tail points: leaves along -Z and loops in the YZ/XY plane."""
     t = np.linspace(0, 1, n); a = t * 2 * np.pi * 1.75; r = size * (.52 - .26 * t); P = np.stack([size * .3 * np.sin(a) * .5 + size * .22 * t, r * np.sin(a) * 1. + size * .1, -size * .95 * np.minimum(1, t * 3.2) ** .8 - r * np.cos(a) * .9 * np.clip(t * 4, 0, 1)], 1); P[0] = (0, 0, size * .1); return base + P, size * (.14 - .07 * t)
+
+
+def posmap(M, size, fields):
+    """Per-texel interpolation of vertex fields over the head part of the atlas: (rows, cols, values)."""
+    from numba import njit
+    global _pm
+    if '_pm' not in globals():
+        @njit(cache=False)
+        def _pm(uv, T, F, S, out, hit):
+            for t in range(len(T)):
+                a, b, c = T[t]; x0, y0 = uv[a]; x1, y1 = uv[b]; x2, y2 = uv[c]; d = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+                if abs(d) < 1e-9: continue
+                for y in range(max(0, int(min(y0, y1, y2)) - 1), min(S - 1, int(max(y0, y1, y2)) + 1) + 1):
+                    for x in range(max(0, int(min(x0, x1, x2)) - 1), min(S - 1, int(max(x0, x1, x2)) + 1) + 1):
+                        u = ((x + .5 - x0) * (y2 - y0) - (x2 - x0) * (y + .5 - y0)) / d; v = ((x1 - x0) * (y + .5 - y0) - (x + .5 - x0) * (y1 - y0)) / d; w = 1 - u - v
+                        if u < -.02 or v < -.02 or w < -.02: continue
+                        hit[y, x] = 1
+                        for k in range(F.shape[1]): out[y, x, k] = w * F[a, k] + u * F[b, k] + v * F[c, k]
+    uv = M.a['uv'] * size; uv[:, 1] = size - uv[:, 1]; out = np.zeros((size, size, fields.shape[1]), np.float32); hit = np.zeros((size, size), np.uint8); _pm(uv, M.t.astype(np.int64), fields.astype(float), size, out, hit); r, c = np.where(hit); return r, c, out[r, c].astype(float)
+
+
+def makeup(im, M, v, W, head, spec, hairf, rigeyes):
+    """Hair-by-hair brows, lash line, stubble fade under the hair, moustache: painted straight into the skin texture."""
+    from scipy.ndimage import gaussian_filter; from scipy.spatial import cKDTree
+    f = spec.get('face', {}); H = head.h; keep = W[M.a['id'].astype(int)][:, head.rig.names.index('head')]; hf = hairf[M.a['id'].astype(int)] if hairf is not None else np.full(len(M.v), -1.); size = im.size[0]; r, c, q = posmap(M, size, np.c_[M.v, keep, hf]); k = q[:, 3] > .5; r, c, q = r[k], c[k], q[k]; p = q[:, :3]; A = np.asarray(im, float) / 255; px = A[r, c] ** 2.2; rng = np.random.default_rng(5); N = gaussian_filter(rng.normal(size=(size, size)), .7); N /= N.std(); n = N[r, c]
+    def coat(al, col): nonlocal px; al = np.clip(al, 0, 1)[:, None]; px = px * (1 - al) + al * np.asarray(col, float)
+    bc = f.get('browcol', (.03, .02, .016)); pr = mh.Proxy('eyebrows_eyebrow%s' % f.get('brow', ('010', 2))[0]); B = pr.fit(v)
+    for sg in (1, -1):
+        b = B[B[:, 0] * sg > 0]; x0, x1 = np.abs(b[:, 0]).min(), np.abs(b[:, 0]).max(); cf = np.polyfit(np.abs(b[:, 0]), b[:, 1], 2); k = (p[:, 0] * sg > x0 - .05 * H) & (np.abs(p[:, 1] - b[:, 1].mean()) < .12 * H) & (p[:, 2] > b[:, 2].min() - .03 * H); u = (np.abs(p[:, 0]) - x0) / (x1 - x0); arch = np.polyval(cf, np.abs(p[:, 0])) + f.get('browup', 0) * H + f.get('browtilt', 0) * H * (u - .4); t = f.get('browt', .022) * H * np.interp(u, [-.05, .1, .55, 1, 1.05], [.55, 1, .85, .3, .1]); d = (p[:, 1] - arch) / t
+        # strands lean outwards: noise stretched along a slanted direction
+        st = np.sin((np.abs(p[:, 0]) * (1 - .25 * u) * 1.0 - (p[:, 1] - arch) * np.interp(u, [0, .3, 1], [.35, 1.1, 2.2])) * 2 * np.pi / (.0115 * H) + n * .9); al = np.exp(-np.abs(d) ** 2.4) * np.clip((u + .08) / .14, 0, 1) * np.clip((1.06 - u) / .2, 0, 1) * np.clip(.62 + .33 * st + .1 * n, 0, 1) * k; coat(al * f.get('browa', .85), bc)
+    L = mh.Proxy('eyelashes_eyelashes02').fit(v)
+    for e in rigeyes:
+        b = L[np.abs(L[:, 0] - e[0]) < .12 * H]; ra = np.linalg.norm(b - e, axis=1); up = b[:, 1] > e[1] - .2 * np.ptp(b[:, 1]); root = b[(ra < np.percentile(ra, 45)) & up]
+        if len(root) < 4: continue
+        k = np.linalg.norm(p - e, axis=1) < .2 * H; d = np.full(len(p), 9.); d[k] = cKDTree(root).query(p[k])[0]; coat(np.exp(-(d / (.011 * H)) ** 2) * .75, (.02, .012, .01))
+    if hairf is not None: coat(np.clip(q[:, 4] / .07 + .5 + .12 * n, 0, 1) ** 1.4 * spec.get('scalp', .9), np.array(spec['hair'][1].get('col', (.012, .011, .011))) * 1.3 + .004)
+    if 'stubble' in f:
+        up, lo = (v[mh.tb(f'mouth/mouth-{w}lip-volume-incr')[0]] for w in ('upper', 'lower')); mx = np.abs(up[:, 0]).max(); y0 = np.percentile(up[:, 1], 80); ax = np.abs(p[:, 0]) / mx; fr = p[:, 2] > up[:, 2].mean() - .25 * H; sn = np.clip(.75 + .3 * n, 0, 1)
+        al = np.exp(-((p[:, 1] - (y0 + .05 * H - .06 * H * ax ** 2)) / (.03 * H)) ** 2) * (ax < 1.25) * np.clip((1.3 - ax) / .25, 0, 1) * .95; al = np.maximum(al, np.clip((1.9 - ax) / .5, 0, 1) * np.clip((np.percentile(lo[:, 1], 25) - .01 * H - p[:, 1]) / (.05 * H), 0, 1) * .42); al = np.maximum(al, .14 * np.clip((y0 - p[:, 1]) / (.05 * H), 0, 1)); coat(al * sn * fr * f['stubble'], (.016, .01, .008))
+    A[r, c] = np.clip(px, 0, 1) ** (1 / 2.2); return Image.fromarray((A * 255 + .5).astype(np.uint8))

@@ -166,7 +166,7 @@ function carPark(b: Builder, ctx: Ctx) {
   ctx.world.clear(150, 478, 60);
   ctx.world.clear(150, 435, 30);
   b.at(0, 0, 0, () => {
-    const y = 9.98;
+    const y = 10.05;
     b.box('asphalt', 152, y - 0.4, 466, 96, 0.42, 52, { tint: 0x9a9a9e, vary: 0.02 });
     b.box('asphalt', 180, y - 0.4, 508, 40, 0.42, 32, { tint: 0x9a9a9e });
     b.box('concrete', 150, y - 0.38, 440.6, 92, 0.44, 3, { tint: 0xb8b4aa });

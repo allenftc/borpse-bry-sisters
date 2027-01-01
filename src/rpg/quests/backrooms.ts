@@ -1,7 +1,7 @@
 /** Getting in and out of the Backrooms, and the endless floors below. */
 import type { Group } from './bridge';
 import { G, ask, flag, later, pick, questDone, sfx, spot, wait } from './core';
-import { extraTopics } from './npcs';
+import { addTopics } from './npcs';
 import { pickTwists } from './twists';
 import { Waves } from './waves';
 import { ANCHORS } from '../core/layout';
@@ -63,7 +63,7 @@ export function initBackrooms() {
     })() }),
     G.ctx.interact.add({ id: 'br:out', pos: spot([e.x, e.z + 1.5]).clone(), radius: 3, prompt: () => (G.event === 'floor' || G.busy || G.ctx.enemies.boss ? null : 'Noclip out'), onUse: () => void leaveBackrooms() }),
   ];
-  extraTopics.set('kioff', () => (questDone('q6_office') ? [{ t: 'What is below the yellow rooms?', r: [['kioff', 'More yellow rooms. Each floor has its own rules. I found a stairwell in a texture I deleted.'], ['kioff', `You've been down ${G.s.floors} so far. I log it. I'm not worried. I'm a BIT worried. Use the portal.`]] }] : []));
+  addTopics('kioff', 'floors', () => (questDone('q6_office') ? [{ t: 'What is below the yellow rooms?', r: [['kioff', 'More yellow rooms. Each floor has its own rules. I found a stairwell in a texture I deleted.'], ['kioff', `You've been down ${G.s.floors} so far. I log it. I'm not worried. I'm a BIT worried. Use the portal.`]] }] : []));
 }
 export const tickBackrooms = (dt: number) => run?.update(dt);
 export const floorNow = () => (run ? floor : 0);
