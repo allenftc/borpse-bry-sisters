@@ -147,6 +147,9 @@ CHARS['kebabM2'] = G(age=58, old='old', tone=(.62, .43, .33), height=1.8, macro=
 CHARS['kebabF1'] = G('female', 28, 'young', tone=(.72, .52, .4), height=1.64, hair=bob((.012, .009, .008)), dress=lambda D: O.robe(D, '#b0486a', '#e0b050', sash='#3a5a7a', hem_=.14))
 CHARS['kebabF2'] = G('female', 50, tone=(.66, .47, .36), height=1.68, macro=dict(weight=.75), hair=crop((.012, .009, .008), spike=.1), dress=lambda D: O.robe(D, '#3f5f9a', '#d9d0b8', sash='#b5742a', hem_=.1), after=[raised_hood('#d8c8a4')])
 
+# scale, plates and helmet need more triangles to survive at a distance
+for k in ('guard', 'guardArcher', 'guardCaptain', 'shawarma'): CHARS[k]['lod'] = (.5, .28, .14)
+
 # silhouette curves and proportions solved against the sheets (fit.py)
 import json, os
 _f = os.path.dirname(os.path.abspath(__file__)) + '/fitted.json'

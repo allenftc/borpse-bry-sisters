@@ -26,6 +26,7 @@ export function buildFarm(ctx: Ctx): void {
   graves(b);
   perimeter(b);
   greenery(ctx, b);
+  homestead(b);
   buildShrine(b, ctx, 'shrine_farm');
   b.finish();
 }
@@ -609,4 +610,74 @@ function greenery(ctx: Ctx, b: Builder) {
   for (const [x, z] of [[11.5, -33.5], [24.6, -33.6], [25, -38], [25, -42], [11, -43], [36.5, 20.5], [-30, -30], [-51, -34], [32, 36], [-9, 72], [10, 70], [-44, 30], [-26, 46]]) t('bush', x, z, 0.9);
   // wildflower drifts along the lanes
   b.near(75, () => b.at(0, 0, 0, () => { for (let i = 0; i < 90; i++) { const [x0, z0, x1, z1] = b.pick([[4, 32, 5, 76], [-4, 34, -5, 76], [32, 3, 76, 14], [4, -34, 4, -76], [-34, -16, -76, -24], [10, -33, 26, -33]]), k = b.rnd(), s = b.rnd(-1.4, 1.4); b.drop(b.pick(['flowers', 'flowers', 'tuft', 'fern']), x0 + (x1 - x0) * k + s, z0 + (z1 - z0) * k + s, { yaw: i, scale: b.rnd(0.8, 1.3), tint: b.pick([0xffffff, 0xf3c9d8, 0xf6e08a, 0xc8b8f8]) }); } for (const [x, z] of [[12.5, 72], [-30, 70], [72, -40], [-72, 30], [-60, -44], [40, 68]]) { b.drop('boulder', x, z, { yaw: x, scale: b.rnd(0.5, 0.9) }); b.drop('rock', x + 1.4, z + 0.6, { yaw: z }); } }));
+}
+
+/* ───────── the front yard: what you see first ───────── */
+function homestead(b: Builder) {
+  const BLOOM = [0xffffff, 0xf3a9c8, 0xf6d85a, 0xc0a8f8, 0xf58a6a];
+  // flower beds edged with river stones, either side of the way south and by the porch
+  const bed = (x: number, z: number, w: number, d: number, yaw: number) => b.at(x, z, yaw, () => {
+    b.ctx.world.clear(x, z, Math.max(w, d) * 0.4);
+    b.patch(0, 0, w, d, { tint: 0x6a5038, edge: 0.15, lift: 0.04 });
+    const n = Math.round((w + d) * 3);
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; b.ball('concrete', Math.cos(a) * w * 0.52, 0.04, Math.sin(a) * d * 0.52, 0.12, { sy: 0.65, lump: 0.25, seg: 7, vary: 0.18 }); }
+    b.near(70, () => {
+      const tint = b.pick(BLOOM);
+      for (let i = 0; i < w * d * 2.6; i++) { const a = b.rnd(0, 6.3), r = Math.sqrt(b.rnd()) * 0.43; b.prop(i % 5 === 4 ? 'tuft' : 'flowers', Math.cos(a) * r * w, 0.01, Math.sin(a) * r * d, { yaw: a * 3, scale: b.rnd(0.75, 1.15), tint: i % 3 ? tint : b.pick(BLOOM) }); }
+    });
+  });
+  bed(-4.6, 23, 2, 4.2, 0.08); bed(3.6, 25.5, 1.8, 3.4, -0.1); bed(-4, 33, 1.8, 3.6, 0); bed(4.6, 35, 2, 3.2, 0.15);
+  bed(12.6, -29.5, 3.2, 1.4, 0); bed(23.4, -29.5, 3.2, 1.4, 0); bed(-9.5, -6.5, 2.4, 1.3, 0.5);
+  // washing line: the week's onesies
+  b.at(-13, 25, 0.75, () => {
+    for (const x of [-3, 3]) { b.cyl('wood', x, -0.3, 0, 0.065, 2.5, { tint: OLD }); b.beam('wood', [x, 2.1, -0.35], [x, 2.1, 0.35], 0.07, 0.07, { tint: OLD }); b.solidCyl(x, 0, 0, 0.1, 2.1, true); }
+    b.rope([-3, 2.12, 0], [3, 2.12, 0], 0.1, 0.009);
+    for (const [x, w, h, t] of [[-2.1, 0.75, 1.0, 0xf2e6c8], [-0.95, 1.1, 0.75, 0xb84a38], [0.35, 0.8, 1.15, 0xf4ecd6], [1.4, 0.5, 0.6, 0x7fa8c8], [2.3, 0.65, 0.85, 0xf2e6c8]]) b.sheet('cloth', 5, 5, (u, v) => [x + (u - 0.5) * w, 2.03 - v * h, 0.02 + Math.sin(u * 7) * 0.03 * v], { tint: t, back: true, swayAt: (_u, v) => v * 1.1 });
+    b.drop('basket', 2.4, 0.9); b.drop('bucket', -2.4, 0.7);
+  });
+  // chicken run: coop on stilts, feeder, water, and the residents
+  b.at(12.5, 27.5, -0.5, () => {
+    b.ctx.world.clear(12.5, 27.5, 1.8);
+    for (const x of [-0.85, 0.85]) for (const z of [-0.6, 0.6]) b.box('wood', x, -0.2, z + 1.6, 0.1, 0.7, 0.1, { tint: OLD });
+    for (let i = 0; i < 9; i++) b.box('planks', -0.84 + i * 0.21, 0.45, 1.6, 0.2, 0.95, 1.3, { tint: 0xa8452f, vary: 0.12 });
+    b.gableRoof({ x: 0, y: 1.4, z: 1.6, w: 1.9, d: 1.35, h: 0.55, over: 0.2, solid: false, tint: 0x9a9088 });
+    b.box('plain', -0.3, 0.55, 0.93, 0.42, 0.5, 0.03, { tint: 0x241a12 });
+    b.beam('planks', [-0.3, 0.55, 0.92], [-0.3, 0.02, 0.15], 0.34, 0.04, { tint: OLD });
+    b.solidBox(0, 0, 1.6, 2, 1.8, 1.4, 0, true);
+    b.drop('trough', 1.9, -0.3, { yaw: 1.4, scale: 0.6, solid: false });
+    b.lathe('metal', -1.5, 0, -0.2, [[0, 0], [0.3, 0], [0.33, 0.07], [0.12, 0.09], [0.12, 0.42], [0.2, 0.44], [0, 0.56]], { tint: 0xb9bec0 });
+    b.drop('sackOpen', 1.7, 1.5); b.drop('hayLoose', -1.6, 1.5, { scale: 0.65, solid: false });
+    b.near(50, () => { for (let i = 0; i < 130; i++) { const a = b.rnd(0, 6.3), r = Math.sqrt(b.rnd()) * 1.9; b.box('hay', -1 + Math.cos(a) * r, b.gy(0, 0) + 0.008, -0.6 + Math.sin(a) * r * 0.7, 0.035, 0.012, 0.022, { tint: 0xffd878, yaw: a, bevel: 0 }); } });
+    const hens: [number, number, number][] = [[-1.9, -1, 0xf4efe2], [-0.6, -1.3, 0xb5703a], [0.5, -0.7, 0xf4efe2], [1.4, -1.6, 0x5a4638], [-2.4, 0.5, 0xd9a25a]];
+    for (const [i, [x, z, tint]] of hens.entries()) {
+      const yaw = i * 2.3;
+      const hen = b.moving(x, 0, z, yaw, () => {
+        b.ball('plain', 0, 0.23, -0.02, 0.15, { sz: 1.25, sy: 0.95, tint, seg: 12 });
+        b.ball('plain', 0, 0.29, -0.19, 0.09, { sy: 1.25, sx: 0.6, tint, seg: 8 });
+        b.ball('plain', 0, 0.4, 0.15, 0.075, { tint, seg: 10 });
+        b.ball('plain', 0, 0.48, 0.15, 0.028, { sx: 0.5, sz: 1.5, tint: 0xd23a2a, seg: 6 });
+        b.cyl('plain', 0, 0.385, 0.24, 0.022, 0.06, { r2: 0, rx: Math.PI / 2, tint: 0xe8a62a, seg: 5 });
+        for (const s of [-1, 1]) { b.ball('plain', s * 0.048, 0.42, 0.2, 0.012, { tint: 0x101010, seg: 5 }); b.cyl('plain', s * 0.06, 0, 0, 0.012, 0.13, { tint: 0xe8a62a, seg: 5 }); }
+      });
+      b.tick((_d, t) => { const k = Math.sin(t * 0.9 + i * 1.7); hen.rotation.x = k > 0.35 ? 0.45 * Math.abs(Math.sin(t * 7 + i)) : 0; hen.rotation.y = Math.sin(t * 0.31 + i * 4) * 0.7; }, 45);
+    }
+  });
+  // hay, tools and the things nobody put away
+  b.at(-19, 31, 0.5, () => {
+    b.ctx.world.clear(-19, 31, 2.6);
+    b.drop('hayRound', 0, 0); b.drop('hayRound', 1.6, -0.9, { yaw: 0.9 }); b.drop('hay', -1.7, 0.2, { yaw: 1.5 }); b.prop('hay', -1.7, 0.46, 0.2, { yaw: 1.7 }); b.drop('hay', -1.8, 1.1, { yaw: 0.2 });
+    b.drop('pitchfork', -0.9, 1, { rz: 0.25 }); b.drop('hayLoose', 0.6, 1.7, { solid: false });
+  });
+  b.at(8.5, 20.5, -0.9, () => { b.drop('bench', 0, 0); b.drop('mug', 0.45, 0, { solid: false }); b.drop('milkcan', 1.25, 0.1); b.drop('lantern', -1.15, 0); });
+  b.at(-8.5, 19.5, 0.6, () => { b.drop('wheelbarrow', 0, 0, { yaw: 0.8 }); b.drop('pumpkin', 0.9, 0.5, { scale: 1.1 }); b.drop('pumpkin', 1.25, 0.1, { scale: 0.7 }); b.drop('crate', -1.3, -0.2, { yaw: 0.3 }); b.drop('shovel', -1.6, 0.4, { rz: 0.5 }); });
+  b.at(7, 39, 0.2, () => { b.drop('woodpile', 1.5, 0); b.drop('axe', 0, 0.3, { rz: 0.5 }); b.drop('barrel', 3.4, 0.2); b.drop('barrelOpen', 4.1, -0.3); });
+  b.at(-9, 40, -0.3, () => { b.drop('hoe', 0, 0, { rz: 0.4 }); b.drop('milkcan', 0.6, 0.2); b.drop('milkcan', 1.05, -0.1); b.drop('sack', -0.8, 0.3); b.drop('sack', -1.25, -0.1, { yaw: 1 }); });
+  // stepping stones where the paths leave the yard, and clover-patch planting in the grass
+  b.near(75, () => b.at(0, 0, 0, () => {
+    for (let i = 0; i < 200; i++) {
+      const x = b.rnd(-28, 28), z = b.rnd(-18, 40);
+      if (Math.hypot(x, z - 15) < 4 || Math.hypot(x - 8, z - 6) < 3 || Math.hypot(x + 6, z + 9) < 3.5 || Math.abs(x) < 2.5) continue;
+      b.drop(b.pick(['tuft', 'tuft', 'flowers', 'fern']), x, z, { yaw: i, scale: b.rnd(0.45, 0.85), tint: b.pick([0xffffff, 0xffffff, 0xf6e08a, 0xf3c9d8]) });
+    }
+  }));
 }

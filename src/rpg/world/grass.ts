@@ -12,10 +12,10 @@ import { fieldTextures, HEIGHT_GLSL } from './terrain';
 
 const T = 8;
 const SET: Record<Quality, { near: number; nearR: number; far: number; farR: number }> = {
-  low: { near: 10, nearR: 16, far: 3.5, farR: 38 },
-  medium: { near: 18, nearR: 22, far: 5, farR: 52 },
-  high: { near: 28, nearR: 28, far: 7, farR: 70 },
-  ultra: { near: 36, nearR: 36, far: 9, farR: 95 },
+  low: { near: 14, nearR: 16, far: 4, farR: 36 },
+  medium: { near: 28, nearR: 22, far: 6, farR: 50 },
+  high: { near: 44, nearR: 27, far: 8, farR: 70 },
+  ultra: { near: 56, nearR: 36, far: 11, farR: 95 },
 };
 
 /** One tile of blades, grouped in clumps. position = (side -1..1, height 0..1, 0); aBlade = (x, z, yaw, random). */
@@ -60,7 +60,7 @@ void blade() {
   vec4 nz = textureLod( tNoise, xz * 0.021, 0.0 );
   if ( rnd * 0.92 + 0.04 > keep || xz.x > 2000.0 ) { gPos = vec3( xz.x, -900.0, xz.y ); gNrm = vec3( 0.0, 1.0, 0.0 ); vBlade = vec3( 0.0 ); return; }
   float gold = bio.a, woods = bio.g;
-  float H = uBlade.w * ( 0.55 + 0.75 * fract( rnd * 13.7 ) ) * ( 0.45 + 1.25 * nz.g * nz.g ) * ( 1.0 + gold * 0.35 ) * ( 0.5 + 0.5 * smoothstep( 0.0, 0.8, dens ) );
+  float H = uBlade.w * ( 0.55 + 0.75 * fract( rnd * 13.7 ) ) * ( 0.62 + 0.75 * nz.g * nz.g ) * ( 1.0 + gold * 0.35 ) * ( 0.5 + 0.5 * smoothstep( 0.0, 0.8, dens ) );
   H *= smoothstep( uBlade.z, uBlade.y, dist );
   float yaw = aBlade.z;
   vec2 face = vec2( cos( yaw ), sin( yaw ) ), side = vec2( -face.y, face.x );
@@ -76,7 +76,7 @@ void blade() {
   gPos = vec3( p.x, terrainH( xz ) - 0.03 + t * H * ( 1.0 - drop ) * ( 1.0 - push * 0.5 ), p.y );
   gNrm = normalize( vec3( face.x * 0.35 + side.x * position.x * 0.35 - lean.x * t * 0.5, 1.0, face.y * 0.35 + side.y * position.x * 0.35 - lean.y * t * 0.5 ) );
   /* tint: lush, deep under trees, straw in apple country and the desert, with patches */
-  vec3 tip = mix( vec3( 0.105, 0.175, 0.030 ), vec3( 0.185, 0.225, 0.045 ), smoothstep( 0.35, 0.7, nz.r ) );
+  vec3 tip = mix( vec3( 0.085, 0.175, 0.030 ), vec3( 0.150, 0.230, 0.042 ), smoothstep( 0.35, 0.7, nz.r ) );
   tip = mix( tip, vec3( 0.045, 0.100, 0.030 ), woods * 0.8 );
   tip = mix( tip, vec3( 0.34, 0.235, 0.050 ), gold * smoothstep( 0.25, 0.65, nz.b + fract( rnd * 3.1 ) * 0.25 ) );
   tip = mix( tip, vec3( 0.40, 0.27, 0.10 ), bio.r );
@@ -118,7 +118,7 @@ export function createGrass(quality: Quality) {
     const s = SET[q];
     layers.forEach((l, i) => {
       const radius = i ? s.farR : s.nearR, per = i ? s.far : s.near;
-      const geo = tileGeometry(per, i ? 1 : 3, 11 + i);
+      const geo = tileGeometry(per, i ? 1 : 2, 11 + i);
       const cap = Math.ceil((2 * radius) / T + 2) ** 2;
       const tiles = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2);
       tiles.setUsage(THREE.DynamicDrawUsage);
@@ -127,7 +127,7 @@ export function createGrass(quality: Quality) {
       l.mesh.geometry.dispose();
       l.mesh.geometry = geo;
       l.geo = geo; l.tiles = tiles; l.radius = radius;
-      l.blade.value.set(i ? 0.05 : 0.017, radius * (i ? 0.62 : 0.55), radius, i ? 0.36 : 0.34);
+      l.blade.value.set(i ? 0.045 : 0.015, radius * (i ? 0.62 : 0.55), radius, i ? 0.26 : 0.24);
     });
   };
   setQuality(quality);

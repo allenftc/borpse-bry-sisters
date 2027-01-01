@@ -235,8 +235,8 @@ export class HudDriver {
     const c = this.c, p = c.player, h = this.h;
     const show = menu === 'none' && !store.s.cinematic && c.save.enabled;
     r.classList.toggle('off', !show);
-    // keep printing the map in the background; the map screen and minimap both use it
-    if (!mapArt.ready && c.save.enabled) mapArt.step(c, menu === 'none' ? 2 : 6);
+    // print the map once, before it is first needed (this frame is still behind the loading veil)
+    if (!mapArt.ready) mapArt.finish(c);
     if (!show) return;
     this.tick++;
     this.remPx = parseFloat(document.documentElement.style.fontSize) || 16;
@@ -432,9 +432,8 @@ export class HudDriver {
         if (d > max || d < 3) return;
         m.push({ a: Math.atan2(dx, -dz), cls, html: iconSvg(icon) + (label ? `<em>${dist(d)}</em>` : ''), d });
       };
-      if (p.x < 2000) for (const r of REGIONS) if (r.x < 2000 && r.id !== c.world.region) add(r.x, r.z, 'reg', regionIcon(r.id), 900);
-      for (const s of this.shr) if (s.found) add(s.x, s.z, 'shr', 'shrine', 220);
-      for (const k of this.mks) add(k.x, k.z, `mk ${k.kind}`, markIcon(k.kind), 260);
+      for (const s of this.shr) if (s.found) add(s.x, s.z, 'shr', 'shrine', 120);
+      for (const k of this.mks) if (k.kind !== 'shrine') add(k.x, k.z, `mk ${k.kind}`, markIcon(k.kind), k.kind === 'npc' || k.kind === 'shop' || k.kind === 'garden' || k.kind === 'place' ? 45 : 200);
       for (const e of c.enemies.list) if (e.alive && e.alerted) add(e.pos.x, e.pos.z, e.isBoss ? 'foe boss' : 'foe', e.isBoss ? 'boss' : 'enemy', 70);
       const q = c.quests.tracked();
       if (q) for (const o of q.objectives) if (!o.done && o.pos) add(o.pos.x, o.pos.z, 'quest', 'pin', 1e9, true);

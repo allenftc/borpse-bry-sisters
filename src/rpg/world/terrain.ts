@@ -181,6 +181,10 @@ const FRAG_MAIN = /* glsl */ `
   alb *= 0.78 + 0.44 * n1.r * ( 0.6 + 0.8 * n2.b );
   alb = mix( alb, alb * mix( vec3( 1.28, 1.06, 0.72 ), vec3( 0.86, 1.02, 0.92 ), smoothstep( 0.3, 0.7, n1.a ) ), grassy * 0.75 );
   alb = mix( alb, alb * vec3( 1.34, 1.05, 0.62 ), grassy * gold * 0.8 );
+  // turf reads green between the blades; woodland floor is leaf litter with cushions of moss
+  alb = mix( alb, alb * vec3( 0.80, 1.16, 0.70 ), clamp( w[0], 0.0, 1.0 ) * ( 1.0 - cliff ) * ( 1.0 - gold ) * ( 1.0 - desert ) );
+  float moss = forest * ( 1.0 - cliff ) * ( 1.0 - sf.r ) * smoothstep( 0.42, 0.62, n3.g * 0.6 + n2.b * 0.5 );
+  alb = mix( alb, vec3( 0.050, 0.092, 0.020 ) * ( 0.6 + 1.3 * n3.r ), moss * 0.75 );
   alb = mix( alb, alb * vec3( 1.05, 0.97, 0.88 ), desert * ( 1.0 - sf.g ) * 0.6 );
   alb *= 1.0 - 0.20 * ruts * sf.r;
   // asphalt: worn lanes and a faded centre line

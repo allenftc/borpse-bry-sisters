@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Collider } from '../../core/physics';
 import type { Ctx } from '../../core/types';
+import { onTick } from '../kit/anim';
 
 /** Height of the kingdom plateau. Everything in the city is built relative to it. */
 export const Y = 30;
@@ -64,7 +65,12 @@ export interface BoxO {
 }
 
 const NOSWAY = [0, 0, 0, 0] as const;
-const CX = 87, CZ = 74;
+/** Chunk sizes by size class: fine detail, middling pieces, structure. Small chunks for what gets distance culled. */
+const CELL = [44, 66, 87] as const;
+/** Largest dimension (m) under which a piece is detail / middling. */
+const DETAIL = 0.7, MIDDLING = 2.5;
+/** Surfaces that are ground: never distance culled. */
+const FLAT: ReadonlySet<string> = new Set(['ground', 'slab', 'inlay', 'carpet', 'mosaic']);
 const cols = new Map<number, [number, number, number]>();
 const tmpC = new THREE.Color();
 export function lin(c: Col): [number, number, number] {
@@ -93,7 +99,7 @@ export function rng(seed: number) {
 }
 export type Rng = ReturnType<typeof rng>;
 
-interface Proto { surf: Surf; geo: THREE.BufferGeometry; shadow: boolean }
+interface Proto { surf: Surf; geo: THREE.BufferGeometry; far: THREE.BufferGeometry; shadow: boolean }
 interface InstSet { proto: Proto; m: number[]; c: number[]; any: boolean }
 
 /**
@@ -107,6 +113,10 @@ export class City {
   private fx = 0; private fy = Y; private fz = 0; private fs = 0; private fc = 1; private fyaw = 0;
   /** When set, everything goes to this buffer key instead of the chunk grid (prototypes, dynamic pieces). */
   private only: string | null = null;
+  /** Size class forced by an enclosing shape (a box's faces stay together), and coarse mode for far LODs. */
+  private cls = -1;
+  private coarse = false;
+  private sized(size: number, fn: () => void) { if (this.cls >= 0) return fn(); this.cls = size < DETAIL ? 0 : size < MIDDLING ? 1 : 2; fn(); this.cls = -1; }
   /** Geometry drawn inside `layer` goes to its own group, so it can be swapped at run time. */
   private lay = '';
   layer(name: string, fn: () => void) { const k = this.lay; this.lay = name; fn(); this.lay = k; }
@@ -143,8 +153,15 @@ export class City {
   }
 
   /* ───────── raw emit ───────── */
-  private buf(surf: Surf, wx: number, wz: number): Buf {
-    const k = this.only ?? (this.lay ? `${surf}|${this.lay}` : `${surf}|${Math.max(0, Math.min(2, Math.floor((wx + 90) / CX)))}|${wz > -404 ? 3 : Math.max(0, Math.min(2, Math.floor((wz + 632) / CZ)))}`);
+  private buf(surf: Surf, wx: number, wz: number, size = 99): Buf {
+    let k = this.only;
+    if (!k) {
+      if (this.lay) k = `${surf}|${this.lay}`;
+      else {
+        const c = FLAT.has(surf) ? 2 : this.cls >= 0 ? this.cls : size < DETAIL ? 0 : size < MIDDLING ? 1 : 2;
+        k = `${surf}||${c}|${Math.floor((wx + 90) / CELL[c])}|${wz > -404 ? 99 : Math.floor((wz + 632) / CELL[c])}`;
+      }
+    }
     let b = this.bufs.get(k);
     if (!b) this.bufs.set(k, (b = new Buf()));
     return b;
@@ -156,7 +173,7 @@ export class City {
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.hypot(nx, ny, nz) || 1;
     nx /= l; ny /= l; nz /= l;
-    const q = this.buf(surf, (A[0] + C[0]) / 2, (A[2] + C[2]) / 2);
+    const q = this.buf(surf, (A[0] + C[0]) / 2, (A[2] + C[2]) / 2, Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz)));
     const [r, g, bl] = lin(col);
     const i = q.v(A[0], A[1], A[2], nx, ny, nz, uv[0], uv[1], r * ao, g * ao, bl * ao, sw[0]);
     q.v(B[0], B[1], B[2], nx, ny, nz, uv[2], uv[1], r * ao, g * ao, bl * ao, sw[1]);
@@ -175,7 +192,7 @@ export class City {
     const A = this.world(a[0], a[1], a[2]), B = this.world(b[0], b[1], b[2]), D = this.world(d[0], d[1], d[2]);
     const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = D[0] - A[0], vy = D[1] - A[1], vz = D[2] - A[2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
-    const q = this.buf(surf, A[0], A[2]), [r, g, bl] = lin(col), i = q.n;
+    const q = this.buf(surf, A[0], A[2], Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz))), [r, g, bl] = lin(col), i = q.n;
     [A, B, D].forEach((p, k) => q.v(p[0], p[1], p[2], nx / l, ny / l, nz / l, uv[k * 2], uv[k * 2 + 1], r, g, bl));
     q.idx.push(i, i + 1, i + 2);
   }
@@ -183,7 +200,9 @@ export class City {
   geo(surf: Surf, g: THREE.BufferGeometry, x: number, y: number, z: number, col: Col, o: { yaw?: number; m?: THREE.Matrix4; ao?: number; uvScale?: number; colFn?: (x: number, y: number, z: number, i: number) => Col } = {}) {
     const p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv;
     const [wx, , wz] = this.world(x, 0, z);
-    const q = this.buf(surf, wx, wz);
+    if (!g.boundingBox) g.computeBoundingBox();
+    const bb = g.boundingBox!;
+    const q = this.buf(surf, wx, wz, Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z));
     const yaw = o.yaw ?? 0, s = Math.sin(yaw), c = Math.cos(yaw);
     const v = new THREE.Vector3(), w = new THREE.Vector3();
     const nm = o.m ? new THREE.Matrix3().getNormalMatrix(o.m) : null;
@@ -222,12 +241,18 @@ export class City {
       if (!sk.includes('t')) this.quad(surf, [-p, h, q], [p, h, q], [p, h, -q], [-p, h, -q], [ou, 0, ou + sx, sz], col, tp, tp);
       if (o.bottom) this.quad(surf, [-a, 0, -c], [a, 0, -c], [a, 0, c], [-a, 0, c], [0, 0, sx, sz], col, ao * 0.7, ao * 0.7);
     };
-    this.at(x, y, z, o.yaw ?? 0, draw);
+    this.sized(Math.max(sx, sy, sz), () => this.at(x, y, z, o.yaw ?? 0, draw));
   }
   /** Lathe profile [radius, height][], smooth shaded. `colAt` tints by (angle 0..1, height 0..1). */
   lathe(surf: Surf, x: number, y: number, z: number, prof: [number, number][], seg: number, col: Col, o: { colAt?: (a: number, h: number) => Col; lobes?: number; lobe?: number; ao?: number; uv?: number; sharp?: boolean; arc?: [number, number] } = {}) {
     const [wx, , wz] = this.world(x, 0, z);
-    const q = this.buf(surf, wx, wz);
+    if (this.coarse) {
+      seg = Math.max(4, Math.round(seg * 0.45));
+      if (prof.length > 4) prof = prof.filter((_, i) => i % 2 === 0 || i === prof.length - 1);
+    }
+    let lo = Infinity, hi = -Infinity, wide = 0;
+    for (const p of prof) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); wide = Math.max(wide, p[0] * 2); }
+    const q = this.buf(surf, wx, wz, Math.max(wide, hi - lo));
     const n = prof.length;
     const len: number[] = [0];
     for (let i = 1; i < n; i++) len.push(len[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1]));
@@ -283,6 +308,7 @@ export class City {
   rod(surf: Surf, a: [number, number, number], b: [number, number, number], r: number, col: Col, seg = 5, r1 = r) {
     const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const l = d.length();
+    if (this.coarse) { if (r < 0.015) return; seg = 3; }
     const g = new THREE.CylinderGeometry(r1, r, l, seg, 1, false);
     const m = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
     this.geo(surf, g, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, col, { m, uvScale: Math.max(0.5, l) });
@@ -305,7 +331,7 @@ export class City {
   /** Stair flight: real steps to look at, one ramp to walk on. Climbs along local +Z from y0 to y1. */
   stairs(surf: Surf, x: number, z: number, w: number, len: number, y0: number, y1: number, yaw: number, col: Col, o: { rail?: boolean; fill?: boolean; collide?: boolean } = {}) {
     if (o.collide !== false) this.solidRamp(x, z, w, len, y0, y1, yaw);
-    this.at(x, y0, z, yaw, () => {
+    this.sized(99, () => this.at(x, y0, z, yaw, () => {
       const n = Math.max(2, Math.round((y1 - y0) / 0.24)), st = len / n, ri = (y1 - y0) / n;
       for (let i = 0; i < n; i++) {
         const zz = -len / 2 + st * i, h = ri * (i + 0.62);
@@ -324,7 +350,7 @@ export class City {
         const e = s * (w / 2 - 0.12);
         this.rod(surf, [e, 0.55, -len / 2], [e, y1 - y0 + 0.55, len / 2], 0.13, shade(col, 1.05), 4);
       }
-    });
+    }));
   }
   /** Sagging cloth between four corners (any heights), double sided. */
   cloth(a: number[], b: number[], c: number[], d: number[], sag: number, colA: Col, colB: Col, stripes: number, seg = 6, surf: Surf = 'fabric') {
@@ -344,21 +370,29 @@ export class City {
 
   /* ───────── instanced props ───────── */
   /** Define a prop once: `fn` draws it at the origin in one surface. */
-  proto(id: string, surf: Surf, fn: () => void, shadow = true) {
+  proto(id: string, surf: Surf, fn: () => void, shadow = true, lod = true) {
     if (this.protos.has(id)) return;
     const keep = [this.fx, this.fy, this.fz, this.fs, this.fc, this.fyaw], ko = this.only;
     [this.fx, this.fy, this.fz, this.fs, this.fc, this.fyaw] = [0, 0, 0, 0, 1, 0];
     this.only = '#proto';
-    fn();
+    const draw = (coarse: boolean) => {
+      this.coarse = coarse;
+      fn();
+      this.coarse = false;
+      const b = this.bufs.get('#proto'), g = b ? b.geometry() : null;
+      this.bufs.delete('#proto');
+      return g;
+    };
+    const geo = draw(false)!;
+    const far = (lod && geo.index!.count > 72 && draw(true)) || geo;
     this.only = ko;
     [this.fx, this.fy, this.fz, this.fs, this.fc, this.fyaw] = keep;
-    this.protos.set(id, { surf, geo: this.bufs.get('#proto')!.geometry(), shadow });
-    this.bufs.delete('#proto');
+    this.protos.set(id, { surf, geo, far, shadow });
   }
   /** Draw `fn` into its own geometry with the origin at the current frame (for moving parts). */
   detached(surf: Surf, fn: () => void): THREE.BufferGeometry {
     const id = '#d' + this.protos.size;
-    this.proto(id, surf, fn);
+    this.proto(id, surf, fn, true, false);
     const g = this.protos.get(id)!.geo;
     this.protos.delete(id);
     return g;
@@ -383,32 +417,91 @@ export class City {
   finish(group: THREE.Object3D, mats: Record<Surf, THREE.Material>, layers: Record<string, THREE.Object3D> = {}) {
     const into = (k: string) => layers[k.split('|')[1]] ?? group;
     const stats = { meshes: 0, tris: 0, inst: 0 };
+    const culled: { mesh: THREE.Mesh; box: THREE.Box3; cls: number }[] = [];
     for (const [k, b] of this.bufs) {
       if (!b.idx.length) continue;
-      const surf = k.split('|')[0] as Surf;
+      const part = k.split('|'), surf = part[0] as Surf, cls = part[2] === undefined ? 2 : Number(part[2]);
       const m = new THREE.Mesh(b.geometry(), mats[surf]);
       m.name = 'kebab:' + k;
       const flat = surf === 'ground' || surf === 'slab' || surf === 'inlay';
-      m.castShadow = !flat && surf !== 'glow' && surf !== 'ember' && surf !== 'carpet';
+      // fine detail never casts: its shadows are a few texels and cost a second pass
+      m.castShadow = cls > 0 && !flat && surf !== 'glow' && surf !== 'ember' && surf !== 'carpet';
       m.receiveShadow = surf !== 'glow' && surf !== 'ember';
       m.matrixAutoUpdate = false;
       if (flat) m.renderOrder = -1;
       into(k).add(m);
+      if (cls < 2) { m.geometry.computeBoundingBox(); culled.push({ mesh: m, box: m.geometry.boundingBox!, cls }); }
       stats.meshes++; stats.tris += b.idx.length / 3;
     }
+
+    // props: one near and one far batch per kind, refilled with what is close and in front of the camera
+    const props: { near: THREE.InstancedMesh; far: THREE.InstancedMesh; m: Float32Array; c: Float32Array | null; reach: number; radius: number }[] = [];
     for (const [k, s] of this.sets) {
-      const n = s.m.length / 16;
-      const im = new THREE.InstancedMesh(s.proto.geo, mats[s.proto.surf], n);
-      im.instanceMatrix.array.set(s.m);
-      if (s.any) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(s.c), 3);
-      im.name = 'kebab:prop:' + k;
-      im.castShadow = s.proto.shadow; im.receiveShadow = true;
-      im.matrixAutoUpdate = false;
-      im.computeBoundingSphere();
-      into(k).add(im);
-      stats.inst++; stats.tris += (s.proto.geo.index!.count / 3) * n;
+      const n = s.m.length / 16, id = k.split('|')[0], p = s.proto;
+      p.geo.computeBoundingSphere();
+      const radius = p.geo.boundingSphere!.radius;
+      const make = (geo: THREE.BufferGeometry, cast: boolean, tag: string) => {
+        const im = new THREE.InstancedMesh(geo, mats[p.surf], n);
+        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        if (s.any) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
+        im.name = `kebab:prop:${k}${tag}`;
+        im.castShadow = cast; im.receiveShadow = true;
+        im.userData.ownShadow = true;
+        im.matrixAutoUpdate = false;
+        im.frustumCulled = false;
+        im.count = 0; im.visible = false;
+        into(k).add(im);
+        return im;
+      };
+      // silhouettes (crenels, roof beams) and lit lanterns carry further than their size suggests
+      const reach = id === 'merlon' || id === 'viga' || id.startsWith('lamp') ? 130 : THREE.MathUtils.clamp(radius * 170, 40, 130);
+      props.push({ near: make(p.geo, p.shadow, ''), far: make(p.far, false, ':far'), m: new Float32Array(s.m), c: s.any ? new Float32Array(s.c) : null, reach, radius });
+      stats.inst++; stats.tris += (p.geo.index!.count / 3) * n;
     }
     this.bufs.clear(); this.sets.clear();
+
+    const ctx = this.ctx;
+    const frustum = new THREE.Frustum(), wide = new THREE.PerspectiveCamera(), view = new THREE.Matrix4(), ball = new THREE.Sphere(), near = new THREE.Vector3();
+    const lastPos = new THREE.Vector3(1e9, 0, 0), lastDir = new THREE.Vector3(), dir = new THREE.Vector3();
+    let lastQ = '';
+    onTick(ctx, 'kebab', () => {
+      const cam = ctx.camera as THREE.PerspectiveCamera, q = ctx.quality;
+      cam.getWorldDirection(dir);
+      if (q === lastQ && cam.position.distanceToSquared(lastPos) < 4 && dir.dot(lastDir) > 0.995) return;
+      lastQ = q; lastPos.copy(cam.position); lastDir.copy(dir);
+      const low = q === 'low', k = low ? 0.55 : q === 'medium' ? 0.75 : q === 'ultra' ? 1.6 : 1;
+      const limit = [low ? 30 : 55 * k, low ? 75 : 140 * k];
+      for (const e of culled) e.mesh.visible = e.box.distanceToPoint(cam.position) < limit[e.cls];
+      wide.fov = Math.min(130, cam.fov + 24); wide.aspect = cam.aspect * 1.15; wide.near = cam.near; wide.far = 500;
+      wide.updateProjectionMatrix();
+      cam.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(view.multiplyMatrices(wide.projectionMatrix, cam.matrixWorldInverse));
+      const full = low ? 11 : 24 * k;
+      for (const p of props) {
+        let a = 0, b = 0;
+        const reach = p.reach * k, n = p.m.length / 16;
+        for (let i = 0; i < n; i++) {
+          const o = i * 16, size = Math.hypot(p.m[o], p.m[o + 1], p.m[o + 2]);
+          near.set(p.m[o + 12], p.m[o + 13], p.m[o + 14]);
+          const d = near.distanceTo(cam.position);
+          if (d > reach * Math.max(1, size)) continue;
+          ball.set(near, p.radius * size + 0.5);
+          if (d > 12 && !frustum.intersectsSphere(ball)) continue;
+          const close = d < full, im = close ? p.near : p.far, at = close ? a++ : b++;
+          const dst = im.instanceMatrix.array as Float32Array;
+          for (let j = 0; j < 16; j++) dst[at * 16 + j] = p.m[o + j];
+          if (p.c) { const col = im.instanceColor!.array as Float32Array; col[at * 3] = p.c[i * 3]; col[at * 3 + 1] = p.c[i * 3 + 1]; col[at * 3 + 2] = p.c[i * 3 + 2]; }
+        }
+        for (const [im, count] of [[p.near, a], [p.far, b]] as const) {
+          im.count = count;
+          im.visible = count > 0;
+          if (!count) continue;
+          im.instanceMatrix.needsUpdate = true;
+          if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        }
+        if (low) p.near.castShadow = false;
+      }
+    });
     return stats;
   }
 }

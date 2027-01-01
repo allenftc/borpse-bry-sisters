@@ -4,6 +4,8 @@ import type { Ctx, RegionId } from '../core/types';
 /** Map picture: real terrain heights, water and colliders printed onto butcher paper. Drawn a slice per frame. */
 export const MAP_PX = 1280;
 const N = 256;
+/** Terrain is painted at half size and scaled up: a quarter of the work, no visible loss. */
+const PX = MAP_PX / 2;
 export const toMap = (v: number) => ((v + WORLD_HALF) / (WORLD_HALF * 2)) * MAP_PX;
 export const fromMap = (v: number) => (v / MAP_PX) * WORLD_HALF * 2 - WORLD_HALF;
 
@@ -31,7 +33,7 @@ class MapArt {
       this.canvas = document.createElement('canvas');
       this.canvas.width = this.canvas.height = MAP_PX;
       this.g = this.canvas.getContext('2d')!;
-      this.img = this.g.createImageData(MAP_PX, MAP_PX);
+      this.img = this.g.createImageData(PX, PX);
     }
     while (performance.now() - t0 < ms) {
       if (this.phase === 0) {
@@ -45,9 +47,12 @@ class MapArt {
         if (++this.row > N) { this.row = 0; this.phase = 1; }
       } else if (this.phase === 1) {
         this.paintRow(this.row);
-        if (++this.row >= MAP_PX) this.phase = 2;
+        if (++this.row >= PX) this.phase = 2;
       } else {
-        this.g.putImageData(this.img!, 0, 0);
+        const small = document.createElement('canvas');
+        small.width = small.height = PX;
+        small.getContext('2d')!.putImageData(this.img!, 0, 0);
+        this.g.drawImage(small, 0, 0, MAP_PX, MAP_PX);
         this.img = null;
         this.vectors(c);
         this.ready = true;
@@ -63,10 +68,10 @@ class MapArt {
     return (h[j * W + i] * (1 - fx) + h[j * W + i + 1] * fx) * (1 - fy) + (h[(j + 1) * W + i] * (1 - fx) + h[(j + 1) * W + i + 1] * fx) * fy;
   }
   private paintRow(y: number) {
-    const d = this.img!.data, v = y / MAP_PX, e = 1.1 / N;
-    const wz = fromMap(y);
-    for (let x = 0; x < MAP_PX; x++) {
-      const u = x / MAP_PX, wx = fromMap(x);
+    const d = this.img!.data, v = y / PX, e = 1.1 / N;
+    const wz = fromMap(y * 2);
+    for (let x = 0; x < PX; x++) {
+      const u = x / PX, wx = fromMap(x * 2);
       const h = this.at(u, v);
       const gx = (this.at(u + e, v) - this.at(u - e, v)) / 13.7, gz = (this.at(u, v + e) - this.at(u, v - e)) / 13.7;
       const l = 1 / Math.hypot(gx, gz, 0.55);
@@ -95,7 +100,7 @@ class MapArt {
       if (wet) { r = 92; g = 138; b = 142; k = 0.95 + n * 0.05; }
       const edge = Math.min(u, v, 1 - u, 1 - v);
       if (edge < 0.03) k *= 0.72 + (edge / 0.03) * 0.28;
-      const i = (y * MAP_PX + x) * 4;
+      const i = (y * PX + x) * 4;
       d[i] = r * k * 1.06; d[i + 1] = g * k * 1.01; d[i + 2] = b * k * 0.9; d[i + 3] = 255;
     }
   }

@@ -349,18 +349,22 @@ export function paintPath(kind: 'dirt' | 'asphalt' | 'sand', pts: [number, numbe
 }
 function paintRoads(grades: Grade[]) {
   for (const g of grades) paintPath(g.kind, g.pts.map((p) => [p.x, p.z] as [number, number]), g.w);
-  // trodden ground: farm yard, its lanes to the gates, camps and arenas
-  paintPath('dirt', [[0, 10]], 34, 0.72);
-  const lane = (pts: [number, number][], w = 4) => paintPath('dirt', pts, w, 0.85);
-  lane([[0, 10], [2, 45], [0, 86]], 5);
-  lane([[0, 10], [45, 4], [86, 10]], 5);
-  lane([[0, 10], [-3, -40], [0, -86]], 4.5);
-  lane([[0, 10], [-45, -12], [-86, -20]], 5);
-  lane([[0, 10], [-32, 34], [-60, 62]], 3.5);
-  lane([[6, 2], [16, -22]], 3);
-  lane([[-10, 0], [-34, -26]], 3.5);
-  lane([[8, 12], [30, 14]], 3);
-  lane([[10, 22], [34, 44]], 3);
+  // the farm: grass yard with worn footpaths; bare earth only where feet really gather
+  const lane = (pts: [number, number][], w = 3) => paintPath('dirt', pts, w, 0.85);
+  paintPath('dirt', [[0, 15]], 4.2, 0.6);
+  paintPath('dirt', [[-6, -9]], 4.5, 0.7);
+  lane([[0, 15], [-1.2, 27], [1, 45], [0, 86]], 3.2); // south gate
+  lane([[0, 15], [12, 8], [30, 6], [55, 6], [86, 10]], 3.2); // east gate
+  lane([[0, 15], [1, 2], [-3, -20], [-1, -50], [0, -86]], 3); // north gate
+  lane([[-4, -8], [-26, -15], [-55, -15], [-86, -20]], 3.4); // west gate
+  lane([[-1, 14], [-16, 26], [-33, 35], [-60, 62]], 2.2);
+  lane([[-2, 13], [-6, -8]], 2); // bounty board
+  lane([[-6, -9], [-13, -9]], 2); // Rickley
+  lane([[1, 2], [8, -13], [16, -22], [17, -31]], 2.2); // farmhouse
+  lane([[-4, -8], [-22, -19], [-35, -33]], 2.4); // barn
+  lane([[-2, 13], [-18, 10], [-34, 10], [-42, 10]], 2); // garden
+  lane([[1, 16], [12, 17], [27, 14], [34, 14]], 2.2); // lab
+  lane([[12, 17], [21, 31], [34, 44]], 2.2); // training yard
   for (const c of CAMPS) if (c.region !== 'arcade' && c.region !== 'gened') paintPath('dirt', [[c.x, c.z]], c.r * 0.9, 0.8);
   paintPath('dirt', [[ARENAS.guppyEnd.x, ARENAS.guppyEnd.z]], ARENAS.guppyEnd.r * 1.5, 0.55);
 }

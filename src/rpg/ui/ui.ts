@@ -95,7 +95,7 @@ export function createUi(): UiApi {
   };
   const nextBanner = () => {
     const b = banners.shift() ?? null;
-    bannerT = b ? (b.style === 'area' ? 3.6 : b.style === 'danger' ? 2.8 : 4.2) : 0;
+    bannerT = b ? (b.style === 'area' ? 3.6 : b.style === 'danger' ? 2.8 : b.style === 'quest' ? 3.2 : 4.2) : 0;
     store.set({ banner: b });
   };
   const nextTip = () => {

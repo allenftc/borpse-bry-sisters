@@ -73,6 +73,15 @@ function scatter(ctx: Ctx, out: Plant[]) {
       if (free(ux, uz, 0.8)) add(pick(mix.under), ux, uz, rnd(0.7, 1.3));
     }
   }
+  // forest floor: a close carpet of young ferns, moss stones and toadstools
+  const floor = ['fern', 'fern', 'fern', 'fern', 'fern', 'fern', 'mushroom', 'mossrock', 'redcap', 'bush'] as const;
+  const U = 3.4;
+  for (let gx = -WORLD_HALF; gx < WORLD_HALF; gx += U) for (let gz = -WORLD_HALF; gz < WORLD_HALF; gz += U) {
+    const x = gx + rnd(0, U), z = gz + rnd(0, U);
+    if (biomeWeights(x, z).forest < 0.45 || r() > 0.55 || !free(x, z, 0.5)) continue;
+    const kind = pick(floor);
+    add(kind, x, z, kind === 'fern' ? rnd(0.3, 0.65) : kind === 'mossrock' ? rnd(0.2, 0.45) : rnd(0.35, 0.7));
+  }
   // meadow flowers in drifts
   const F = 13, flowers = ['daisy', 'buttercup', 'lupin', 'poppy'] as const;
   for (let gx = -WORLD_HALF; gx < WORLD_HALF; gx += F) for (let gz = -WORLD_HALF; gz < WORLD_HALF; gz += F) {

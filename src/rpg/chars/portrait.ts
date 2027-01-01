@@ -7,7 +7,7 @@ const SIZE = 256;
 /** Head-and-shoulders picture with studio light, drawn by the game's own renderer. */
 export function portraitOf(r: THREE.WebGLRenderer, v: ActorView, d: CharData | null): string {
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.05, 30);
-  const key = new THREE.DirectionalLight(0xfff1dc, 3.4), rim = new THREE.DirectionalLight(0xbcd2ff, 2.2), hemi = new THREE.HemisphereLight(0xe6eeff, 0x8a7a68, 2.1);
+  const key = new THREE.DirectionalLight(0xfff1dc, 2.5), rim = new THREE.DirectionalLight(0xbcd2ff, 1.5), hemi = new THREE.HemisphereLight(0xe6eeff, 0x8a7a68, 1.3);
   key.position.set(1.4, 1.8, 2.4); rim.position.set(-2, 1.4, -2);
   sc.add(key, rim, hemi, v.root);
   const old = view.cam; view.cam = null;

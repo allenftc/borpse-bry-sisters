@@ -19,7 +19,7 @@ export function createShadowCuller(groups: Iterable<THREE.Object3D>) {
     g.updateMatrixWorld(true);
     g.traverse((o) => {
       const m = o as THREE.InstancedMesh & { isSkinnedMesh?: boolean };
-      if (!m.isMesh || !m.castShadow || m.isSkinnedMesh) return;
+      if (!m.isMesh || !m.castShadow || m.isSkinnedMesh || m.userData.ownShadow) return;
       if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
       if (m.isInstancedMesh && !m.boundingSphere) m.computeBoundingSphere();
       const s = (m.isInstancedMesh ? m.boundingSphere! : m.geometry.boundingSphere!).clone().applyMatrix4(m.matrixWorld);

@@ -17,6 +17,12 @@ const meat = (s: Synth, k: number) => { s.thump({ f: 170 * k, f2: 55, d: 0.13, g
 const pig = (s: Synth, t: number, f: number, d: number, g: number) => { s.tone({ t, f, f2: f * 0.72, d, w: 'sawtooth', g: g * 0.5, lp: 1500, lp2: 500, vib: 0.16, vibHz: 32 }); s.noise({ t, d: d * 0.9, f: 620, f2: 380, q: 3.5, g: g * 0.9, c: 'pink' }); };
 
 export const SFX: Record<string, R> = {
+  lock: (s) => { s.tone({ f: 880, d: 0.04, g: 0.16, w: 'square', lp: 2600 }); s.tone({ t: 0.06, f: 1320, d: 0.05, g: 0.16, w: 'square', lp: 2800 }); },
+  stun: (s) => { for (let i = 0; i < 3; i++) s.tone({ t: i * 0.09, f: 1500 - i * 220, f2: 900 - i * 120, d: 0.08, g: 0.14, vib: 0.08, vibHz: 24 }); },
+  suspicious: (s) => { s.tone({ f: 330, f2: 392, d: 0.16, g: 0.2, w: 'triangle' }); s.tone({ t: 0.18, f: 466, f2: 587, d: 0.22, g: 0.2, w: 'triangle' }); },
+  mantle: (s) => { s.noise({ d: 0.16, f: 900, f2: 1800, q: 0.9, g: 0.3, c: 'pink', a: 0.04 }); s.thump({ t: 0.14, f: 120, f2: 70, d: 0.08, g: 0.35, click: 0.3 }); },
+  wave: (s) => { s.thump({ f: 95, f2: 40, d: 0.35, g: 0.7, click: 0.3 }); s.noise({ d: 0.35, f: 300, f2: 1400, q: 0.7, g: 0.4, c: 'pink', a: 0.02 }); },
+  finisher: (s) => { s.noise({ d: 0.18, f: 600, f2: 3000, q: 1.2, g: 0.4, c: 'pink', a: 0.05 }); s.thump({ t: 0.16, f: 190, f2: 45, d: 0.2, g: 0.85 }); s.metal({ t: 0.17, f: 520, d: 0.5, g: 0.2, bright: 0.7 }); },
   /* ── interface: wood, paper, enamel ── */
   ui_hover: (s) => s.noise({ d: 0.018, f: 3200, q: 2, g: 0.09 }),
   ui_tick: (s) => { s.noise({ d: 0.016, f: 2400, q: 3, g: 0.3 }); s.tone({ f: 1250, d: 0.02, g: 0.1 }); },
@@ -169,6 +175,8 @@ const ALIAS: [RegExp, string][] = [
   [/gate|portcullis|drawbridge/, 'gate'], [/door|creak/, 'door'], [/chest|loot_?box|crate_open|unlock/, 'chest'], [/lever|button|switch|latch/, 'lever'], [/dig|plant|shovel|harvest/, 'dig'], [/hammer|anvil|forge/, 'hammer'], [/craft|build|assemble/, 'craft'], [/bounce|boing|spring/, 'bounce'],
   [/race|go$|countdown/, 'race_start'], [/level/, 'levelup'], [/quest.*(done|complete|finish|turn)|complete/, 'quest_done'], [/quest|accept/, 'quest_start'], [/objective|progress|step_done|ready/, 'objective'], [/fail|lose|lost/, 'fail'], [/victory|win|fanfare|triumph|conquer/, 'victory'],
   [/coin|truffle|money|cash|buy|sell|shop|purchase/, 'coin'], [/heal|potion|regen/, 'heal'], [/eat|munch|chomp|nibble|chew/, 'eat'], [/drink|gulp/, 'drink'], [/pick|collect|item|loot|gain|grab/, 'pickup'], [/supercharge|power_?up/, 'supercharge'], [/polar/, 'mod_rank'], [/mod/, 'mod_install'], [/cast|magic|spell|ability|buff|aura|summon|charm/, 'magic'], [/respawn|revive|wake/, 'respawn'], [/tick|beep|blip/, 'ui_tick'], [/page|paper|book|note/, 'ui_page'], [/toast|notif/, 'toast'],
+  [/noStamina|no_stamina|denied/i, 'ui_error'], [/success/, 'ui_confirm'], [/kingShout|king_shout/i, 'boss_roar'], [/crash/, 'scrap_break'], [/squirt|spit/, 'spray'], [/puff|poof|fizzle/, 'steam'],
+  [/rustle/, 'footstep_grass'], [/sacred/, 'shrine'], [/reboot/, 'glitch'], [/blow/, 'steam'], [/valve/, 'lever'], [/^use$/, 'lever'], [/bossDown|boss_down/i, 'victory'],
 ];
 const SURF = ['grass', 'dirt', 'sand', 'stone', 'wood', 'metal', 'carpet', 'water', 'snow'];
 const cache = new Map<string, string>();
