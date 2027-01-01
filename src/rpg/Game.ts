@@ -19,7 +19,7 @@ import { createGfx } from './world/gfx';
 import { createWorld } from './world/world';
 
 declare global {
-  interface Window { __game?: Ctx & { ready: boolean; step(seconds: number): void } }
+  interface Window { __game?: Ctx & { ready: boolean; step(seconds: number): void; tick(dt: number): void } }
 }
 
 const QKEY = 'borpse-rpg-quality';
@@ -101,7 +101,7 @@ export async function startGame(canvas: HTMLCanvasElement, onProgress: (f: numbe
   };
   addEventListener('resize', () => ctx.gfx.resize());
   // tests drive time themselves: __frozen = true, then step(seconds)
-  window.__game = Object.assign(ctx, { ready: false, step(sec: number) { for (let t = 0; t < sec; t += 1 / 30) tick(1 / 30, false); tick(1 / 60, true); } });
+  window.__game = Object.assign(ctx, { ready: false, tick(dt: number) { tick(dt, false); }, step(sec: number) { for (let t = 0; t < sec; t += 1 / 30) tick(1 / 30, false); tick(1 / 60, true); } });
   const at = url.get('at');
   if (url.has('play') || at) { ctx.save.enabled = true; bus.emit('game:start', { fresh: !ctx.save.existed }); ctx.ui.close(); }
   else ctx.ui.open('title');

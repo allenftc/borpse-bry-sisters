@@ -8,9 +8,9 @@ import { ADD, beam, bossDown, dazed, drop, near, onLine, plan, ringSpots, shockw
 
 function guards(f: Foe, n: number) {
   const have = f.host.list.filter((o) => o.alive && o.tag === ADD).length;
-  ringSpots(f, Math.max(0, Math.min(n, 4 - have)), f.arena!.r * 0.8).forEach((p, i) => {
+  ringSpots(f, Math.max(0, Math.min(n, 3 - have)), f.arena!.r * 0.8).forEach((p, i) => {
     const a = f.host.spawn(i === 2 ? 'kebabArcher' : 'kebabGuard', p, { level: f.level, tag: ADD, alerted: true, leash: 99 });
-    a.maxHp *= 0.6; a.hp = a.maxHp; f.ctx.vfx.ring(p, 1.6, 0xffc84a, 0.5);
+    a.maxHp *= 0.6; a.hp = a.maxHp; a.power *= 0.6; f.ctx.vfx.ring(p, 1.6, 0xffc84a, 0.5);
   });
 }
 /** Marked floor tiles, then falling skewers. */
@@ -53,7 +53,7 @@ function* donerDance(f: Foe): Script {
       for (let i = 0; i < n; i++) {
         const y = a + (i / n) * 6.283; blades[i].set(spit, y, len);
         const p = f.ctx.player;
-        if (p.alive && (cool.get(i) ?? 0) < t && onLine(f, p, f.pos, y, len, 0.2)) { cool.set(i, t + 0.9); f.strike(p, f.hit(0.75, 'heat', { stagger: 24, kb: 7, status: 0.3 })); }
+        if (p.alive && (cool.get(i) ?? 0) < t && onLine(f, p, f.pos, y, len, 0.2)) { cool.set(i, t + 0.9); f.strike(p, f.hit(0.6, 'heat', { stagger: 24, kb: 7, status: 0.15 })); }
       }
       if (Math.random() < 0.4) f.ctx.vfx.burst(f.at(rand(-1, 1), rand(0.5, 2), rand(-1, 1)), { count: 2, color: 0xff8a2e, speed: 5, size: 0.1, life: 0.3 });
       yield;
@@ -93,13 +93,14 @@ const brain = plan({
       const k = tempo(f);
       for (let i = 0, n = 1 + f.mem.phase; i < n; i++) {
         const last = i === n - 1;
-        f.halt(); const after = f.swing('atk2H_stab', (i ? 0.42 : 0.7) * k);
-        yield* wait(f, (i ? 0.2 : 0.4) * k, () => f.face(9));
-        f.tele({ kind: 'line', pos: f.pos, radius: 0.9, length: last ? 9 : 6.5, yaw: f.yaw }, (i ? 0.22 : 0.3) * k, 0xffc23a);
-        yield* wait(f, (i ? 0.22 : 0.3) * k, () => f.go(f.yaw, 5));
+        // the line on the floor is the warning: it has to be up long enough to read and answer
+        f.halt(); const after = f.swing('atk2H_stab', (i ? 0.62 : 0.9) * k);
+        yield* wait(f, (i ? 0.16 : 0.35) * k, () => f.face(7));
+        f.tele({ kind: 'line', pos: f.pos, radius: 0.9, length: last ? 9 : 6.5, yaw: f.yaw }, (i ? 0.46 : 0.55) * k, 0xffc23a);
+        yield* wait(f, (i ? 0.46 : 0.55) * k, (u) => { if (u > 0.6) f.go(f.yaw, 5); });
         f.halt(); f.sfx('swing');
         const p = f.ctx.player;
-        if (p.alive && onLine(f, p, f.pos, f.yaw, last ? 9 : 6.5, 0.9)) f.strike(p, f.hit(last ? 1.2 : 0.65, 'pierce', { stagger: last ? 42 : 16, kb: last ? 11 : 3 }));
+        if (p.alive && onLine(f, p, f.pos, f.yaw, last ? 9 : 6.5, 0.9)) f.strike(p, f.hit(last ? 1 : 0.55, 'pierce', { stagger: last ? 42 : 16, kb: last ? 11 : 3 }));
         f.ctx.vfx.dust(f.at(4), 8);
         yield* wait(f, Math.min(after, 0.4) * 0.5);
       }
@@ -129,7 +130,7 @@ const brain = plan({
   ],
 });
 export const boss_kebabking: KindDef = {
-  name: 'The Kebab King', faction: 'kebab', hc: 'flesh', hp: 4800, armor: 100, dmg: 19, poise: 220, mass: 0.93, walk: 2, run: 4.6, range: 3.4, sight: 99, cone: 7, hearing: 99, scale: 1.85, stance: 'combat2H',
+  name: 'The Kebab King', faction: 'kebab', hc: 'flesh', hp: 4800, armor: 100, dmg: 15, poise: 220, mass: 0.93, walk: 2, run: 4.6, range: 3.4, sight: 99, cone: 7, hearing: 99, scale: 1.85, stance: 'combat2H',
   view: (c: Ctx): ActorView => { const v = c.chars.create('kebabking'); v.attach('handR', P.royalSkewer()); return v; },
   moves: [], brain,
   onDie: (f) => bossDown(f, pick(['My kingdom… for a pita…', 'This never happened. Tell no one. Especially not yourself.']), 'THE KING IS SKEWERED'),

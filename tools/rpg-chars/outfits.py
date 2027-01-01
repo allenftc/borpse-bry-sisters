@@ -168,8 +168,8 @@ def charig(D):
     s0 = Surface(tr)
     for sg in (1, -1): placket(D, s0, sg * .075 * H, .44 * H, .385 * H, .003 * u, .0014 * u, 'twill', nv, xf=lambda y, sg=sg: sg * (.06 * H + (.44 * H - y) * .55))
     for L in 'LR': shoe(D, L, 'derby', sole_h=.03, w=1.05, h=1.)
-    m = D.top(sleeve=.86, hem=.445 * H, gap=.014 * u, sgap=.022 * u, neck=.015 * u, neckdrop=(.028 * u, 0), slack=(1.035, 1.03), sl=(1.06, 1.05), taper=.02, seed=13, hemcurve=lambda t: -.008 * H * np.cos(t * 2)); s = Surface(m); D.add(hem(m, .004 * u), 'cotton', gr); D.add(band(m, m.a['at'], .79, .865, .0025 * u, .004 * u), 'cotton', gr); hem_band(D, m, .42 * H, .44 * H, 'cotton', gr, .001)
-    placket(D, s, 0, .715 * H, .43 * H, .034 * u, .0025 * u, 'cotton', gr, stitch=rgb('#1b2a1d')); buttons(D, s, [(0, y * H, 0) for y in (.68, .625, .57, .515, .46)], .0085, '#1a211b'); fold_collar(D, m, 'cotton', gr, .03, .05, .034, .14, .01)
+    m = D.top(sleeve=.86, hem=.445 * H, gap=.014 * u, sgap=.022 * u, neck=.015 * u, neckdrop=(.045 * u, 0), slack=(1.035, 1.03), sl=(1.06, 1.05), taper=.02, seed=13, hemcurve=lambda t: -.008 * H * np.cos(t * 2)); s = Surface(m); D.add(hem(m, .004 * u), 'cotton', gr); D.add(band(m, m.a['at'], .79, .865, .0025 * u, .004 * u), 'cotton', gr); hem_band(D, m, .42 * H, .44 * H, 'cotton', gr, .001)
+    placket(D, s, 0, .715 * H, .43 * H, .034 * u, .0025 * u, 'cotton', gr, stitch=rgb('#1b2a1d')); buttons(D, s, [(0, y * H, 0) for y in (.68, .625, .57, .515, .46)], .0085, '#1a211b'); fold_collar(D, m, 'cotton', gr, .024, .036, .0, .34, .006)
     p, W, c = ring_at(m, D, np.linspace(0, 6.28, 40)); return m
 
 

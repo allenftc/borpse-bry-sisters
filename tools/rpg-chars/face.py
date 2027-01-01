@@ -38,13 +38,14 @@ def face_parts(v, W, rig, D, spec):
     for g, sel in zip(lid, (E.v[:, 0] > 0, E.v[:, 0] <= 0)):  # eyeballs sized to the lids
         c0 = E.v[sel].mean(0); w = np.ptp(E.v[sel][:, 0]); kk = f.get('eyesize', .5) * np.ptp(g[:, 0]) / w; c1 = np.array([c0[0], c0[1], g[:, 2].max() - .29 * w * kk - np.ptp(E.v[sel][:, 2]) * kk / 2]); E.v[sel] = (E.v[sel] - c0) * kk + c1
     rig.J[I('eyeL')] = E.v[E.v[:, 0] > 0].mean(0); rig.J[I('eyeR')] = E.v[E.v[:, 0] < 0].mean(0)
+    if 'curse' in mor: d = mor['curse']; rig.J[I('eyeL')] = rig.J[I('eyeL')] + d[E.v[:, 0] > 0].mean(0); rig.J[I('eyeR')] = rig.J[I('eyeR')] + d[E.v[:, 0] < 0].mean(0)  # the halo sits on these
     hw = lambda M: np.tile(head, (len(M.v), 1))
-    TT = reg('teeth_teeth_base', 'teeth', (1.1, 1.03, .9), .45, hw); low = lower_row('teeth_teeth_base', TT); TT.v[:, 1] += f.get('teeth', 0) * .14 * spec['height']; TG = reg('tongue_tongue01', 'tongue', (1, .9, .9), .35, hw)
+    TT = reg('teeth_teeth_base', 'teeth', (1.1, 1.03, .9), .45, hw); low = lower_row('teeth_teeth_base', TT); TT.v[:, 1] += f.get('teeth', 0) * .14 * spec['height']; TG = reg('tongue_tongue01', 'tongue', (1, .9, .9), .35, hw); TG.v[:, 1:] -= np.array([.035, .05]) * f.get('tongue', 0) * rig.face[1]
     if 'lower' in f: TT.t = TT.t[~low[TT.t].any(1)]  # only the upper row shows
     else: TT.v[low, 1] -= .0064 * spec['height']
     if 'curse' in D:  # rows ride rigidly with the lips instead of extrapolating
         lip = {w: np.median((D['curse'] - v)[mh.tb(f'mouth/mouth-{w}lip-volume-incr')[0]], 0) for w in ('upper', 'lower')}
-        out[-2][1]['curse'] = np.where(low[:, None], lip['lower'], lip['upper'] * [0, .5, 1]) * 1.; out[-1][1]['curse'] = np.tile(lip['lower'], (len(TG.v), 1))
+        out[-2][1]['curse'] = np.where(low[:, None], lip['lower'], lip['upper'] * [0, .5, 1] + TT.v * [.15, 0, 0] - [0, .012 * rig.face[1], 0]) * 1.; out[-1][1]['curse'] = np.tile(lip['lower'], (len(TG.v), 1))
     sh = f.get('lash', 1.)
     if sh <= 0: return out
     L = reg('eyelashes_eyelashes02', 'lash', (.02, .014, .012), .8, hw);

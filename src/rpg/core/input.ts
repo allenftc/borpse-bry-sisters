@@ -6,7 +6,7 @@ export type Action =
 
 export const DEFAULT_KEYS: Record<Action, string[]> = {
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-  jump: ['Space'], dodge: ['ShiftLeft'], slide: ['ControlLeft', 'KeyC'], sprint: ['ShiftRight', 'CapsLock'],
+  jump: ['Space'], dodge: ['ShiftLeft'], slide: ['KeyC', 'KeyX'], sprint: ['ShiftRight', 'CapsLock'],
   light: ['Mouse0'], heavy: ['Mouse1', 'KeyV'], aim: ['Mouse2'], block: ['KeyB'], swap: ['KeyF'], reload: ['KeyR'], interact: ['KeyE'],
   ability1: ['Digit1'], ability2: ['Digit2'], ability3: ['Digit3'], ability4: ['Digit4'], quick: ['KeyQ'], lock: ['KeyT'],
   arsenal: ['KeyI', 'Tab'], map: ['KeyM'], journal: ['KeyJ'], pause: ['Escape', 'KeyP'],
@@ -27,6 +27,10 @@ export class Input {
   /** When set, gameplay actions read as released (menus open). Menu actions still work. */
   blocked = false;
   private codes = new Set<string>();
+  /** Pressed since the last frame: keeps taps shorter than a frame. */
+  private taps = new Set<string>();
+  /** The browser refused pointer lock: look with the plain mouse instead. */
+  private noLock = false;
   private virt = new Map<Action, boolean>();
   private pad = new Map<Action, boolean>();
   private now = new Set<Action>();
@@ -49,18 +53,21 @@ export class Input {
       if (e.code === 'Tab' || e.code === 'Space' || (this.locked && e.ctrlKey && e.code !== 'KeyR')) e.preventDefault();
       this.device = 'keyboard';
       this.codes.add(e.code);
+      if (!e.repeat) this.taps.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.codes.delete(e.code));
-    window.addEventListener('blur', () => this.codes.clear());
+    window.addEventListener('blur', () => { this.codes.clear(); this.taps.clear(); });
+    document.addEventListener('pointerlockchange', () => { if (this.locked) this.noLock = false; });
     el.addEventListener('mousedown', (e) => {
       this.device = 'keyboard';
       if (this.wantLock && !this.locked) this.capture();
       this.codes.add('Mouse' + e.button);
+      this.taps.add('Mouse' + e.button);
       if (e.button === 1) e.preventDefault();
     });
     window.addEventListener('mouseup', (e) => this.codes.delete('Mouse' + e.button));
     window.addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
+      if (!this.locked && !(this.noLock && this.wantLock)) return;
       this.lookX += e.movementX;
       this.lookY += e.movementY;
     });
@@ -74,8 +81,8 @@ export class Input {
     if (this.device === 'touch') return;
     try {
       const p = this.el.requestPointerLock() as unknown as Promise<void> | undefined;
-      p?.catch?.(() => undefined);
-    } catch { /* not allowed right now */ }
+      p?.catch?.(() => (this.noLock = true));
+    } catch { this.noLock = true; }
   }
   release() {
     if (this.locked) document.exitPointerLock();
@@ -145,8 +152,9 @@ export class Input {
     this.now.clear();
     for (const a in this.keys) {
       const act = a as Action;
-      if (this.keys[act].some((c) => this.codes.has(c)) || this.virt.get(act) || this.pad.get(act)) this.now.add(act);
+      if (this.keys[act].some((c) => this.codes.has(c) || this.taps.has(c)) || this.virt.get(act) || this.pad.get(act)) this.now.add(act);
     }
+    this.taps.clear();
   }
   /** Call at the end of a frame. */
   end() {

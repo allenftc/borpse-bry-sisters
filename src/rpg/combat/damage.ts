@@ -176,7 +176,7 @@ export function mainType(d: DamageMap): DamageType {
 /** Suggested enemy growth. Base numbers are for level 1. */
 export const enemyHealth = (base: number, level: number) => base * (1 + 0.2 * (level - 1) + 0.04 * (level - 1) ** 2);
 /** Extra health per boss so that each fight, at its own level with a plausible build, runs 3-6 minutes. */
-export const BOSS_HP: Record<string, number> = { boss_pathguppy: 4.2, boss_glitchcharig: 1.8, boss_wireframe: 2.1, boss_kebabking: 1.25, boss_earwhen: 3, boss_allen: 3.1 };
+export const BOSS_HP: Record<string, number> = { boss_pathguppy: 5, boss_glitchcharig: 4.2, boss_wireframe: 2.1, boss_kebabking: 1.35, boss_earwhen: 3, boss_allen: 3.1 };
 export const enemyArmor = (base: number, level: number) => base * (1 + 0.045 * (level - 1));
 export const enemyDamage = (base: number, level: number) => base * 1.8 * (1 + 0.12 * (level - 1) + 0.004 * (level - 1) ** 2);
 

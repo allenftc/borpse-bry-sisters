@@ -508,6 +508,9 @@ export class Foe implements Enemy {
     v.y -= 24 * dt;
     if (this.ghostWalk) { this.pos.x += v.x * dt; this.pos.z += v.z * dt; this.pos.y += v.y * dt; const g = this.ctx.physics.floorAt(this.pos.x, this.pos.z, this.pos.y + 0.5).y; if (this.pos.y <= g) { this.pos.y = g; v.y = 0; } }
     else this.grounded = this.ctx.physics.move(this.pos, v, Math.min(this.radius, 1.1), this.height, dt, this.grounded && v.y <= 0).grounded;
+    // nobody walks along the lake bed out of reach: deep water floats them, chest out
+    const wl = this.ctx.world.waterAt(this.pos.x, this.pos.z);
+    if (wl !== null && wl !== undefined) { const surf = wl - this.height * 0.6; if (this.pos.y < surf && wl - this.ctx.world.heightAt(this.pos.x, this.pos.z) > this.height * 0.6) { this.pos.y = Math.min(surf, this.pos.y + 4 * dt); if (v.y < 0) v.y = 0; this.grounded = true; } }
     if (this.arena) { const A = this.arena, dx = this.pos.x - A.x, dz = this.pos.z - A.z, l = Math.hypot(dx, dz), m = A.r - this.radius; if (l > m) { this.pos.x = A.x + (dx / l) * m; this.pos.z = A.z + (dz / l) * m; } }
   }
   private sync(dt: number) {

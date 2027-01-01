@@ -21,8 +21,8 @@ LM = {
     'kenji': dict(F=dict(eoL=(523, 408), eiL=(424, 436), euL=(468, 396), elL=(470, 430), eoR=(203, 467), eiR=(303, 459), euR=(260, 431), elR=(258, 464), biL=(432, 345), bpL=(492, 318), boL=(543, 352), biR=(288, 372), bpR=(226, 366), boR=(178, 413),
                          tip=(377, 518), mcL=(490, 597), mcR=(313, 614), ult=(396, 590), ulb=(398, 604), llt=(400, 644), llb=(402, 666), chb=(405, 742), etL=(660, 378), ebL=(645, 520), top=(375, 62)),
                   S=dict(eoL=(172, 392), euL=(140, 374), elL=(140, 405), bpL=(132, 299), biL=(102, 310), boL=(196, 345), fh1=(112, 240), fh2=(100, 300), nas=(106, 372), sub=(82, 530), ult=(79, 546), ulb=(100, 558), llt=(108, 585), llb=(108, 608), mcL=(140, 560), chf=(121, 640), chb=(152, 668), etL=(425, 378), ebL=(390, 520), exL=(468, 430), top=(330, 55)),
-                  O=[(165, 500), (185, 580), (230, 660), (290, 710), (636, 560), (610, 620), (560, 680), (500, 725)], lim={'~corner': (.75, 1.1), '~open': (.25, .6), '~slit': (0, .3)}),
-    'allen': dict(lim={'~corner': (.15, .4), '~open': (.08, .2)}, F=dict(eiR=(310, 405), eoR=(220, 383), euR=(275, 380), elR=(272, 410), eiL=(432, 407), eoL=(522, 380), euL=(472, 377), elL=(475, 407), biR=(315, 333), bpR=(245, 306), boR=(200, 335), biL=(420, 330), bpL=(498, 313), boL=(550, 340), wingR=(311, 490), wingL=(434, 490),
+                  O=[(165, 500), (230, 660), (636, 560), (560, 680)], lim={'~corner': (.95, 1.1), '~open': (.34, .5), '~slit': (0, .2), 'nose/nose-scale-vert-incr': (-.2, .2), 'nose/nose-scale-depth-incr': (-1, -.5)}),
+    'allen': dict(round=.15, lim={'~corner': (.2, .4), '~open': (.15, .3), 'nose/nose-scale-vert-incr': (-.3, .1), 'mouth/mouth-lowerlip-volume-incr': (-.2, .15)}, F=dict(eiR=(310, 405), eoR=(220, 383), euR=(275, 380), elR=(272, 410), eiL=(432, 407), eoL=(522, 380), euL=(472, 377), elL=(475, 407), biR=(315, 333), bpR=(245, 306), boR=(200, 335), biL=(420, 330), bpL=(498, 313), boL=(550, 340), wingR=(311, 490), wingL=(434, 490),
                          tip=(370, 475), sub=(372, 520), mcR=(302, 598), mcL=(447, 598), ult=(378, 574), ulb=(378, 596), llt=(380, 606), llb=(380, 656), chb=(385, 728), etL=(612, 358), ebL=(588, 497), etR=(158, 360), ebR=(178, 495), top=(385, 50)),
                   S=dict(bpL=(155, 298), biL=(110, 318), boL=(215, 325), euL=(160, 360), elL=(160, 390), eoL=(195, 370), fh1=(118, 235), fh2=(108, 310), nas=(122, 365), tip=(88, 455), sub=(112, 505), ult=(108, 528), ulb=(135, 557), llb=(135, 610), mcL=(170, 560), chf=(164, 640), chb=(210, 680), etL=(447, 335), ebL=(400, 497), exL=(497, 390), top=(380, 48)),
                   O=[(190, 520), (205, 580), (245, 650), (300, 705), (580, 520), (565, 580), (530, 645), (470, 708)]),
@@ -39,7 +39,7 @@ LM = {
                    S=dict(tip=(193, 247), sub=(206, 268), ulb=(215, 298), eoL=(272, 208), mcL=(252, 385), llt=(222, 436), llb=(222, 452), chf=(232, 480), chb=(252, 497), ebL=(365, 343)),
                    O=[(296, 300), (300, 400), (330, 470), (530, 300)], on='curse')}
 U = 'expression/units/'
-MO = {'~open': (0, 1.), '~corner': (0, 1.1), '~slit': (0, .9), 'eyes/~-eye-height2-incr': (-.45, .5), 'mouth/mouth-scale-horiz-incr': (-1, 1), 'mouth/mouth-lowerlip-volume-incr': (-.4, .3), 'mouth/mouth-upperlip-volume-incr': (-.4, .25), 'nose/nose-scale-vert-incr': (-1, 1), 'nose/nose-scale-horiz-incr': (-1, 1), 'nose/nose-scale-depth-incr': (-1, .3), 'eyes/~-eye-scale-incr': (-1, 1)}
+MO = {'~open': (0, 1.), '~corner': (0, 1.1), '~slit': (0, .9), 'eyes/~-eye-height2-incr': (-.45, .5), 'mouth/mouth-scale-horiz-incr': (-1, 1), 'mouth/mouth-lowerlip-volume-incr': (-.4, .3), 'mouth/mouth-upperlip-volume-incr': (-.4, .25), 'nose/nose-scale-vert-incr': (-.5, .4), 'nose/nose-scale-horiz-incr': (-1, 1), 'nose/nose-scale-depth-incr': (-1, .3), 'eyes/~-eye-scale-incr': (-1, 1)}
 
 
 def named(k, race): return {'~open': U + race + '/mouth-open', '~corner': U + race + '/mouth-corner-puller', '~slit': U + race + '/eye-~-slit'}.get(k, k)
@@ -82,7 +82,8 @@ def solve(who):
         if not any(strip(k) in GR[g] for k in fk + sk): GR.pop(g)
     gof = {k: g for g, ks in GR.items() for k in ks}; gi = {g: i for i, g in enumerate(GR)}; single = sorted({strip(k) for k in fk + sk if strip(k) not in gof and k != 'top'}); si = {k: i for i, k in enumerate(single)}; Ng, Ns, No = len(GR), len(single), len(L['O']); MID = {g: [ID[k + 'L'] if k not in ONE else ID[k] for k in ks] for g, ks in GR.items()}
     face = np.where((hw > .8) & ~ear)[0]; oid = None; lo = np.array([MO[k][0] for k in names]); hi = np.array([MO[k][1] for k in names]); px = 480.
-    for k, r in L.get('lim', {}).items(): lo[names.index(k)], hi[names.index(k)] = r; smirk = 'asym' in L
+    for k, r in L.get('lim', {}).items(): lo[names.index(k)], hi[names.index(k)] = r
+    smirk = 'asym' in L
     def parts(x): i = n + 12; return x[:n], x[n:i].reshape(2, 6), x[i:i + 5 * Ng].reshape(-1, 5), x[i + 5 * Ng:i + 5 * Ng + 3 * Ns].reshape(-1, 3), x[i + 5 * Ng + 3 * Ns:-2], x[-2:]
     def shape(w): return X + np.tensordot(w, G, 1) if n else X
     def off(k, Y, gp, sg, ex):
@@ -103,7 +104,7 @@ def solve(who):
     def res(x):
         w, c, gp, sg, oo, ex = parts(x); Y, (pf, ps) = pts(x); r = [(pf - [T[k] for k in fk]) * wt[0] / px, (ps - [Sd[k] for k in sk]) * wt[1] / px]
         if oid is not None: q = Y[oid].copy(); q[:, 0] += oo * np.sign(q[:, 0]); r.append((proj(q, c[0], 0) - L['O']) * [1, .1] / px)
-        return np.concatenate([a.ravel() for a in r] + [.015 * w, (gp * [.1, .1, .25, .08, .08]).ravel(), (sg * [.15, .15, .25]).ravel(), .15 * oo, .03 * ex, (c[:, :3] * [[.03, .03, .03], [.2, .2, .04]]).ravel()])
+        return np.concatenate([a.ravel() for a in r] + [.015 * w, (gp * [.1, .1, .25, .08, .08]).ravel(), (sg * [.2, .2, .35]).ravel(), L.get('round', .45) * oo, .03 * ex, (c[:, :3] * [[.03, .03, .03], [.2, .2, .04]]).ravel()])
     x = np.concatenate([np.zeros(n), [0, 0, 0, sc, 380, ty], [0, 0, 0, sc, 300, ty], np.zeros(5 * Ng + 3 * Ns + No + 2)])
     for it in range(4):
         b = np.full(len(x), np.inf); a = -b

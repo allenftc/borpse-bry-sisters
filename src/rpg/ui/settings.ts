@@ -2,10 +2,13 @@
 export interface UiSettings {
   uiScale: number; subtitles: boolean; subtitleSize: number; colourSafe: boolean; shake: number; minimap: boolean; nameplates: boolean;
   fps: boolean; sensitivity: number; invertY: boolean; touch: 'auto' | 'on' | 'off'; holdHints: boolean;
+  /** Vertical field of view in degrees while exploring. */
+  fov: number; calm: boolean;
 }
 export const UI_DEFAULTS: UiSettings = {
   uiScale: 1, subtitles: true, subtitleSize: 1, colourSafe: false, shake: 1, minimap: true, nameplates: true,
-  fps: false, sensitivity: 1, invertY: false, touch: 'auto', holdHints: true,
+  fps: false, sensitivity: 1, invertY: false, touch: 'auto', holdHints: true, fov: 62,
+  calm: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,
 };
 const KEY = 'borpse-rpg-ui';
 function load(): UiSettings {

@@ -60,6 +60,7 @@ export function SettingsScreen({ c }: { c: Ctx }) {
         <div className="sbody pn scroll">
           {tab === 'video' && <>
             <Row label="Graphics quality" hint="Takes effect now. Some things finish changing on the next load."><Seg<Quality> v={c.quality} on={quality} opts={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']]} /></Row>
+            <Row label="Field of view" hint="Wider sees more."><Slider label="Field of view" v={settings.fov} min={52} max={82} step={2} fmt={(v) => `${v}°`} on={set('fov')} /></Row>
             <Row label="Interface size"><Slider label="Interface size" v={settings.uiScale} min={0.75} max={1.35} on={set('uiScale')} /></Row>
             <Row label="Minimap"><Toggle label="Minimap" v={settings.minimap} on={set('minimap')} /></Row>
             <Row label="Enemy health bars" hint="Bosses always show theirs."><Toggle label="Enemy health bars" v={settings.nameplates} on={set('nameplates')} /></Row>
@@ -76,6 +77,7 @@ export function SettingsScreen({ c }: { c: Ctx }) {
           {tab === 'access' && <>
             <Row label="Subtitles"><Toggle label="Subtitles" v={settings.subtitles} on={set('subtitles')} /></Row>
             <Row label="Subtitle size"><Slider label="Subtitle size" v={settings.subtitleSize} min={0.8} max={1.8} on={set('subtitleSize')} /></Row>
+            <Row label="Reduced motion" hint="No screen shake, and the menus keep still."><Toggle label="Reduced motion" v={settings.calm} on={set('calm')} /></Row>
             <Row label="Screen shake"><Slider label="Screen shake" v={settings.shake} on={set('shake')} /></Row>
             <Row label="Colour-safe damage" hint="Swaps element colours for a set that stays distinct with colour blindness."><Toggle label="Colour-safe damage" v={settings.colourSafe} on={set('colourSafe')} /></Row>
             <div className="swatches">{Object.entries(settings.colourSafe ? DMG_SAFE : DMG_COLOR).filter(([k]) => k !== 'true').map(([k, v]) => <span key={k} style={{ color: v }}><Icon n={k as IconName} />{k}</span>)}</div>

@@ -514,6 +514,9 @@ export class Kenji implements PlayerApi {
     const f = this.ctx.physics.floorAt(x, z, this.pos.y + 1.5);
     const up = f.y - this.pos.y;
     if (!f.c || up < 0.5 || up > 2.05) return false;
+    // and nothing overhead: a roof is not a ledge
+    this.tmp.set(this.pos.x, this.pos.y + 0.5, this.pos.z);
+    if (this.ctx.physics.raycast(this.tmp, UP, up + 0.3) < up + 0.25) return false;
     // room to stand?
     this.tmp.set(x, f.y + 0.3, z);
     if (this.ctx.physics.raycast(this.tmp, UP, this.height) < this.height - 0.05) return false;

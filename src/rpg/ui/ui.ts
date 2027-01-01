@@ -177,8 +177,10 @@ export function createUi(): UiApi {
       c.input.sensitivity = settings.sensitivity;
       c.input.invertY = settings.invertY;
       const shake = c.vfx.shake.bind(c.vfx);
-      c.vfx.shake = (a, s) => { if (settings.shake > 0) shake(a * settings.shake, s); };
-      onSettings(() => { applyScale(); c.input.sensitivity = settings.sensitivity; c.input.invertY = settings.invertY; });
+      c.vfx.shake = (a, s) => { if (settings.shake > 0 && !settings.calm) shake(a * settings.shake, s); };
+      const calm = () => document.documentElement.classList.toggle('calm', settings.calm);
+      calm();
+      onSettings(() => { applyScale(); calm(); c.input.sensitivity = settings.sensitivity; c.input.invertY = settings.invertY; });
       addEventListener('resize', applyScale);
       hud.init(c);
       nav.init(c);
@@ -299,6 +301,10 @@ export function createUi(): UiApi {
     },
     lateUpdate(dt) {
       stageCamera.update(dt, c, api.menu);
+      // field of view goes through camera.zoom, which the follow camera leaves alone; staged shots keep their own framing
+      const t = (d: number) => Math.tan(THREE.MathUtils.degToRad(d / 2));
+      const zoom = api.menu === 'arsenal' || api.menu === 'title' || api.menu === 'dialogue' || store.s.cinematic ? 1 : t(62) / t(settings.fov);
+      if (c.camera.zoom !== zoom) { c.camera.zoom = zoom; c.camera.updateProjectionMatrix(); }
       hud.update(dt, api.menu);
     },
   };

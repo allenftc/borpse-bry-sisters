@@ -106,7 +106,7 @@ export class HumanActor implements ActorView {
       me.bind(this.skel, ID); me.updateMorphTargets(); me.userData.part = p;
       this.meshes.push(me); this.mats.push(m); this.extra.push(x); this.body.add(me);
     }
-    if (d.glow) for (const e of ['eyeL', 'eyeR']) { const h = halo(); h.position.z = d.headh * 0.12; this.bones[d.index[e]].add(h); this.halos.push(h); }
+    if (d.glow) for (const e of ['eyeL', 'eyeR']) { const h = halo(); h.position.z = d.headh * 0.08; this.bones[d.index[e]].add(h); this.halos.push(h); }
     this.placeSlots(d);
     this.setOpacity(this.opacity);
     this.acc = 0.001; this.step(0);
@@ -275,7 +275,7 @@ export class HumanActor implements ActorView {
       if (inf) for (let j = 0; j < names.length; j++) inf[j] = names[j] === 'blink' ? blink * (1 - curse) : names[j] === 'open' ? this.mouth * (1 - curse * 0.8) : names[j] === 'curse' ? curse : 0;
       this.extra[i].uGlow.value = curse * (1 + 0.12 * Math.sin(t * 5));
     }
-    for (const h of this.halos) { h.visible = curse > 0.05 && this.opacity > 0.3; h.scale.setScalar(d.headh * (0.3 + 0.03 * Math.sin(t * 5)) * curse); }
+    for (const h of this.halos) { h.visible = curse > 0.05 && this.opacity > 0.3; h.scale.setScalar(d.headh * (0.24 + 0.03 * Math.sin(t * 5)) * curse); }
     if (I.tongue) b[I.tongue].quaternion.setFromEuler(E.set(-this.spring.x * 0.5 + 0.03 * Math.sin(t * 1.7) + this.mouth * 0.06, 0, this.spring.z * 0.6 + 0.04 * Math.sin(t * 1.3)));
     if (I.tail !== undefined || I.tongue !== undefined) this.wobble(dt, I, t);
   }

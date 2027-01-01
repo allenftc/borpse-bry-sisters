@@ -1,4 +1,4 @@
-// Character viewer. ?ids=kenji,allen  turnaround of four views per character; &zoom=face  close-ups; &anim=walk&t=0.3  a pose; &lod=2
+// Character viewer. ?ids=kenji,allen  turnaround of four views per character; &zoom=face  close-ups; &anim=walk&t=0.3  a pose; &lod=2; &pose=blink,open,half  face morphs, one column each
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { ActorView, AnimName, CharId, Ctx } from '../src/rpg/core/types';
@@ -22,15 +22,16 @@ const as = ids.map((id) => { const a = chars.create(id, { seed: 1 }); if (q.has(
 while (as.some((a) => a instanceof HumanActor && !ready.has(a.id))) await new Promise((f) => setTimeout(f, 50));
 await new Promise((f) => setTimeout(f, 50));
 const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
-const YAW = (q.get('yaw') ?? (face ? '0,-40,-90' : '0,-90,180,90')).split(',').map(Number), anim = q.get('anim')?.split(',') as AnimName[] | undefined, ts = (q.get('t') ?? '0').split(',').map(Number);
+const YAW = (q.get('yaw') ?? (face ? '0,-40,-90' : '0,-90,180,90')).split(',').map(Number), pose = q.get('pose')?.split(','), anim = q.get('anim')?.split(',') as AnimName[] | undefined, ts = (q.get('t') ?? '0').split(',').map(Number);
 function draw(mask = false) {
-  const cols = anim ? anim.length * ts.length : YAW.length, rows = as.length, W = innerWidth / cols, H = innerHeight / rows; r.setScissorTest(true);
+  const cols = anim ? anim.length * ts.length : pose ? pose.length : YAW.length, rows = as.length, W = innerWidth / cols, H = innerHeight / rows; r.setScissorTest(true);
   if (mask) { scene.overrideMaterial = white; scene.background = new THREE.Color(0); r.toneMapping = THREE.NoToneMapping; floor.visible = false; }
   as.forEach((a, j) => {
     for (const b of as) { scene.add(b.root); b.root.visible = a === b; }
     for (let i = 0; i < cols; i++) {
       if (anim) { const n = anim[Math.floor(i / ts.length)], t = ts[i % ts.length]; a.stop(0); a.locomotion({ vx: 0, vz: 0, grounded: true }); if (n === ('loco' as AnimName)) { a.locomotion({ vx: 0, vz: t, grounded: true }); for (let k = 0; k < 40; k++) a.update(0.05); } else { a.play(n, { fade: 0, hold: true }); a.update(1e-5); a.update(t * 4); } } else if (q.has('rest') && a instanceof HumanActor) a.bind(); else if (a instanceof HumanActor) a.stand();
-      a.root.rotation.y = (anim ? Number(q.get('yaw') ?? 35) : YAW[i]) * Math.PI / 180; a.root.updateMatrixWorld(true);
+      if (pose) a.root.traverse((o) => { const m = o as THREE.Mesh, inf = m.morphTargetInfluences, names = m.userData.part?.morphs as string[] | undefined; if (inf && names) names.forEach((n, k) => { if (n !== 'curse') inf[k] = pose[i] === 'half' && n === 'open' ? 0.5 : pose[i] === n ? 1 : 0; }); });
+      a.root.rotation.y = (anim || pose ? Number(q.get('yaw') ?? (pose ? 0 : 35)) : YAW[i]) * Math.PI / 180; a.root.updateMatrixWorld(true);
       const d = a instanceof HumanActor ? ready.get(a.id)! : null, h = a.height, fov = 14, cam = new THREE.PerspectiveCamera(fov, W / H, 0.1, 50), hh = face && d ? d.headh * 1.75 : h * 1.16, y = face && d ? d.head[1] - d.headh * 0.04 : h * 0.5, dist = hh / 2 / Math.tan((fov * Math.PI) / 360) / Math.min(1, (W / H) / (face ? 1 : 0.62));
       cam.position.set(0, y + (face ? 0 : h * 0.12), dist); cam.lookAt(0, y, 0); key.position.set(-1.3, h * 0.6 + 2.6, 3); key.target.position.set(0, h * 0.5, 0);
       const vy = innerHeight - (j + 1) * H; r.setViewport(i * W, j * H, W, H); r.setScissor(i * W, j * H, W, H); void vy; r.render(scene, cam);

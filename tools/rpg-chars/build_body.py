@@ -23,7 +23,7 @@ def make(spec, extra=None, full=False):
     from landfit import frame
     rig.face = frame(out, W, rig); L = spec.get('land')
     if L and not L['on']: out, D, rig.J = likeness(out, W, rig, L), {k: likeness(x, W, rig, L) for k, x in D.items()}, likeness(rig.J, None, rig, L)
-    if L and spec.get('soft') and not L['on']: out, D = soften(out, W, rig, spec['soft']), {k: soften(x, W, rig, spec['soft']) for k, x in D.items()}
+    if L and spec.get('soft') and not L['on']: out, D = soften(out, W, rig, 5), {k: soften(x, W, rig, 5) for k, x in D.items()}
     return (out, W.copy(), rig, D) if extra is not None else (out, W.copy(), rig)
 
 

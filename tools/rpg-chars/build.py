@@ -19,7 +19,8 @@ def assemble(name):
     sp = CHARS[name]; race = max(sp['macro'].get('race', {'caucasian': 1}).items(), key=lambda x: x[1])[0]; race = race if race in ('african', 'asian') else 'caucasian'; e = U + race
     mor = {'blink': {e + '/eye-~-closure': 1.0 if not sp.get('squint') else .8}, 'open': {e + '/mouth-open': .55}}
     for k, t in sp.get('extra', {}).items(): mor[k] = t
-    v, W, rig, D = make(sp, mor | ({'_o': {e + '/mouth-open': 1.}} if 'stretch' in sp else {})); stretch(sp, v, D, W, rig) if 'stretch' in sp else 0; head = Hr.Head(v, W, rig); d = Dresser(v, W, rig, sp); sp['dress'](d)
+    v, W, rig, D = make(sp, mor | ({'_o': {e + '/mouth-open': 1.}} if 'stretch' in sp else {})); stretch(sp, v, D, W, rig) if 'stretch' in sp else calibrate(v, D, rig); head = Hr.Head(v, W, rig); d = Dresser(v, W, rig, sp); sp['dress'](d)
+    if 'curse' in D: d.hide[:mh.NB] &= (v - D['curse'])[:mh.NB, 1] < .004 * sp['height']  # skin that the jaw drags along stays
     fp = Fc.face_parts(v, W, rig, D, sp); skin, sm = Fc.skin_mesh(v, W, D, d.hide); u = d.u; sk = sp['skin']
     img = Image.open(mh.ARA + f'textures/skin_{sk["tex"]}.jpg').convert('RGB'); img = Fc.grade(img, sk['tone'], sk.get('sat', 1), sk.get('blur', 0), sk.get('contrast', 1)); size = sk.get('size', 1024); im, uv = Fc.atlas(skin, img, size); skin.a['uv'] = uv; corner = np.array([1 - 8 / size, 8 / size]); hs = np.asarray(sk['tone'], float)
     im.paste(tuple(int(c * 255) for c in hs), (size - 20, size - 20, size, size)); tone = hs ** 2.2
@@ -51,9 +52,27 @@ def assemble(name):
 def hm_cap(H): return Mesh(H.v, H.t, {'nrm': H.a['nrm']})
 
 
+def calibrate(v, D, rig):
+    """Blink stops where the lids meet and talking opens a modest gap, whatever the solved face looks like."""
+    from landfit import ID, V0
+    H = rig.face[1]; g = s = 0
+    for side in ('left', 'right'):
+        i, d = mh.tb(f'expression/units/caucasian/eye-{side}-closure'); n = np.linalg.norm(d, axis=1); k = n.argmax(); u = i[k]; still = np.ones(mh.NB, bool); still[i[n > .3 * n.max()]] = False; lids = np.where(still)[0]
+        lo = lids[np.linalg.norm(V0[lids] - V0[u] - d[k], axis=1).argmin()]; g += v[u][1] - v[lo][1]; s += v[u][1] - D['blink'][u][1]
+    D['blink'] = v + (D['blink'] - v) * np.clip(1.04 * g / max(s, 1e-5), .2, 1.15)
+    u, l = ID['ulb'], ID['llt']; gap = lambda p: p[u][1] - p[l][1]; g = gap(v); D['open'] = v + (D['open'] - v) * np.clip(np.clip(.1 * H - g, .026 * H, .05 * H) / max(gap(D['open']) - g, 1e-5), .1, 1); i = lining(v, rig); D['open'][i] = v[i] + (D['open'][i] - v[i]) * .8
+
+
+def lining(v, rig):
+    """Vertices of the mouth cavity behind the lips."""
+    o, h = rig.face; n = raster.normals(v[:mh.NB], raster.quads(mh.group('body')[0])); q = (v[:mh.NB] - o) / h; r = q - [0, .47, .15]
+    return np.where(((n * r).sum(1) < 0) & (np.abs(q[:, 0]) < .2) & (q[:, 1] > .25) & (q[:, 1] < .6) & (q[:, 2] > 0) & (q[:, 2] < .36))[0]
+
+
 def stretch(sp, v, D, W, rig):
     """Drag the open jaw far down for the cursed face."""
-    d = D.pop('_o') - v; w = np.clip(-d[:, 1] / np.percentile(-d[:mh.NB, 1], 99.7), 0, 1); w[:mh.NB] = smooth(w[:mh.NB], raster.quads(mh.group('body')[0]), 3, .5); H = sp['stretch'] * .14 * sp['height']; c = D['curse']; c[:, 1] -= H * w; c[:, 2] += .1 * H * w; c[:, 0] += v[:, 0] * .38 * w * (np.abs(v[:, 0]) < .5 * .14 * sp['height'] * 1.6)
+    d = D.pop('_o') - v; w = np.clip(-d[:, 1] / np.percentile(-d[:mh.NB, 1], 99.7), 0, 1); w[:mh.NB] = smooth(w[:mh.NB], raster.quads(mh.group('body')[0]), 3, .5); o, h = rig.face; q = (v - o) / h; w *= 1 - np.clip((q[:, 1] - .5) / .015, 0, 1) * np.clip((.11 - np.abs(q[:, 0])) / .05, 0, 1) * (q[:, 2] > .3); H = sp['stretch'] * .14 * sp['height']; c = D['curse']; c[:, 1] -= H * w; c[:, 2] += .1 * H * w; c[:, 0] += v[:, 0] * .38 * w * (np.abs(v[:, 0]) < .5 * .14 * sp['height'] * 1.6)
+    i = lining(v, rig); c[i, 0] *= .8; c[i, 1] += .03 * h * w[i]
     if sp.get('land'): from build_body import likeness; D['curse'] = likeness(c, W, rig, sp['land'])
 
 
