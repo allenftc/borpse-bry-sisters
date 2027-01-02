@@ -66,7 +66,7 @@ function Loadout({ c, open }: { c: Ctx; open: (id: string) => void }) {
           <div className="lvl"><span className="big">{c.player.playerLevel()}</span><div><b>Kenji</b><span>Level {c.player.playerLevel()} sister</span></div></div>
           <h4 className="sec">Suit</h4>
           <Sheet rows={sheet} />
-          {abil.length > 0 && <><h4 className="sec">Abilities</h4><ul className="abl">{abil.map((x, i) => <li key={i}><span className="gi"><Glyph i={x.icon ?? ''} /></span><div><b>{x.name}<em>{x.cost}</em></b>{(x.desc ?? abilityDesc(a, i)) && <span>{x.desc ?? abilityDesc(a, i)}</span>}</div></li>)}</ul></>}
+          {abil.length > 0 && <><h4 className="sec">Abilities</h4><p className="more"><button className="btn ghost sm" onClick={() => c.ui.open('handbook', { value: 'moves' })}>Combos and abilities explained</button></p><ul className="abl">{abil.map((x, i) => <li key={i}><span className="gi"><Glyph i={x.icon ?? ''} /></span><div><b>{x.name}<em>{x.cost}</em></b>{(x.desc ?? abilityDesc(a, i)) && <span>{x.desc ?? abilityDesc(a, i)}</span>}</div></li>)}</ul></>}
           <h4 className="sec">Weapon damage</h4>
           <Dmg map={a.weaponDamage('melee')} label={a.gear[a.equipped.melee]?.name ?? 'Melee'} />
           <Dmg map={a.weaponDamage('ranged')} label={a.gear[a.equipped.ranged]?.name ?? 'Ranged'} />

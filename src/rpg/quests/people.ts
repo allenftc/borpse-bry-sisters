@@ -196,7 +196,7 @@ export const PEOPLE: NpcDef[] = [
     bye: 'Chickpeas be with you.',
   },
   {
-    id: 'baba', char: 'babaganoush', region: 'kebab', at: 'babaganoush', anim: 'sit',
+    id: 'baba', char: 'babaganoush', region: 'kebab', at: 'babaganoush', anim: 'idle',
     hi: () => (free() ? say('baba', 'A wise man said: the crown is heavy. A wiser man sat down.') : say('baba', 'Sit, small one. The spice listens before it speaks.', 'I am Baba Ganoush. I have been smoked. I have been mashed. I am still here.')),
     barks: ['Cumin is the handshake of the spice world.', 'Three things cannot be hidden: the sun, the moon, and garlic.', 'I knew the last king. He was shorter, and a potato.'],
     shop: SHOPS.baba,

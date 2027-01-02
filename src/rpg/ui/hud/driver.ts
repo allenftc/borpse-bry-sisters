@@ -1,3 +1,4 @@
+import { ABILITY_GUIDE } from '../../combat/guide';
 import type { GfxExtra } from '../../world/gfx';
 import * as THREE from 'three';
 import { REGIONS } from '../../core/layout';
@@ -593,7 +594,7 @@ export class HudDriver {
     const sig = a.map((x) => x.id).join() + c.input.device;
     if (sig !== this.abilSig) {
       this.abilSig = sig;
-      h.abil.html(a.slice(0, 4).map((x, i) => `<div class="ab" title="${esc(x.name)}"><div class="face"><div class="in">${glyphHtml(x.icon)}</div><div class="cd"></div><b class="t"></b></div><span class="cost"></span><kbd>${esc(c.input.label((['ability1', 'ability2', 'ability3', 'ability4'] as const)[i]))}</kbd></div>`).join('') + ' '.repeat(this.abilN++ % 2));
+      h.abil.html(a.slice(0, 4).map((x, i) => `<div class="ab" title="${esc(`${x.name}: ${ABILITY_GUIDE[x.id]?.does ?? ''}`)}"><div class="face"><div class="in">${glyphHtml(x.icon)}</div><div class="cd"></div><b class="t"></b></div><span class="cost"></span><kbd>${esc(c.input.label((['ability1', 'ability2', 'ability3', 'ability4'] as const)[i]))}</kbd></div>`).join('') + ' '.repeat(this.abilN++ % 2));
       this.ab = [...h.abil.el.children].map((e) => ({ el: new Cell(e as HTMLElement), t: new Cell(e.querySelector<HTMLElement>('.t')!), cost: new Cell(e.querySelector<HTMLElement>('.cost')!), cd: new Cell(e.querySelector<HTMLElement>('.cd')!), was: true }));
     }
     for (let i = 0; i < this.ab.length; i++) {

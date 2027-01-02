@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { Ctx, QuestView } from '../../core/types';
+import { ABILITIES } from '../../combat/abilities';
+import { ABILITY_GUIDE, combosOf, comboTable, type Line } from '../../combat/guide';
 import { ANCHORS } from '../../core/layout';
 import * as Q from '../../quests';
 import { Confirm, Screen } from '../Common';
-import { Icon } from '../icons';
+import { Glyph, Icon } from '../icons';
 import { useUi } from '../store';
 import { cx, fmt, regionName, usePoll } from '../util';
 
@@ -107,25 +109,85 @@ export function Journal({ c }: { c: Ctx }) {
   );
 }
 
+type Kit = { equipped: Record<string, string>; gear: Record<string, { name: string; icon: string; desc: string; kind: string; slot: string } | undefined>; ownedGear: { id: string }[]; stance(): string | null };
+const FORMS: [string, Parameters<Ctx['input']['label']>[0][], string][] = [
+  ['The Falling Ham', ['light', 'light', 'heavy'], ''], ['The Slippery Customer', ['light', 'dodge', 'light'], ''], ['Belly of the Beast', ['jump', 'heavy'], 'Press heavy while you are still high up.'],
+];
+function Combo({ c, l }: { c: Ctx; l: Line }) {
+  return (
+    <li className="cb">
+      <b>{l.name}</b><span>{l.how}</span>
+      <div className="ks">
+        {l.lead.map((k) => <span key={k} className="k1 hold"><kbd>{c.input.label(k)}</kbd><em>{k === 'forward' ? 'hold' : 'then'}</em></span>)}
+        {l.hits.map((h, i) => <span key={i} className="k1"><kbd>{c.input.label(h.key)}</kbd><em>{h.name}</em>{h.dmg && <i>{h.dmg}</i>}{h.notes.map((n) => <small key={n}>{n}</small>)}</span>)}
+      </div>
+    </li>
+  );
+}
+/** Every combo for the weapon in hand, and what every suit's abilities do. */
+function Moves({ c }: { c: Ctx }) {
+  const a = c.arsenal as unknown as Kit, now = a.equipped.suit;
+  const suits = Object.keys(ABILITIES).sort((x, y) => Number(y === now) - Number(x === now));
+  const pages = [{ id: 'combos', icon: '', t: 'Combos', s: a.gear[a.equipped.melee]?.name ?? '' }, { id: 'counter', icon: '', t: 'The combo counter', s: 'And when to spend it' },
+    ...suits.map((s) => ({ id: s, icon: a.gear[s]?.icon ?? '', t: a.gear[s]?.name ?? s, s: s === now ? 'Abilities, wearing it now' : a.ownedGear.some((o) => o.id === s) ? 'Abilities' : 'Abilities, not yours yet' }))];
+  const [sel, setSel] = useState('combos');
+  const w = a.gear[a.equipped.melee], st = a.stance(), passive = a.gear[sel]?.desc.match(/Passive, ([^:]+): (.*)$/);
+  return (
+    <div className="split wide">
+      <div className="rows scroll">{pages.map((p) => (
+        <button key={p.id} className={cx('row-i', p.id === sel && 'sel')} data-autofocus={p.id === sel || undefined} onClick={() => { setSel(p.id); c.audio.sfx('ui_page'); }} onFocus={() => setSel(p.id)}>
+          <span className="gi">{p.icon ? <Glyph i={p.icon} /> : <Icon n={p.id === 'combos' ? 'melee' : 'handbook'} />}</span><span className="gt"><b>{p.t}</b><span>{p.s}</span></span><span />
+        </button>
+      ))}</div>
+      <div className="detail paper scroll" key={sel}>
+        {sel === 'combos' ? <>
+          <h3>{w?.name ?? 'Melee'}{st ? `, ${st} stance` : ''}</h3>
+          <p>Press the keys in order, one after the other. The percentage is how hard that hit is compared with a plain one. Equip another weapon to see its moves here.</p>
+          <ul className="cbs">{combosOf(w?.kind ?? 'tusks', st).map((l) => <Combo key={l.id} c={c} l={l} />)}
+            <li className="cb"><b>Parry and finisher</b><span>Press block just as a hit lands. The attacker is left open: attack them for a finisher worth several hits.</span>
+              <div className="ks"><span className="k1"><kbd>{c.input.label('block')}</kbd><em>on impact</em></span><span className="k1"><kbd>{c.input.label('light')}</kbd><em>Finisher</em></span></div></li>
+          </ul>
+          <h3>Trout's three forms</h3>
+          <p>For the trial at the dojo. Stand on the sand and press each key within a second and a half of the last one.</p>
+          <ul className="cbs">{FORMS.map(([n, ks, h]) => <li key={n} className="cb"><b>{n}</b>{h && <span>{h}</span>}<div className="ks">{ks.map((k, i) => <span key={i} className="k1"><kbd>{c.input.label(k)}</kbd></span>)}</div></li>)}</ul>
+        </> : sel === 'counter' ? <>
+          <h3>The combo counter</h3>
+          <p>Every melee hit adds one. Parries, finishers and some abilities add more. Stop hitting for a few seconds and it drops to nothing.</p>
+          <p>Light hits stay as strong as they were, but crit and set off statuses a little more often. Heavy attacks get far stronger, and a heavy that connects spends most of the counter.</p>
+          <p><b>So: build it with light hits, then spend it with one heavy on something that matters.</b></p>
+          <ul className="need">{comboTable().map((r) => <li key={r.step}><span>{r.hits} hits<em> ×{r.step}</em></span><b>heavy does {r.heavy.toFixed(1)}×</b></li>)}</ul>
+        </> : <>
+          <h3>{a.gear[sel]?.name}</h3>
+          {passive && <p><b>{passive[1]}</b> (always on): {passive[2]}</p>}
+          <ul className="cbs">{(ABILITIES[sel] ?? []).map((x, i) => (
+            <li key={x.id} className="cb ab1"><kbd>{c.input.label((['ability1', 'ability2', 'ability3', 'ability4'] as const)[i])}</kbd><div><b><Glyph i={x.icon} /> {x.name}</b><em className="cst">{x.cost} energy, ready again after {x.cd} s</em><p>{ABILITY_GUIDE[x.id]?.does}</p><p className="tp">{ABILITY_GUIDE[x.id]?.use}</p></div></li>
+          ))}</ul>
+          <p className="meta">Energy drops from enemies and comes back with perfect dodges. Mods change strength, reach, duration and cost; these are the plain figures.</p>
+        </>}
+      </div>
+    </div>
+  );
+}
+
 export function Handbook({ c }: { c: Ctx }) {
   const first = useUi((s) => s.data.value) as string | undefined;
-  const [tab, setTab] = useState<'tips' | 'lore'>('tips');
+  const [tab, setTab] = useState<'moves' | 'tips' | 'lore'>(first && first !== 'moves' ? 'tips' : 'moves');
   const [sel, setSel] = useState(first ?? '');
   const tips = c.quests.handbook(), lore = c.quests.lore();
-  const list = tab === 'tips' ? tips.map((t) => ({ id: t.id, title: t.title, text: t.text, open: t.unlocked, sub: t.unlocked ? '' : 'Not explained yet' }))
+  const list = tab !== 'lore' ? tips.map((t) => ({ id: t.id, title: t.title, text: t.text, open: t.unlocked, sub: t.unlocked ? '' : 'Not explained yet' }))
     : lore.map((l) => ({ id: l.id, title: l.title, text: l.text, open: l.found, sub: l.found ? regionName(l.region) : `Somewhere in ${regionName(l.region)}` }));
   const cur = list.find((x) => x.id === sel && x.open) ?? list.find((x) => x.open);
   return (
     <Screen c={c} menu="handbook" title="Handbook">
-      <nav className="sub" data-subtabs>{([['tips', `Kingger's notes ${tips.filter((t) => t.unlocked).length}/${tips.length}`], ['lore', `Lost pages ${lore.filter((l) => l.found).length}/${lore.length}`]] as const).map(([k, l]) => <button key={k} aria-selected={k === tab} data-autofocus={(k === tab && !cur) || undefined} onClick={() => { setTab(k); setSel(''); c.audio.sfx('ui_tab'); }}>{l}</button>)}</nav>
-      <div className="split">
+      <nav className="sub" data-subtabs>{([['moves', 'Moves and abilities'], ['tips', `Kingger's notes ${tips.filter((t) => t.unlocked).length}/${tips.length}`], ['lore', `Lost pages ${lore.filter((l) => l.found).length}/${lore.length}`]] as const).map(([k, l]) => <button key={k} aria-selected={k === tab} data-autofocus={(k === tab && !cur) || undefined} onClick={() => { setTab(k); setSel(''); c.audio.sfx('ui_tab'); }}>{l}</button>)}</nav>
+      {tab === 'moves' ? <Moves c={c} /> : <div className="split">
         <div className="rows scroll">{list.map((x) => (
           <button key={x.id} className={cx('row-i', x.id === cur?.id && 'sel', !x.open && 'dim')} disabled={!x.open} data-autofocus={x.id === cur?.id || undefined} onClick={() => { setSel(x.id); c.audio.sfx('ui_page'); }} onFocus={() => setSel(x.id)}>
             <span className="gi"><Icon n={x.open ? 'handbook' : 'lock'} /></span><span className="gt"><b>{x.open ? x.title : '???'}</b>{x.sub && <span>{x.sub}</span>}</span><span />
           </button>
         ))}</div>
         <div className="detail paper scroll">{cur ? <><h3>{cur.title}</h3>{cur.text.split('\n').map((p, i) => <p key={i}>{p}</p>)}</> : <p>Blank so far. Pages turn up where people have been careless.</p>}</div>
-      </div>
+      </div>}
     </Screen>
   );
 }

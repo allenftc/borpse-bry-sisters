@@ -20,7 +20,7 @@ export const FOLK = (): NpcDef[] => [
   f('k3', 'kebabM2', 'kebab', ['kebabPlaza', 6, 14], L.kebab, 'Tax Payer', 9, 13),
   f('k4', 'kebabF2', 'kebab', ['spiceQuarter', 8, 6], L.kebab, 'Spice Weigher', 5, 14),
   f('k5', 'kebabM1', 'kebab', ['spiceQuarter', -10, -6], L.kebab, 'Onion Monger', 6, 15),
-  f('k6', 'kebabF1', 'kebab', ['tzatziki', -10, 8], L.kebab, 'Carpet Haggler', 5, 16),
+  f('k6', 'kebabF1', 'kebab', ['tzatziki', -6, 12], L.kebab, 'Carpet Haggler', 5, 16),
   f('k7', 'kebabM2', 'kebab', ['sauceWell', 10, 10], L.kebab, 'Well Keeper', 5, 17),
   f('p1', 'villagerM1', 'puyallup', ['mayorapple', 8, 8], L.town, 'Puyallup Man', 10, 21),
   f('p2', 'villagerF1', 'puyallup', ['mayorapple', -2, -14], L.town, 'Puyallup Woman', 9, 22),

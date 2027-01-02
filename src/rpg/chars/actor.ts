@@ -15,6 +15,7 @@ const FISTS = new Set<AnimName>(['punch', 'kick', 'headbutt', 'combatIdle', 'com
 const SLOTS: AttachSlot[] = ['handR', 'handL', 'back', 'hip', 'head'];
 const clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp, smooth = THREE.MathUtils.smoothstep;
 const L = newPose(), A = newPose(), B = newPose(), E = new THREE.Euler(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4(), ID = new THREE.Matrix4();
+const HQ = new THREE.Quaternion(), TURN = new THREE.Quaternion(), HP = new THREE.Vector3(), U = new THREE.Vector3(), OUT = new THREE.Vector3(), DIR = new THREE.Vector3();
 const QP = new THREE.Quaternion(), MP = new THREE.Matrix4();
 let MASK: Float32Array | null = null;
 /** Shared by all actors, set once per frame by chars.ts. */
@@ -33,6 +34,53 @@ function halo(): THREE.Sprite {
     haloMat = new THREE.SpriteMaterial({ map: t, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
   }
   return new THREE.Sprite(haloMat);
+}
+
+interface Solid { bone: number; c: THREE.Vector3; r: number; at: THREE.Vector3 }
+const SOLIDS = new Map<CharData, { bone: number; c: THREE.Vector3; r: number }[]>();
+/** Head, chest and belly as balls, measured from the model. */
+function solids(d: CharData): Solid[] {
+  let l = SOLIDS.get(d);
+  if (!l) {
+    l = [{ bone: d.index.head, c: new THREE.Vector3(d.head[0], d.head[1], d.head[2]), r: d.headh * 0.47 }];
+    const y = (n: string) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(d.inv[d.index[n]]).invert()).y;
+    const lo = y('hips'), hi = y('chest');
+    l.push({ bone: d.index.neck, c: new THREE.Vector3(0, y('neck'), d.head[2] * 0.4), r: d.headh * 0.3 });
+    for (const [bone, at] of [['hips', lo + (hi - lo) * 0.25], ['chest', hi]] as const) {
+      let z0 = 1e9, z1 = -1e9;
+      for (const p of d.parts) {
+        if (p.name !== 'cloth' && p.name !== 'skin') continue;
+        const a = p.lods[0].attributes.position;
+        for (let i = 0; i < a.count; i++) if (Math.abs(a.getY(i) - at) < 0.05 * d.height && Math.abs(a.getX(i)) < 0.05 * d.height) { const z = a.getZ(i); if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      }
+      if (z1 > z0) l.push({ bone: d.index[bone], c: new THREE.Vector3(0, at, (z0 + z1) / 2), r: Math.min((z1 - z0) / 2, 0.2 * d.height) });
+    }
+    SOLIDS.set(d, l);
+  }
+  return l.map((s) => ({ ...s, at: new THREE.Vector3() }));
+}
+interface Rod { a: number; b: number; r: number }
+const RODS = new WeakMap<THREE.Object3D, Rod | null>();
+/** The long thin part of something held, along the grip's +Y; null for guns, shields and empty hands. */
+function rodOf(o: THREE.Object3D): Rod | null {
+  // gear swaps what is inside a fixed holder
+  const k = o.children.length === 1 && !(o as THREE.Mesh).isMesh ? o.children[0] : o;
+  let r = RODS.get(k);
+  if (r === undefined) {
+    const box = new THREE.Box3(), b = new THREE.Box3(), m = new THREE.Matrix4();
+    k.traverse((q) => {
+      const g = (q as THREE.Mesh).geometry;
+      if (!g) return;
+      if (!g.boundingBox) g.computeBoundingBox();
+      m.identity();
+      for (let p: THREE.Object3D | null = q; p; p = p === o ? null : p.parent) { p.updateMatrix(); m.premultiply(p.matrix); }
+      box.union(b.copy(g.boundingBox!).applyMatrix4(m));
+    });
+    const s = box.getSize(new THREE.Vector3()), side = Math.max(s.x, s.z);
+    r = !box.isEmpty() && s.y > 0.25 && s.y > side * 1.8 ? { a: Math.min(0, box.min.y), b: Math.max(0, box.max.y), r: Math.min(0.06, side * 0.3) } : null;
+    RODS.set(k, r);
+  }
+  return r;
 }
 
 /** Nearest body when somebody's own file cannot be had. */
@@ -108,6 +156,7 @@ export class HumanActor implements ActorView {
     }
     if (d.glow) for (const e of ['eyeL', 'eyeR']) { const h = halo(); h.position.z = d.headh * 0.08; this.bones[d.index[e]].add(h); this.halos.push(h); }
     this.placeSlots(d);
+    this.solid = solids(d);
     this.setOpacity(this.opacity);
     this.acc = 0.001; this.step(0);
   }
@@ -228,6 +277,69 @@ export class HumanActor implements ActorView {
     for (let i = 0; i < NB; i++) b[mp[i]].quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]);
     b[0].position.set(d.offset[0] + P.h[0] * d.leg, d.offset[1] + P.h[1] * d.leg, d.offset[2] + P.h[2] * d.leg);
     this.details(dt, d, full, up);
+    if (this.lod < 2) this.clearance(dt, d);
+  }
+
+  /** Round shapes standing in for head and trunk: bone, centre in bind space, radius. */
+  private solid: Solid[] = [];
+  private fix = { handR: new THREE.Quaternion(), handL: new THREE.Quaternion() };
+  /**
+   * The clips were acted by somebody slimmer with a smaller head. Turns whatever is held in the grip just far enough that
+   * blades and shafts pass beside the face and belly.
+   */
+  private clearance(dt: number, d: CharData) {
+    let ready = false;
+    for (const k of ['handR', 'handL'] as const) {
+      const o = this.held[k], slot = this.slots[k], base = (slot.userData.base ??= slot.quaternion.clone()) as THREE.Quaternion;
+      const rod = o ? rodOf(o) : null;
+      if (!rod) { if (this.fix[k].w < 0.99999) { this.fix[k].identity(); slot.quaternion.copy(base); } continue; }
+      if (!ready) { ready = true; for (const s of this.solid) { const b = this.bones[s.bone]; b.updateWorldMatrix(true, false); s.at.copy(s.c).applyMatrix4(MP.multiplyMatrices(b.matrixWorld, d.inv[s.bone])); } }
+      const hand = slot.parent!;
+      hand.updateWorldMatrix(true, false);
+      const sc = hand.getWorldScale(V).y; hand.getWorldQuaternion(HQ);
+      HP.copy(slot.position).applyMatrix4(hand.matrixWorld);
+      U.set(0, 1, 0).applyQuaternion(Q.multiplyQuaternions(HQ, base)); TURN.identity();
+      if (rod.a > -0.3) {
+        // one hand: fan it out from the clip's own angle towards straight away from the chest, and stop at the first clear one
+        const ch = this.solid[this.solid.length - 1].at;
+        OUT.set(HP.x - ch.x, 0, HP.z - ch.z); if (OUT.lengthSq() < 1e-6) OUT.set(0, 0, 1);
+        OUT.normalize(); OUT.y = clamp(U.y, -0.5, 0.6); OUT.normalize();
+        QP.setFromUnitVectors(U, OUT);
+        let best = 1e9;
+        for (let n = 0; n <= 10 && best > 0.004 * sc; n++) {
+          Q.identity().slerp(QP, n / 10);
+          DIR.copy(U).applyQuaternion(Q);
+          let pen = 0;
+          for (const s of this.solid) {
+            const t = clamp(W.copy(s.at).sub(HP).dot(DIR), rod.a * sc, rod.b * sc);
+            // what is already inside at the grip itself does not count
+            const own = Math.max(0, (s.r + rod.r) * sc - HP.distanceTo(s.at));
+            pen = Math.max(pen, (s.r + rod.r) * sc - W.copy(HP).addScaledVector(DIR, t).distanceTo(s.at) - own);
+          }
+          if (pen < best - 1e-4) { best = pen; TURN.copy(Q); }
+        }
+      } else for (let n = 0; n < 6; n++) {
+        let worst = 0.002 * sc, ws: Solid | null = null, wt = 0;
+        for (const s of this.solid) {
+          // a grip inside the shape cannot be helped by turning: judge only from a little way out
+          const t = clamp(W.copy(s.at).sub(HP).dot(U), rod.a * sc, rod.b * sc);
+          if (Math.abs(t) < 0.05 * sc) continue;
+          const pen = (s.r + rod.r) * sc - W.copy(HP).addScaledVector(U, t).distanceTo(s.at);
+          if (pen > worst) { worst = pen; ws = s; wt = t; }
+        }
+        if (!ws) break;
+        // away from the centre of the shape, seen from the nearest point of the rod
+        W.copy(HP).addScaledVector(U, wt).sub(ws.at); W.addScaledVector(U, -W.dot(U));
+        if (W.lengthSq() < 1e-8) W.set(0, 0, 1).applyQuaternion(HQ);
+        V.copy(U).cross(W.normalize());
+        Q.setFromAxisAngle(V, Math.sign(wt) * Math.min(0.7, Math.atan2(worst, Math.abs(wt)) * 1.15));
+        U.applyQuaternion(Q); TURN.premultiply(Q);
+      }
+      // world turn -> the hand's own frame, eased so it never snaps
+      Q.copy(HQ).invert().multiply(TURN).multiply(HQ);
+      this.fix[k].slerp(Q, 1 - Math.exp(-dt * 26));
+      slot.quaternion.multiplyQuaternions(this.fix[k], base);
+    }
   }
 
   private run(a: Action | null, dt: number): Action | null {

@@ -78,6 +78,7 @@ export class Run {
     G.ctx.save.write();
   }
   update(dt: number) { for (let i = 0; i < this.objs.length; i++) if (!this.isDone(i)) this.objs[i].update?.(dt); }
+  text(i: number): string | null { return this.isDone(i) ? null : this.objs[i]?.text?.() ?? null; }
   pos(i: number): THREE.Vector3 | null { return this.isDone(i) ? null : this.objs[i]?.pos?.() ?? null; }
 }
 export const runs = new Map<string, Run>();
@@ -182,7 +183,7 @@ export function view(q: QuestDef): QuestView {
   const status: QuestView['status'] = !s ? (available(q) ? 'available' : 'locked') : s.st;
   let objectives: ObjectiveView[] = [];
   const r = runs.get(q.id);
-  if (status === 'active' && r) objectives = r.stage.o.map((o: Obj, i) => ({ text: o.text, have: r.have(i), need: needOf(o), done: r.isDone(i), pos: r.pos(i) }));
+  if (status === 'active' && r) objectives = r.stage.o.map((o: Obj, i) => ({ text: r.text(i) ?? o.text, have: r.have(i), need: needOf(o), done: r.isDone(i), pos: r.pos(i) }));
   else if (status === 'ready') objectives = [{ text: `Return to ${npcName(q.turnIn ?? q.giver)}`, have: 0, need: 1, done: false, pos: giverPos(q, true) }];
   else if (status === 'available') objectives = [{ text: `Speak to ${npcName(q.giver)}`, have: 0, need: 1, done: false, pos: giverPos(q, false) }];
   return { id: q.id, title: q.title, giver: npcName(q.giver), region: q.region, kind: q.kind, level: q.level, desc: q.desc, status, objectives, rewards: rewardText(q.reward), tracked: G.s.tracked === q.id };

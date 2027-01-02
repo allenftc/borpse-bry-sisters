@@ -1,7 +1,8 @@
 /** What quests and regions use besides `ctx.enemies`. */
 import * as THREE from 'three';
 import { ARENAS } from '../core/layout';
-import type { Ctx, Enemy, EnemyKind } from '../core/types';
+import type { ActorView, Ctx, Enemy, EnemyKind } from '../core/types';
+import { BOSSES } from './bosses';
 import { beginBoss, finishBoss } from './bosses/common';
 import type { Enemies } from './enemies';
 import type { Affix, Foe } from './foe';
@@ -15,7 +16,15 @@ export function setPatrol(e: Enemy, pts: THREE.Vector3[], speed?: number) { cons
 /** Passive enemies stroll about and never notice or fight you. */
 export function setPassive(e: Enemy, on: boolean) { const f = e as Foe; f.passive = on; if (on) { f.stopScript(); f.alerted = false; f.notice = 0; f.target = null; f.view.stop(); } }
 /** Put a boss in its arena and start the fight: intro line, banner, music, `boss:start`. */
-export function startBoss(ctx: Ctx, kind: EnemyKind, arenaId: ArenaId, level: number): Enemy { return beginBoss(ctx, kind, ARENAS[arenaId], arenaId, level); }
+export function startBoss(ctx: Ctx, kind: EnemyKind, arenaId: ArenaId, level: number, at?: THREE.Vector3): Enemy { return beginBoss(ctx, kind, ARENAS[arenaId], arenaId, level, at); }
+/** The boss as a bare actor, at fighting size, for the scenes around the fight. */
+export function bossActor(ctx: Ctx, kind: EnemyKind): ActorView | null {
+  const d = BOSSES[kind];
+  if (!d) return null;
+  const v = d.view(ctx, 0), s = d.scale ?? 1;
+  v.root.scale.multiplyScalar(s); v.root.userData.size = s;
+  return v;
+}
 /** Call the fight off (player fled or fell). Emits `boss:end` with won = false. */
 export function endBoss(ctx: Ctx) { finishBoss(ctx, false); }
 /** A ring of alerted enemies around a centre. */

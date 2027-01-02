@@ -276,7 +276,7 @@ export const MAIN: QuestDef[] = [
         ['kenji', "What's 'Nothing'?"],
         ['trout', 'Everyone asks that. Everyone fails that.'],
       ] }] },
-      { say: [['trout', 'Trial of the Fist! Show me the three forms, on the sand by the dojo. Slowly is fine. Sloppily is NOT.']],
+      { say: [['trout', 'Trial of the Fist! Show me the three forms, on the sand by the dojo. One move straight after the other. Dawdle and you start the form again.']],
         o: [{ t: 'seq', text: 'Perform the three forms at the dojo', at: 'dojo', r: 24, seqs: ['LLH', 'LDL', 'JS'], names: ['The Falling Ham (light, light, heavy)', 'The Slippery Customer (light, dodge, light)', 'Belly of the Beast (jump, then slam)'] }] },
       { say: [['trout', 'Trial of the Foot! Round the shore. The current does not wait and neither does my lunch.']],
         o: [{ t: 'race', text: 'Run the shore before the current', verb: 'Start the shore run', secs: 62, lose: ['trout', 'The river got there first! It always does! AGAIN!'], pts: [[-262, 352], [-258, 385], [-260, 412], [-278, 440], [-305, 458], [-278, 440], [-260, 412], [-258, 385], [-262, 352]] }] },
@@ -621,7 +621,7 @@ export const MAIN: QuestDef[] = [
       { o: [{ t: 'boss', kind: 'boss_earwhen', arena: 'hwangCourt', lv: 27, text: 'Face Earwhen at Hwang Court',
         intro: () => [
           { at: 'hwangCourt', from: [7, 1.2, 15], to: [4, 1.4, 10], look: [0, 2.4, 0], sec: 4, say: ['earwhen', 'Did somebody say… DINNER?'], on: () => { sfx('earwhen'); G.ctx.vfx.shake(0.6, 0.6); } },
-          { at: 'hwangManor', from: [-2, 4, 9], to: [-1, 4.5, 7], look: [0, 5, 0], sec: 3.6, say: ['allen', '*from the window, with popcorn* Ooh, it\'s starting.'] },
+          { at: 'hwangManor', from: [-1.6, 1.5, -1.4], to: [-1, 1.5, -2.8], look: [0, 1.2, -6], sec: 3.6, say: ['allen', '*from the porch, with popcorn* Ooh, it\'s starting.'] },
           { at: 'hwangCourt', from: [-1.5, 1.5, 4], to: [-1, 1.8, 3.4], look: [0, 2.6, 0], sec: 4, say: ['kingger', '*radio* Kenji. Aim for the ribs. I believe in you. I am also crying.'] },
         ],
         taunts: [['earwhen', "Hold still, I need to frost you!"], ['kingger', 'He flinched! Left side! LEFT SIDE!'], ['earwhen', 'Hee— no! NO! That doesn\'t COUNT! I wasn\'t READY!'], ['allen', '*crunch crunch* This is so much better than the radio.']],
@@ -631,7 +631,7 @@ export const MAIN: QuestDef[] = [
           return [
             { at: 'hwangCourt', from: [3, 1, 5], to: [2.4, 1.1, 4], look: [0, 1.2, 0], sec: 4, say: ['earwhen', 'Hee hee— stop— hee— okay! OKAY! I give! Hee. My… cream… has curdled…'] },
             { at: ['hwangCourt', -3, 3], from: [1.2, 1.7, 2.6], to: [0.9, 1.7, 2.1], look: [0, 1.55, 0], sec: 5, say: ['kingger', 'I CAME. I got OUT from under the DESK. Cabin nine is CLOSED, Earwhen! CABIN NINE IS CLOSED!'] },
-            { at: 'hwangManor', from: [-2, 4, 9], look: [0, 5, 0], sec: 3, say: ['allen', "…I'm going to need more popcorn. And a moat."] },
+            { at: 'hwangManor', from: [1.5, 1.5, -1.8], to: [1, 1.5, -2.8], look: [0, 1.2, -6], sec: 3, say: ['allen', "…I'm going to need more popcorn. And a moat."] },
           ];
         } }] },
       { o: [{ t: 'use', text: "Take the valve from Earwhen's tank", verb: 'Unscrew the valve', hold: 2, prop: 'valve', item: 'creamvalve', spots: [['hwangCourt', -6, 10]], sfx: 'valve', say: [['kenji', 'Psssssst. …That was fourteen years of pressure.']] }] },

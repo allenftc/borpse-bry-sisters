@@ -7,7 +7,7 @@ import { G, isFree } from './core';
 
 export type ArenaId = keyof typeof ARENAS;
 type EnemyMod = {
-  startBoss?: (ctx: Ctx, kind: EnemyKind, arena: ArenaId, level: number) => Enemy;
+  startBoss?: (ctx: Ctx, kind: EnemyKind, arena: ArenaId, level: number, at?: THREE.Vector3) => Enemy;
   setPatrol?: (e: Enemy, pts: THREE.Vector3[], speed?: number) => void;
   setPassive?: (e: Enemy, on: boolean) => void;
 };
@@ -41,9 +41,9 @@ export function spawnGroup(g: Group, at: { x: number; z: number }, o: { tag: str
 }
 export const alive = (tag: string) => { let n = 0; for (const e of G.ctx.enemies.list) if (e.tag === tag && e.alive) n++; return n; };
 
-export function startBoss(kind: EnemyKind, arena: ArenaId, level: number): Enemy | null {
+export function startBoss(kind: EnemyKind, arena: ArenaId, level: number, at?: THREE.Vector3): Enemy | null {
   const { ctx } = G;
-  if (mod.startBoss) return mod.startBoss(ctx, kind, arena, level) ?? null;
+  if (mod.startBoss) return mod.startBoss(ctx, kind, arena, level, at) ?? null;
   const a = ARENAS[arena];
   const e = ctx.enemies.spawn(kind, ctx.world.ground(a.x, a.z), { level, alerted: true, tag: 'boss' }) as Enemy | undefined;
   if (!e) return null;

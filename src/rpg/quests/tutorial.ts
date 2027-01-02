@@ -1,4 +1,5 @@
 /** Kingger explains everything: one-time cards driven by events, the handbook, and "Kingger, explain...". */
+import { ABILITIES } from '../combat/abilities';
 import { G, flag, questDone, questLive, type Opt, type Say } from './core';
 import { addTopics } from './npcs';
 
@@ -13,7 +14,9 @@ const E: Entry[] = [
   { id: 'melee', title: 'Hitting Things', ask: 'How does melee work?', keys: ['LMB', 'V'], after: () => true,
     card: 'Left click for a light chain. Middle click or V for a heavy. Jump and heavy to slam. Slide and hit to slide-attack.', text: 'Light attacks chain. Heavy attacks (middle click or V) hit hard, stagger, and spend your combo. Heavy while airborne is a ground slam. Attacking out of a slide is a slide attack. Each weapon has a stance mod that changes its chain.', talk: ['Light, light, light, HEAVY. Also: jump, then heavy. Gravity does half the work and charges nothing.'] },
   { id: 'combo', title: 'The Combo Counter', ask: 'What is the combo number?', after: q('q2_tusks'),
-    card: 'Keep hitting and the combo counter climbs. It multiplies damage, and heavy attacks cash it in.', text: 'Consecutive melee hits build a combo that multiplies damage and crit. It decays if you stop. A heavy attack consumes the whole stack for one enormous hit. Deciding when is the entire sport.', talk: ['The number goes up. The damage goes up. Then you spend it all on one enormous thump, like a lottery with better odds.'] },
+    card: 'Keep hitting and the counter climbs: x2 after 6 hits, x3 after 14. A heavy attack spends it for one enormous hit.', text: 'Every melee hit adds to the combo counter. It steps up to x2 after 6 hits, x3 after 14, x4 after 24, and so on up to x12.\nLight hits do not get stronger, but they crit and set off statuses a little more often. Heavy attacks get 55% stronger for every step: x3 is about double damage, x12 is seven times.\nA heavy that connects spends most of the counter, and it drops to nothing if you stop hitting for a few seconds. So: lights to build it, one heavy to spend it. Each weapon\'s strings are under Moves and abilities.', talk: ['The number goes up. Then you spend it all on one enormous thump, like a lottery with better odds.'] },
+  { id: 'moves', title: 'Where the Moves Are', ask: 'Where can I read about combos?', keys: ['Esc'], after: () => true,
+    card: 'Every combo for your weapon, and what each ability really does, is in the Handbook under Moves and abilities. Open it from the pause menu.', text: 'The first tab of this handbook lists every string your weapon has, key by key, and what all four abilities of every suit do. It changes with the weapon and stance mod you have equipped.', talk: ['I wrote every move down. There are pictures of keys. Page one.'] },
   { id: 'block', title: 'Block and Parry', ask: 'Can I block?', keys: ['B'], after: q('q2_tusks'),
     card: 'Hold B to block. Press it just as a hit lands to parry: the attacker is left open for a finisher.', text: 'Hold B to block the front. Tap it just before impact to parry, which opens the attacker for a finisher worth several normal hits. Glowing or grabbing attacks cannot be blocked. Dodge those.', talk: ['Press block at the exact moment of impact. Too early is blocking. Too late is eating it.'] },
   { id: 'ranged', title: 'Ranged Weapons', ask: 'How do I shoot?', keys: ['F', 'RMB', 'LMB', 'R'], after: q('q2_tusks'),
@@ -90,9 +93,14 @@ export function initTutorial() {
   const seen = (k: string) => { if (!flag(k)) G.s.flags[k] = 1; };
   offs.push(
     b.on('player:move', ({ kind }) => { teach(kind === 'dodge' ? 'dodge' : kind === 'slide' || kind === 'bulletJump' || kind === 'glide' ? 'move2' : 'move'); }),
-    b.on('player:attack', ({ kind }) => { teach(kind === 'ranged' ? 'ranged' : 'melee'); }),
+    b.on('player:attack', ({ kind }) => { teach(kind === 'ranged' ? 'ranged' : 'melee'); if (kind !== 'ranged') teach('moves'); }),
     b.on('player:parry', () => teach('block')),
-    b.on('player:ability', () => teach('energy')),
+    b.on('player:ability', ({ id }) => {
+      teach('energy');
+      // the first time each ability is used, say what it just did
+      const a = Object.values(ABILITIES).flat().find((x) => x.id === id);
+      if (a && !flag('abil.' + id)) { G.s.flags['abil.' + id] = 1; G.ctx.ui.toast(a.name, a.desc, a.icon); }
+    }),
     b.on('player:hit', () => { teach('dodge'); if (G.ctx.player.hp < G.ctx.player.maxHp * 0.6) teach('heal'); }),
     b.on('player:death', () => { seen('tut.died'); teach('revive'); }),
     b.on('combat:deal', ({ res, hit, target }) => {

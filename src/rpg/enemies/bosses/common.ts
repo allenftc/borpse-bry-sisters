@@ -12,7 +12,7 @@ export const TITLES: Partial<Record<EnemyKind, [string, string]>> = {
 };
 export const ADD = 'bossadd';
 
-export function beginBoss(ctx: Ctx, kind: EnemyKind, A: ArenaDef, arenaId: string, level: number): Enemy {
+export function beginBoss(ctx: Ctx, kind: EnemyKind, A: ArenaDef, arenaId: string, level: number, mark?: THREE.Vector3): Enemy {
   const E = ctx.enemies as Enemies, p = ctx.player.pos;
   if (E.boss) finishBoss(ctx, false);
   E.clear('boss'); E.clear(ADD);
@@ -20,11 +20,13 @@ export function beginBoss(ctx: Ctx, kind: EnemyKind, A: ArenaDef, arenaId: strin
   let dx = A.x - p.x, dz = A.z - p.z;
   const l = Math.hypot(dx, dz) || 1, k = l < 2 ? 0 : Math.min(A.r * 0.45, 11);
   dx /= l; dz /= l;
-  const at = new THREE.Vector3(A.x + dx * k, 0, A.z + dz * k);
+  const at = mark?.clone() ?? new THREE.Vector3(A.x + dx * k, 0, A.z + dz * k);
   at.y = ctx.physics.floorAt(at.x, at.z, p.y + 1.5).y;
   const f = E.spawn(kind, at, { level, tag: 'boss', leash: 999 });
   f.arena = { x: A.x, z: A.z, r: A.r };
   f.yaw = f.yawTo(p);
+  // already on stage in the scene before: no fading in
+  if (mark) { f.fade = 1; f.view.setOpacity(1); }
   f.mem.court = arenaId === 'hwangCourt' ? 1 : 0;
   E.boss = f;
   engage(f);

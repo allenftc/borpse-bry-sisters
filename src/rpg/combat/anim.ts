@@ -5,6 +5,8 @@ import type { Kenji } from './player';
 export class Anim {
   private natural = new Map<string, number>();
   private busyT = 0;
+  /** A pose held on its last frame, until the move it belongs to is over. */
+  private held = false;
   looping: AnimName | null = null;
   constructor(private p: Kenji) {}
   play(a: AnimName, seconds: number, layer: 'full' | 'upper' = 'full', hold = false) {
@@ -18,14 +20,20 @@ export class Anim {
     v.play(a, { speed: n / Math.max(0.05, seconds), layer, hold, fade: Math.min(0.1, seconds * 0.25) });
     this.busyT = seconds;
     this.looping = null;
+    this.held = hold;
   }
   loop(a: AnimName, layer: 'full' | 'upper' = 'full') {
     if (this.looping === a) return;
     this.looping = a;
+    this.held = false;
     this.busyT = 0;
     this.p.view.play(a, { loop: true, layer, fade: 0.12 });
   }
-  stop() { this.looping = null; this.busyT = 0; this.p.view.stop(0.14); }
+  stop() { this.looping = null; this.held = false; this.busyT = 0; this.p.view.stop(0.14); }
   get busy() { return this.busyT > 0; }
-  update(dt: number) { if (this.busyT > 0) this.busyT -= dt; }
+  update(dt: number) {
+    if (this.busyT > 0) this.busyT -= dt;
+    const m = this.p.mode;
+    if (this.held && this.busyT <= 0 && m !== 'slam' && m !== 'dead' && m !== 'cast') this.stop();
+  }
 }

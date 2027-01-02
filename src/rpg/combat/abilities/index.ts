@@ -68,6 +68,8 @@ const bellyMeteor = (k: Kenji) => {
     k.vel.set(0, 0, 0);
     if (f < 1) return true;
     k.pos.y = to.y + 0.05;
+    k.enter('cast', 0.34);
+    k.anim.play('jumpLand', 0.34);
     blast(k, k.pos.clone(), r, { blunt: 190, heat: 60 }, { stagger: 100, kb: 12, status: 0.6 });
     k.vfx.explosion(k.pos.clone(), r * 0.65, 0xffb060);
     k.vfx.ring(k.pos, r * 1.15, 0xffe0b0, 0.6);
@@ -197,7 +199,7 @@ const stillWater = (k: Kenji) => {
   k.vfx.ring(k.pos, 2.2, 0x9fdcff, 0.6);
   k.ctx.audio.sfx('freeze', { pos: k.pos, volume: 0.5 });
   k.tasks.run(() => {
-    if (!k.buffs.has('stillWater')) { k.autoParry = 0; return false; }
+    if (!k.buffs.has('stillWater')) { k.autoParry = 0; if (!k.melee.blocking && !k.melee.busy && k.mode === 'move') k.anim.stop(); return false; }
     if (Math.random() < 0.3) k.vfx.emit(k.chest(new THREE.Vector3()), { tile: 11, count: 1, color: 0xcfeeff, size: [0.05, 0.1], speed: [0.2, 0.6], life: [0.5, 1], gravity: -1.5, area: 0.8, alpha: 0.6 });
     return true;
   });

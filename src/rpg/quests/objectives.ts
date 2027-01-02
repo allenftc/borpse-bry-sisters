@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ARENAS } from '../core/layout';
 import type { Enemy } from '../core/types';
+import { bossCine } from './stage';
 import { alive, endBoss, groupSize, spawnGroup, startBoss, type Group } from './bridge';
 import { G, bark, cine, flag, frame, isFree, later, playerDist, radio, sfx, spot, wait, xz, type Say } from './core';
 import type { BossObj, CustomObj, DefendObj, DoEvent, DoObj, DropObj, EscortObj, GotoObj, HaveObj, KillObj, Obj, RaceObj, SeqObj, StillObj, TalkObj, UseObj } from './defs';
@@ -9,7 +10,7 @@ import { restartStage, type Run } from './engine';
 import { npcPos, puppet } from './npcs';
 import { disposeOwn, gate, glint, groundRing, prop } from './props';
 
-export interface ObjRt { update?(dt: number): void; pos?(): THREE.Vector3 | null; dispose(): void }
+export interface ObjRt { /** Live wording, when the fixed text is not enough. */ text?(): string; update?(dt: number): void; pos?(): THREE.Vector3 | null; dispose(): void }
 
 export function needOf(o: Obj): number {
   switch (o.t) {
@@ -375,7 +376,11 @@ function boss(r: Run, o: BossObj, i: number): ObjRt {
     st = 'won';
     G.event = '';
     await wait(1.4);
-    if (o.outro) await cine(o.outro());
+    if (o.outro) {
+      const down = e as (Enemy & { yaw?: number }) | null;
+      // somebody has to be there to say the last words: the boss gets back up for them
+      if (down) { down.view.root.visible = false; await bossCine(o.kind, o.arena, o.outro(), { pos: down.pos, yaw: down.yaw ?? 0 }); } else await cine(o.outro());
+    }
     r.add(i);
   };
   const theirs = () => ctx.enemies.list.some((q) => q.echo && q.alive && q.kind === o.kind);
@@ -425,14 +430,15 @@ function boss(r: Run, o: BossObj, i: number): ObjRt {
         st = 'intro';
         G.event = `boss:${o.kind}`;
         void (async () => {
-          if (o.intro && !r.s.d[key]) { r.s.d[key] = 1; await cine(o.intro()); }
+          let mark: THREE.Vector3 | undefined;
+          if (o.intro && !r.s.d[key]) { r.s.d[key] = 1; mark = await bossCine(o.kind, o.arena, o.intro()); }
           if ((st as string) !== 'intro') return;
           // a friend's game brought the boss out while we were talking: fight that one
           if (theirs()) { st = 'wait'; cool = 1; G.event = ''; return; }
           // enemies grow faster than Kenji does, so being ahead must not make the boss much bigger
           const lv = o.lv + Math.max(0, Math.min(2, ctx.player.playerLevel() - o.lv - 3));
           door.copy(ctx.player.pos);
-          e = startBoss(o.kind, o.arena, lv);
+          e = startBoss(o.kind, o.arena, lv, mark);
           st = 'fight';
         })();
       } else if (st === 'fight') {
@@ -494,7 +500,18 @@ function seq(r: Run, o: SeqObj, i: number): ObjRt {
     onDo((e) => { const c = KEY[e]; if (c) key(c); }),
     G.ctx.bus.on('player:move', (e) => { if (e.kind === 'jump' || e.kind === 'doubleJump') key('J'); }),
   ];
-  return { pos: () => p, update(dt) { gap += dt; }, dispose: () => offs.forEach((f) => f()) };
+  return {
+    pos: () => p, update(dt) { gap += dt; if (gap > 1.7) buf = ''; }, dispose: () => offs.forEach((f) => f()),
+    /** The next form, spelled out in the player's own keys, with a tick on what has landed. */
+    text() {
+      const n = r.have(i), want = o.seqs[n];
+      if (!want) return o.text;
+      let got = 0;
+      for (let k = want.length - 1; k > 0 && !got; k--) if (buf.endsWith(want.slice(0, k))) got = k;
+      const inp = G.ctx.input, K: Record<string, string> = { L: inp.label('light'), H: inp.label('heavy'), D: inp.label('dodge'), J: inp.label('jump'), S: inp.label('heavy') + ' in the air', C: inp.label('slide') };
+      return `${o.names[n].split(' (')[0]}: ${[...want].map((c, k) => (k < got ? '✓ ' : '') + (K[c] ?? c)).join(', then ')}`;
+    },
+  };
 }
 
 function custom(r: Run, o: CustomObj, i: number): ObjRt {

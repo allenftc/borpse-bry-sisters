@@ -250,7 +250,12 @@ export interface Shot {
   from: V3; to?: V3; look: V3; look2?: V3;
   sec?: number; say?: Say; fov?: number;
   on?: () => void;
+  /** Works the camera out when the shot starts, in place of from/to/look. */
+  rig?: () => Rig;
+  /** Moves their mouth during the line. */
+  talk?: ActorView;
 }
+export interface Rig { a: THREE.Vector3; b: THREE.Vector3; la: THREE.Vector3; lb: THREE.Vector3 }
 let cam: { a: THREE.Vector3; b: THREE.Vector3; la: THREE.Vector3; lb: THREE.Vector3; t: number; d: number; fov: number } | null = null;
 let skipOne = false, skipAll = false, curCast: ActorView[] = [];
 const P = new THREE.Vector3(), L = new THREE.Vector3();
@@ -290,12 +295,14 @@ export async function cine(shots: Shot[], cast: ActorView[] = []): Promise<void>
     if (epoch !== G.epoch) return;
     s.on?.();
     if (skipAll) continue;
-    const a = frame(s.at, s.from, s.yaw), la = frame(s.at, s.look, s.yaw);
+    const R = s.rig?.(), a = R?.a ?? frame(s.at, s.from, s.yaw), la = R?.la ?? frame(s.at, s.look, s.yaw);
     const sec = Math.max(s.sec ?? 2.5, s.say ? lineTime(s.say[1]) : 0);
-    cam = { a, b: s.to ? frame(s.at, s.to, s.yaw) : a, la, lb: s.look2 ? frame(s.at, s.look2, s.yaw) : la, t: 0, d: sec, fov: s.fov ?? 46 };
+    cam = { a, b: R?.b ?? (s.to ? frame(s.at, s.to, s.yaw) : a), la, lb: R?.lb ?? (s.look2 ? frame(s.at, s.look2, s.yaw) : la), t: 0, d: sec, fov: s.fov ?? 46 };
     if (s.say) ctx.ui.subtitle(nameOf(s.say[0]), s.say[1], sec);
     skipOne = false;
+    s.talk?.setTalking(true);
     await until(() => skipOne || skipAll, sec);
+    s.talk?.setTalking(false);
   }
   cam = null;
   curCast = [];

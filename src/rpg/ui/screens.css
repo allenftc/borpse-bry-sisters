@@ -69,6 +69,14 @@
 .need, .obj { display: grid; gap: 0.25rem; margin: 0.6rem 0; } .need li { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; border-bottom: 1px solid #2b1a1022; padding-bottom: 0.2rem; } .need em { font-size: 0.85rem; color: var(--ink2); }
 .obj li { display: flex; gap: 0.5rem; align-items: baseline; } .obj li b { margin-left: auto; } .obj li.done { opacity: 0.5; text-decoration: line-through; }
 .cost.short { color: #ff8a70; } .paper .cost.short { color: #a3260f; } .cost .glyph { font-size: 1.05em; }
+.split.wide { grid-template-columns: minmax(0, 21rem) minmax(0, 46rem); }
+.more { margin: 0 0 0.5rem; }
+.cbs { display: grid; gap: 0.75rem; margin: 0.6rem 0 1.2rem; } .cb { display: grid; gap: 0.1rem; border-bottom: 1px solid #2b1a1022; padding-bottom: 0.7rem; }
+.cb b { font-family: var(--cond); font-weight: 700; font-size: 1.15rem; } .cb > span, .cb .cst { font-size: 0.92rem; color: var(--ink2); font-style: normal; }
+.ks { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; margin-top: 0.35rem; align-items: flex-start; }
+.k1 { display: grid; justify-items: center; align-content: start; gap: 0.1rem; min-width: 4.6rem; max-width: 7rem; padding: 0.35rem 0.4rem; background: #2b1a1012; border-radius: 0.35rem; text-align: center; line-height: 1.15; }
+.k1.hold { background: none; min-width: 0; } .k1 em { font-style: normal; font-family: var(--cond); font-weight: 600; font-size: 0.95rem; } .k1 i { font-style: normal; font-family: var(--cond); font-size: 0.9rem; color: var(--ink2); } .k1 small { font-size: 0.78rem; color: var(--ink2); }
+.ab1 { grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem; align-items: start; } .ab1 .cst { display: block; } .ab1 .tp { color: var(--ink2); font-size: 0.98rem; }
 .cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 1rem; align-content: start; padding: 0.4rem 1.6rem; width: 100%; max-width: 76rem; margin: 0 auto; }
 .cards .detail { align-self: stretch; max-height: none; overflow: visible; }
 .bline { text-align: center; color: var(--cream2); padding: 0 1rem 0.4rem; }
@@ -86,7 +94,7 @@
 .maplist { min-height: 0; padding: 0.4rem 0.6rem; display: flex; flex-direction: column; gap: 0.25rem; }
 /* narrow screens: stack */
 @media (max-aspect-ratio: 1/1) {
-  .split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, auto); gap: 0.6rem; padding: 0.2rem 0.7rem; }
+  .split, .split.wide { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, auto); gap: 0.6rem; padding: 0.2rem 0.7rem; }
   .split .detail { max-height: 42vh; padding: 0.8rem 1rem; }
   .mapwrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr); padding: 0.2rem 0.7rem; }
   .cards { padding: 0.4rem 0.7rem; }
