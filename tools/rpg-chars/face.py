@@ -41,6 +41,7 @@ def face_parts(v, W, rig, D, spec):
     if 'curse' in mor: d = mor['curse']; rig.J[I('eyeL')] = rig.J[I('eyeL')] + d[E.v[:, 0] > 0].mean(0); rig.J[I('eyeR')] = rig.J[I('eyeR')] + d[E.v[:, 0] < 0].mean(0)  # the halo sits on these
     hw = lambda M: np.tile(head, (len(M.v), 1))
     TT = reg('teeth_teeth_base', 'teeth', (1.1, 1.03, .9), .45, hw); low = lower_row('teeth_teeth_base', TT); TT.v[:, 1] += f.get('teeth', 0) * .14 * spec['height']; TG = reg('tongue_tongue01', 'tongue', (1, .9, .9), .35, hw); TG.v[:, 1:] -= np.array([.035, .05]) * f.get('tongue', 0) * rig.face[1]
+    for M_ in (TT, TG): M_.a['col'] = M_.a['col'] * f.get('mouthlight', 1.)
     if 'lower' in f: TT.t = TT.t[~low[TT.t].any(1)]  # only the upper row shows
     else: TT.v[low, 1] -= .0064 * spec['height']
     if 'curse' in D:  # rows ride rigidly with the lips instead of extrapolating
