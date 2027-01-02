@@ -6,6 +6,8 @@ import { SHOPS } from './shops';
 const say = (w: Who, ...l: string[]): Say => [w, pick(l)];
 const hurt = () => G.ctx.player.hp < G.ctx.player.maxHp * 0.35;
 const beaten = () => questDone('q9_feast');
+/** The kingdom came home with everybody: the people of Kebab live at Crossroads now. */
+const moved = () => questDone('q7b_paradox');
 const free = () => flag('kebab.conquered') > 0;
 
 export const PEOPLE: NpcDef[] = [
@@ -182,10 +184,24 @@ export const PEOPLE: NpcDef[] = [
     bye: 'Close the door. No, the real door.',
   },
 
+  {
+    id: 'kian', char: 'kian', region: 'kebab', anim: 'hammer', if: () => flag('kebab.clipped') > 0,
+    at: () => (flag('kian.home') ? ['backroomsPortal', 5.5, 5] : questLive('q7b_paradox') ? ['kebabPlaza', 5, 8] : ['kebabHole', 4, 5]),
+    hi: () => (beaten() ? say('kian', 'Silav, Kenji! Allen came by. He brought lunch. He brought exactly enough.') : flag('kian.home') ? say('kian', 'Silav! Mind the paint. Kioff is holding the ladder. He has closed FOUR doors today, I am very proud.', 'Roj baş, Kenji. You have eaten? No, don\'t answer, I can see it. Sit.') : say('kian', 'Silav! Still in one piece. Still the same piece, even. Tea?', 'Roj baş! The door is holding. I am holding it.')),
+    barks: () => (flag('kian.home') ? ['Measure twice, noclip once.', 'He calls it a shader. I call it PAINT.', 'Kioff! Close the DOOR!'] : ['A door needs somebody, or it is only a hole.', 'Two moons. You stop noticing. Then one of them burps.', 'The tea is still hot.']),
+    topics: [
+      { t: 'So you and Kioff are the same person?', r: () => (flag('kian.home') ? [['kian', 'We did the test. We both wrote down a number. He wrote 7. I wrote "why are we doing this, the wall is wet".'], ['kian', 'So: no. Same hands. Same bad knee. He ran away from his group project and I finished mine. That was the whole difference, and it was one afternoon.']] : [['kian', 'The same up to one afternoon. There was a group project. He walked through a wall. I stayed and did the slides.'], ['kenji', 'Were they good slides?'], ['kian', 'They were EXCELLENT slides.']]) },
+      { t: 'Tell me about the mountains.', r: [['kian', 'In spring the whole village walks up with torches. From far away it looks like the mountain is wearing a necklace. That is Newroz.'], ['kian', 'My grandmother says no friends but the mountains. Then she invites forty people to dinner. So I think it is more a thing to say.'], ['kenji', "I'd like to see it."], ['kian', 'You are invited. You were invited when you sat down.']] },
+      { t: 'Is that scarf from your grandmother?', r: [['kian', 'The jamana? My grandfather. He wore it to weddings, to work and to one very serious goat auction. I have washed it twice. It is still winning.']] },
+      { t: 'What will you do after all this?', if: () => flag('kian.home') > 0, r: [['kian', 'Fix the wall. Then put a proper door in it, with a handle. People should be able to visit. Both ways.'], ['kian', 'And teach the other me to sleep. That one will take longer.']] },
+    ],
+    bye: 'Bi xatirê te, Kenji. Go well.',
+  },
+
   /* ─────────── Kebab Kingdom ─────────── */
   {
-    id: 'phil', char: 'falafelphil', region: 'kebab', at: 'falafelphil', anim: 'work',
-    hi: () => (free() ? say('phil', 'Citizen Kenji! Falafel is on the house. The house is on me. I own a HOUSE now!') : say('phil', 'Falafel! Fresh, round, politically neutral falafel! (Act natural.)', 'Welcome, traveller! I have no opinions! Try the falafel!')),
+    id: 'phil', char: 'falafelphil', region: 'kebab', at: () => (moved() ? ['marketStall', 0, -1.6] : 'falafelphil'), anim: 'work',
+    hi: () => (moved() ? say('phil', 'Kenji! Look! A STALL! With a NUMBER! I am between the Mexican and the Korean and we have already shared three recipes and one lawsuit!', 'The banh mi lady cried at my falafel. Then I cried at her banh mi. It was a very productive Tuesday.') : free() ? say('phil', 'Citizen Kenji! Falafel is on the house. The house is on me. I own a HOUSE now!') : say('phil', 'Falafel! Fresh, round, politically neutral falafel! (Act natural.)', 'Welcome, traveller! I have no opinions! Try the falafel!')),
     barks: () => (free() ? ['Three pittas for a truffle, and you may complain about the government!', 'Free falafel for the free!'] : ["Chickpea's off today. CHICKPEA is OFF. …No? Nothing? Forget it.", 'Hail the King! (He can hear the word "lunch" through stone.)', 'A salad is a small revolution, my friend.']),
     shop: SHOPS.phil,
     topics: [
@@ -196,8 +212,8 @@ export const PEOPLE: NpcDef[] = [
     bye: 'Chickpeas be with you.',
   },
   {
-    id: 'baba', char: 'babaganoush', region: 'kebab', at: 'babaganoush', anim: 'idle',
-    hi: () => (free() ? say('baba', 'A wise man said: the crown is heavy. A wiser man sat down.') : say('baba', 'Sit, small one. The spice listens before it speaks.', 'I am Baba Ganoush. I have been smoked. I have been mashed. I am still here.')),
+    id: 'baba', char: 'babaganoush', region: 'kebab', at: () => (moved() ? ['marketChess', 6.4, 3] : 'babaganoush'), anim: 'idle',
+    hi: () => (moved() ? say('baba', 'I have been losing at giant chess since Thursday. I have never been happier. Lift that horse for me.', 'The pieces are heavy. So is regret. But the pieces, you can push.') : free() ? say('baba', 'A wise man said: the crown is heavy. A wiser man sat down.') : say('baba', 'Sit, small one. The spice listens before it speaks.', 'I am Baba Ganoush. I have been smoked. I have been mashed. I am still here.')),
     barks: ['Cumin is the handshake of the spice world.', 'Three things cannot be hidden: the sun, the moon, and garlic.', 'I knew the last king. He was shorter, and a potato.'],
     shop: SHOPS.baba,
     topics: [
@@ -207,8 +223,8 @@ export const PEOPLE: NpcDef[] = [
     bye: 'Go slowly. Everything good is slow-cooked.',
   },
   {
-    id: 'tzatziki', char: 'tzatziki', region: 'kebab', at: 'tzatziki', anim: 'idleB',
-    hi: () => (G.ctx.quests.wanted > 0 ? say('tzatziki', "Oh, *you're* popular. Two streets of guards popular. I can make that go away.") : say('tzatziki', 'Cool as a cucumber, darling. What did you hear, and what is it worth?', 'I know who kissed whom, who owes whom, and who ate the ambassador\'s hat.')),
+    id: 'tzatziki', char: 'tzatziki', region: 'kebab', at: () => (moved() ? ['marketTables', -6, 2] : 'tzatziki'), anim: 'idleB',
+    hi: () => (G.ctx.quests.wanted > 0 ? say('tzatziki', "Oh, *you're* popular. Two streets of guards popular. I can make that go away.") : moved() ? say('tzatziki', 'A whole food court, darling. Seven kitchens, and every one of them thinks the others can\'t hear. I am going to LIVE here.', 'The bubble tea girl likes the drummer. The drummer likes the piano. It is the best thing I have ever seen.') : say('tzatziki', 'Cool as a cucumber, darling. What did you hear, and what is it worth?', 'I know who kissed whom, who owes whom, and who ate the ambassador\'s hat.')),
     barks: ['I never gossip. I *distribute*.', 'Nobody suspects a dip.', "The King's moustache? Painted on. You didn't hear it from me. You heard it *near* me."],
     shop: SHOPS.tzatziki,
     topics: [
@@ -221,9 +237,9 @@ export const PEOPLE: NpcDef[] = [
     bye: 'Ta-ta. I never saw you.',
   },
   {
-    id: 'shawarma', char: 'shawarma', region: 'kebab', at: 'shawarma', anim: 'idle',
+    id: 'shawarma', char: 'shawarma', region: 'kebab', at: () => (moved() ? ['marketDoor', 3.6, 2] : 'shawarma'), anim: 'idle',
     if: () => questLive('q7_king') || questDone('q7_king'),
-    hi: () => (free() ? say('shawarma', 'Commander Kenji. The republic is at peace. I have taken up watercolours.') : say('shawarma', 'Password? …You are a pig in a shawl. That IS the password.', 'Keep your voice low and your garlic lower.')),
+    hi: () => (moved() ? say('shawarma', 'Mall security. They gave me a badge, a torch and a small car. Nobody has attacked the pretzels. I am at peace.', 'Commander. All quiet at the east doors. One child ran. I let him run.') : free() ? say('shawarma', 'Commander Kenji. The republic is at peace. I have taken up watercolours.') : say('shawarma', 'Password? …You are a pig in a shawl. That IS the password.', 'Keep your voice low and your garlic lower.')),
     barks: ['I was a captain of the guard. Then I read the menu.', 'Discipline! Silence! …Who is humming? That is a good tune, actually.'],
     shop: SHOPS.shawarma,
     topics: [{ t: 'Why did you leave the guard?', r: [['shawarma', 'Fifteen years I stood at that door. Never late. One day the King says to me: "Captain. Hypothetically. How would YOU taste?"'], ['shawarma', 'I left my spear. I took my hat. A man must have a hat.']] }],

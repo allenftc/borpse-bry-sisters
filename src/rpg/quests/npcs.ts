@@ -278,6 +278,7 @@ async function converse(def: NpcDef): Promise<(() => void) | null> {
 const MORE: Record<string, string[]> = {
   rickley: ["What else ya need?", "I'm listenin'.", 'Go on.'], kingger: ['Further questions? I have slides.', 'Next query.', 'Continue, test subject K.'],
   trout: ['Speak, pig.', 'What else ripples your pond?'], charig: ['Anything else? No rush. Well, some rush. I time things.', 'Ask away.'], kioff: ['Yeah? Rendering. Talk.', 'Next slide.'],
+  kian: ['Ask. The tea is still hot.', 'Mm? Sit, sit.'], quincy: ['What else?', "I got time. I got nothing BUT time."], theodore: ['…Yeah?', 'Mm.'],
   herb: ['Mm? *sniff*', 'Ask on. My snout is listening.'], witch: ['BAWK. Yes?', 'Speak, mortal. Cluck.'], phil: ['What else, my friend?', 'Ask quickly. The chickpeas have ears.'],
 };
 const pickMore = (id: string) => { const l = MORE[id] ?? ['Anything else?', 'Mm-hm?']; return l[Math.floor(Math.random() * l.length)]; };

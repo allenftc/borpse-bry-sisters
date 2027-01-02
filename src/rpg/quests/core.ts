@@ -151,6 +151,7 @@ export const groundY = (x: number, z: number) => G.ctx.physics.floorAt(x, z, G.c
 export const WHO = {
   kenji: ['Kenji', 'kenji'], rickley: ['Rickley', 'rickley'], kingger: ['Kingger', 'kingger'], allen: ['Allen', 'allen'], king: ['The Kebab King', 'kebabking'],
   earwhen: ['Earwhen', 'earwhen'], charig: ['Charig', 'charig'], kioff: ['Kioff', 'kioff'], trout: ['Trout', 'trout'], guppy: ['Path Guppy', 'pathguppy'],
+  kian: ['Kian', 'kian'], quincy: ['Quincy', 'quincy'], theodore: ['Theodore', 'theodore'], young: ['Allen, aged eleven', 'allen'],
   herb: ['Herb', 'hog'], eric: ['Eric', 'hog'], farsight: ['Farsight', 'hog'], marin: ['Marin', 'hog'], horse: ['emulsifiedhorsemeat', 'hog'], witch: ['evilwitchwhoisachicken', null],
   phil: ['Falafel Phil', 'falafelphil'], baba: ['Baba Ganoush', 'babaganoush'], tzatziki: ['Tzatziki', 'tzatziki'], shawarma: ['Captain Shawarma', 'shawarma'],
   mayor: ['Mayor Apple', 'mayorapple'], granny: ['Granny Smith', 'grannysmith'], pete: ['Cider Pete', 'ciderpete'],

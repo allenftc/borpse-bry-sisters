@@ -163,11 +163,22 @@ export function restartStage(r: Run, i: number) {
   later(0.1, () => { if (r.s?.st === 'active') { r.objs[i]?.dispose(); r.objs[i] = makeObjective(r, r.stage.o[i], i); } });
 }
 
+/** Quest data has grown since some saves were written: put them where they belong. */
+function migrate() {
+  if (flag('v2')) return;
+  const q = G.s.quests;
+  if (q.q7_king?.st === 'active') { q.q7_king.stage += 6; setFlag('kebab.clipped'); }
+  if (flag('kebab.conquered') || q.q7_king?.st === 'ready' || G.s.shrines.includes('shrine_kebab')) setFlag('kebab.clipped');
+  if (q.q8_apple || G.s.shrines.includes('shrine_puyallup')) setFlag('i5.driven');
+  setFlag('v2');
+}
 export function load() {
   runs.clear();
+  migrate();
   for (const id in G.s.quests) {
     const s = G.s.quests[id], q = QUESTS[id];
     if (!q) { delete G.s.quests[id]; continue; }
+    if (s.st === 'ready' && q.turnIn === '') { later(1, () => finish(id)); continue; }
     if (s.st !== 'active') continue;
     if (s.stage >= q.stages.length) { s.st = 'ready'; continue; }
     const r = new Run(q);

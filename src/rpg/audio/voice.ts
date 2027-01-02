@@ -10,6 +10,7 @@ const WHO: [RegExp, V][] = [
   [/kebab.?king|allen|hwang/, { f: 196, s: 0.26, rate: 1.05, shift: 1.2, w: 'square', g: 0.8, drift: 0.06 }],
   [/earwhen/, { f: 72, s: 0.1, rate: 0.72, shift: 0.74, breath: 0.07, g: 1.3 }],
   [/charig/, { f: 142, s: 0.16, rate: 1.2, shift: 0.98, drift: 0.05 }],
+  [/^kian/, { f: 118, s: 0.07, rate: 1, shift: 0.99, breath: 0.07 }], [/quincy/, { f: 104, s: 0.05, rate: 0.9, shift: 0.96, breath: 0.08 }], [/theodore/, { f: 190, s: 0.03, rate: 0.82, shift: 1.16, breath: 0.1 }],
   [/kioff/, { f: 126, s: 0.06, rate: 0.95, shift: 1.02, breath: 0.09 }],
   [/guppy/, { f: 240, s: 0.34, rate: 1.1, shift: 1.12, bubble: true, g: 0.9 }],
   [/trout/, { f: 128, s: 0.16, rate: 0.85, shift: 0.92, bubble: true }],

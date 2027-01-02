@@ -34,7 +34,7 @@ export class Sky {
     sun: { value: new THREE.Vector3(0, 1, 0) }, moon: { value: new THREE.Vector3(0, -1, 0) },
     sunCol: { value: new THREE.Color() }, cloudLit: { value: new THREE.Color() }, cloudDark: { value: new THREE.Color() },
     night: { value: 0 }, cover: { value: 0.4 }, time: { value: 0 }, ground: { value: new THREE.Color(0.1, 0.1, 0.08) },
-    bake: { value: 0 }, gain: { value: SKY_GAIN }, grey: { value: 0 },
+    bake: { value: 0 }, gain: { value: SKY_GAIN }, grey: { value: 0 }, other: { value: 0 },
   };
   constructor(private r: THREE.WebGLRenderer) {
     const quad = new THREE.PlaneGeometry(2, 2);
@@ -59,7 +59,7 @@ export class Sky {
       vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4( mat3( viewMatrix ) ) * vec4( position, 1.0 ); gl_Position = p.xyww; }',
       fragmentShader: FOG_GLSL + MAP + /* glsl */ `
         varying vec3 vDir; uniform sampler2D lut; uniform sampler2D noise; uniform vec3 sun; uniform vec3 moon; uniform vec3 sunCol; uniform vec3 cloudLit; uniform vec3 cloudDark; uniform vec3 ground;
-        uniform float night; uniform float cover; uniform float time; uniform float bake; uniform float gain; uniform float grey;
+        uniform float night; uniform float cover; uniform float time; uniform float bake; uniform float gain; uniform float grey; uniform float other;
         float hash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
         float fbmC( vec2 p ) {
           float a = texture2D( noise, p ).r, b = texture2D( noise, p * 2.7 + 0.31 ).g, c = texture2D( noise, p * 7.3 + vec2( time * 0.0006, 0.0 ) ).b;
@@ -95,6 +95,25 @@ export class Sky {
               col = mix( col, vec3( 1.0, 0.97, 0.88 ) * mare * lit * 1.5 + 0.01, smoothstep( 1.0, 0.94, r ) * night * ( 1.0 - grey ) );
             }
             col += vec3( 0.10, 0.12, 0.16 ) * pow( max( md, 0.0 ), 300.0 ) * night * ( 1.0 - grey );
+          }
+          // the other universe: a second, bitten moon, and ceiling panels very far up
+          if ( other > 0.01 && bake < 0.5 && d.y > 0.0 ) {
+            vec3 w2 = normalize( vec3( -0.42, 0.52, -0.74 ) );
+            vec3 mx = normalize( cross( w2, vec3( 0.0, 1.0, 0.0 ) ) ), my = cross( mx, w2 );
+            vec2 mp = vec2( dot( d, mx ), dot( d, my ) ) / 0.085;
+            if ( dot( d, w2 ) > 0.9 ) {
+              float r = length( mp ), mz = sqrt( max( 0.0, 1.0 - r * r ) );
+              float bite = min( min( length( mp - vec2( 0.86, 0.62 ) ) - 0.44, length( mp - vec2( 1.02, 0.12 ) ) - 0.36 ), length( mp - vec2( 0.42, 1.0 ) ) - 0.34 );
+              float lit2 = 0.45 + 0.75 * max( 0.0, dot( vec3( mp, mz ), normalize( vec3( -0.5, 0.5, 0.7 ) ) ) );
+              float mare = 0.66 + 0.5 * texture2D( noise, mp * 0.14 + 0.2 ).r;
+              float m2 = smoothstep( 1.0, 0.97, r ) * smoothstep( 0.0, 0.03, bite );
+              col = mix( col, vec3( 1.0, 0.86, 0.60 ) * mare * lit2 * mix( 0.9, 0.55, night ), m2 * 0.86 * other );
+            }
+            if ( d.y > 0.35 ) {
+              vec2 c2 = d.xz / d.y * 9.0, f2 = abs( fract( c2 ) - 0.5 ); float h2 = hash( vec3( floor( c2 ), 3.0 ) );
+              float pane = smoothstep( 0.36, 0.33, f2.x ) * smoothstep( 0.2, 0.17, f2.y ) * step( 0.55, h2 );
+              col += vec3( 1.0, 0.88, 0.5 ) * pane * ( 0.10 + 0.12 * night ) * smoothstep( 0.35, 0.8, d.y ) * other * ( h2 > 0.93 ? step( 0.4, fract( time * 1.7 + h2 * 9.0 ) ) : 1.0 );
+            }
           }
           // clouds
           if ( d.y > 0.01 ) {

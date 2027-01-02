@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { ActorView, AnimName, AttachSlot, CharId } from '../core/types';
 import { anims, FPS, loadChar, ready, type CharData } from './data';
 import { material, type Extra } from './materials';
-import { chopsticks, dinnerFork, disposeProp } from './props';
+import { chopsticks, dinnerFork, disposeProp, jamana } from './props';
 import { copyPose, mix, NB, newPose, sample, upperMask, type Pose } from './pose';
 
 type Stance = 'normal' | 'combat' | 'combat2H' | 'aim' | 'sneak';
@@ -161,6 +161,7 @@ export class HumanActor implements ActorView {
     }
     if (d.glow) for (const e of ['eyeL', 'eyeR']) { const h = halo(); h.position.z = d.headh * 0.08; this.bones[d.index[e]].add(h); this.halos.push(h); }
     this.placeSlots(d);
+    if (this.id === 'kian') jamana(this.bones, d);
     this.solid = solids(d);
     this.setOpacity(this.opacity);
     this.acc = 0.001; this.step(0);

@@ -140,6 +140,12 @@ export const ANCHORS = {
   arcadeDoor: a('arcade', 140, 440, 0),
   arcadeArena: a('arcade', 172, 500, 0),
   noodleBar: a('arcade', 95, 470, PI / 2),
+  /** The school, eleven years ago: the lunch table, the corridor, the wall that was not solid, the yellow room behind it, the lab. */
+  warLunch: a('war', 5000, 1.5, 0),
+  warHall: a('war', 5037, 0, PI / 2),
+  warWall: a('war', 5061, 0, PI / 2),
+  warYellow: a('war', 5000, -60, 0),
+  warLab: a('war', 5037, -46, 0),
   /** Inside the public market: the door, the stage, the chess set, the empty stall that is waiting for somebody. */
   marketDoor: a('arcade', 122, 495, PI),
   marketStage: a('arcade', 139, 522, -PI / 2),

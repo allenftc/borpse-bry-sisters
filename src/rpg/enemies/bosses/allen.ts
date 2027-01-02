@@ -144,6 +144,17 @@ function* phone(f: Foe): Script {
   while (e.alive) yield;
   yield* wait(f, 1.5); if (f.alive) f.say('EARWHEN! …Fine. I will eat you MYSELF!', 3);
 }
+/** The lunch bell. Whatever he is doing, he stops and looks at the door. */
+export function ring(e: unknown): void {
+  const f = e as Foe;
+  f.invulnerable = false; f.noGravity = false;
+  if (f.hp < f.maxHp * 0.36) f.mem.rung = 1;
+  f.start((function* (): Script {
+    f.view.stop(); f.say(pick(['…Is it twelve?', 'Was that the bell? Are they… is somebody coming?', "I'll just wait a minute. They're only late."]), 4);
+    f.ctx.ui.banner("TWELVE O'CLOCK", 'He has stopped to look at the door', 'quest');
+    yield* dazed(f, 6.5, 'WAITING…', 1.6);
+  })(), 'bell');
+}
 export const boss_allen: KindDef = {
   name: 'Allen B. Hwang', faction: 'kitchen', hc: 'flesh', hp: 5200, armor: 90, dmg: 12, poise: 210, mass: 0.93, walk: 2, run: 5.2, range: 2.6, sight: 99, cone: 7, hearing: 99, scale: 1.9, stance: 'combat2H',
   view: (c: Ctx): ActorView => { const v = c.chars.create('allen'); v.attach('handR', P.giantFork()); v.attach('handL', P.chopsticks()); return v; },

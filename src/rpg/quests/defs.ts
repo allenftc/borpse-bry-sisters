@@ -31,7 +31,7 @@ export interface DropObj extends Base { t: 'drop'; kinds: EnemyKind[]; label: st
 /** Do something n times (bus events). */
 export interface DoObj extends Base { t: 'do'; ev: DoEvent; n: number; r?: number; /** reset when hit */ clean?: boolean }
 export type DoEvent = 'bulletJump' | 'dodge' | 'perfect' | 'parry' | 'heavy' | 'ranged' | 'light' | 'slam' | 'slide' | 'ability' | 'modInstall' | 'craft' | 'bounty' | 'rest' | 'glide' | 'combo' | 'buffet5' | 'fish' | 'harvest' | 'plant' | 'bake' | 'noteA' | 'status' | 'equip';
-export interface DefendObj extends Base { t: 'defend'; at: Pos; r?: number; secs: number; waves: readonly Group[]; hp: number; label: string }
+export interface DefendObj extends Base { t: 'defend'; at: Pos; r?: number; secs: number; waves: readonly Group[]; hp: number; label: string; /** where waves come in, for places with walls */ gates?: Pos[] }
 export interface RaceObj extends Base { t: 'race'; pts: Pos[]; secs: number; verb: string; /** hits taken before failing */ hits?: number; lose?: Say }
 export interface EscortObj extends Base { t: 'escort'; who: NpcId; path: Pos[]; speed?: number; chat?: readonly Say[]; ambush?: { i: number; g: Group }[] }
 export interface BossObj extends Base { t: 'boss'; kind: EnemyKind; arena: ArenaId; lv: number; intro?: () => Shot[]; outro?: () => Shot[]; taunts?: readonly Say[] }

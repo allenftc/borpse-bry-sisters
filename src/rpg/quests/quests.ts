@@ -16,6 +16,7 @@ import { MAIN, opening } from './main';
 import { addNpcs, npcPins, resetNpcs, updateNpcs } from './npcs';
 import { note, resetNotes } from './objectives';
 import { PEOPLE } from './people';
+import { initParadox, tickParadox } from './paradox';
 import { resetProps } from './props';
 import { resetScare, tickScare } from './scare';
 import { SIDE } from './side';
@@ -44,7 +45,7 @@ export function createQuests(): QuestsApi {
       const craft = ctx.arsenal.craft.bind(ctx.arsenal);
       ctx.arsenal.craft = (id) => { const e = craft(id); if (!e) note('craft'); return e; };
       if (G.s.tier) ctx.enemies.worldTier = G.s.tier;
-      initBounties(); initKebab(); initBackrooms(); initDrive(); initExplore(); initEvents(); initTutorial(); initTroutFu(); resetScare();
+      initBounties(); initKebab(); initBackrooms(); initDrive(); initParadox(); initExplore(); initEvents(); initTutorial(); initTroutFu(); resetScare();
       const b = spot('bountyBoard').clone();
       offs.push(
         ctx.interact.add({ id: 'bountyBoard', pos: b, radius: 2.8, prompt: () => (questDone('q1_bacon') ? 'Read the bounty board' : 'Read the board (nothing pinned yet)'), onUse: () => { if (questDone('q1_bacon')) openBoard(); } }),
@@ -69,6 +70,7 @@ export function createQuests(): QuestsApi {
         updateTutorial(dt);
         tickBackrooms(dt);
         tickDrive(dt);
+        tickParadox(dt);
         tickAllies(dt);
         tickScare(dt);
         syncTroutFu(dt);

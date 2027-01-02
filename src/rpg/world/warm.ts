@@ -13,7 +13,7 @@ import { everyCreature, type CreatureView } from '../chars/creatures';
 import { mapArt } from '../ui/mapArt';
 import type { GfxExtra } from './gfx';
 
-const CAST: CharId[] = ['kenji', 'rickley', 'kingger', 'allen', 'kebabking', 'charig', 'kioff', 'earwhen', 'guard', 'guardArcher', 'guardCaptain', 'shawarma', 'babaganoush', 'falafelphil', 'tzatziki', 'mayorapple', 'grannysmith', 'ciderpete', 'villagerM1', 'villagerM2', 'villagerF1', 'villagerF2', 'kebabM1', 'kebabM2', 'kebabF1', 'kebabF2'];
+const CAST: CharId[] = ['kenji', 'rickley', 'kingger', 'allen', 'kebabking', 'charig', 'kioff', 'kian', 'quincy', 'earwhen', 'guard', 'guardArcher', 'guardCaptain', 'shawarma', 'babaganoush', 'falafelphil', 'tzatziki', 'mayorapple', 'grannysmith', 'ciderpete', 'villagerM1', 'villagerM2', 'villagerF1', 'villagerF2', 'kebabM1', 'kebabM2', 'kebabF1', 'kebabF2'];
 
 /** Makes everything under `roots` drawable for one frame, and returns the undo. */
 function expose(roots: THREE.Object3D[]): () => void {

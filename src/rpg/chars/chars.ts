@@ -9,7 +9,7 @@ export { ANIM_IMPACT } from './animInfo';
 
 /** Body heights in metres, known before the files arrive. */
 const HEIGHT: Partial<Record<CharId, number>> = {
-  kenji: 1.15, rickley: 1.42, kingger: 1.64, allen: 1.32, kebabking: 1.32, charig: 1.62, kioff: 1.68, earwhen: 2.25, guard: 1.8, guardArcher: 1.76, guardCaptain: 1.92, shawarma: 1.86,
+  kenji: 1.15, rickley: 1.42, kingger: 1.64, allen: 1.32, kebabking: 1.32, charig: 1.62, kioff: 1.68, kian: 1.68, quincy: 1.74, earwhen: 2.25, guard: 1.8, guardArcher: 1.76, guardCaptain: 1.92, shawarma: 1.86,
   babaganoush: 1.58, falafelphil: 1.74, tzatziki: 1.7, mayorapple: 1.7, grannysmith: 1.56, ciderpete: 1.82, villagerM1: 1.78, villagerM2: 1.72, villagerF1: 1.66, villagerF2: 1.62, kebabM1: 1.76, kebabM2: 1.8, kebabF1: 1.64, kebabF2: 1.68,
 };
 /** Everyone in the first scenes; the rest load when first created. */

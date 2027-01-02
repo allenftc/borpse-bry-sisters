@@ -2,9 +2,11 @@
 import { ANCHORS } from '../core/layout';
 import { alliesOn } from './allies';
 import { enterBackrooms, leaveBackrooms } from './backrooms';
-import { G, actor, cine, flag, later, setFlag, sfx, xpFor, type Shot } from './core';
+import { G, actor, cine, flag, later, questDone, setFlag, sfx, xpFor, type Shot } from './core';
 import type { QuestDef } from './defs';
 import { king } from './kebab';
+import { PARADOX, WAY_IN } from './paradox';
+import { start } from './engine';
 import { timing } from './minigames';
 
 const PI = Math.PI;
@@ -455,13 +457,16 @@ export const MAIN: QuestDef[] = [
     id: 'q7_king', title: 'Long Live the King', giver: 'rickley', region: 'kebab', kind: 'main', level: 18, req: { done: ['q6_office'] },
     desc: 'The Hundred-Spice Blend is under the Kebab King\'s throne. The Kebab King is under a crown. Under the crown is somebody everybody has agreed not to recognise.',
     offer: [
-      ['rickley', "North road, past the sand. Big walls. You'll smell it before you see it, and you'll be glad and then you'll be ashamed."],
-      ['rickley', "He's king up there. Got guards, got a throne, got a law says you can't say who he is. If he spots you, it won't be robots. It'll be fellas with skewers."],
+      ['rickley', "Kebab Kingdom. I looked all over for it. Drove clear to Yakima. Ain't no such road."],
+      ['kingger', 'Because it is not in this universe. I have triangulated the smell. It is coming from behind the yellow rooms.'],
+      ['rickley', "So you got to go back IN there, get all the way through, and fall out the other side. Ask the purple hood fella. He did it, he can explain it."],
+      ['rickley', "He's king over there. Got guards, got a throne, got a law says you can't say who he is. If he spots you, it won't be robots. It'll be fellas with skewers."],
       ['kingger', 'Keep low, keep behind things, and keep out of his line of sight. If you are seen: run, turn corners, get in some hay.'],
       ['rickley', 'Find a fella sells falafel. Anybody sells falafel in a kebab town has got opinions.'],
     ],
-    yes: 'Long live the chickpea.', hint: 'Keep low, find the falafel man. If them guards get after ya, break their line of sight and get in some hay.',
+    yes: 'Long live the chickpea.', hint: 'Kioff first, then clean through them yellow rooms. Once you\'re in: keep low, find the falafel man. If them guards get after ya, break their line of sight and get in some hay.',
     stages: [
+      ...WAY_IN(),
       { o: [{ t: 'goto', text: 'Reach the gate of Kebab Kingdom', at: 'kebabOutpost', r: 26 }] },
       { say: [['kenji', 'Guards on the gate. Guards on the WALL. Guards on lunch.'], ['kingger', 'Watch where they are looking. Sneak, and they need to be much closer to notice you.']],
         o: [{ t: 'talk', npc: 'phil', text: 'Slip inside and find the falafel seller', s: [
@@ -556,24 +561,38 @@ export const MAIN: QuestDef[] = [
         ['phil', 'Your share of the taxes will wait for you here. We did not agree on much, but we agreed on that.'],
       ] }] },
     ],
-    ready: [
-      ['rickley', "So. He got away."],
-      ['kenji', 'He said he was going home.'],
-      ['rickley', "Good. 'Cause home's the one place a fella like that don't put a hat on for."],
-      ['kingger', 'All three ingredients. Silk, soy and spice. I have run the numbers on cooking it: 62%.'],
-      ['rickley', "It's always 62% with you."],
-      ['kingger', 'It is a GOOD number.'],
-      ['rickley', "We ain't feedin' him over a fence, though. Earwhen's between us and that front door. We deal with the whipped cream, then we serve dinner."],
-    ],
+    turnIn: '', ready: [],
     reward: { xp: xpFor(18, 2), truffles: 1200, gear: ['royalskewer'], mods: ['royal_seal', 'royal_mantle'], items: { slop: 260, supercharger: 1, goldleaf: 4 }, flags: ['kebab.conquered'] },
+    onDone: () => { if (!questDone('q9_feast')) later(5, () => start('q7b_paradox')); },
+  },
+  {
+    id: 'q7b_paradox', title: "Twelve O'Clock", giver: 'rickley', region: 'kebab', kind: 'main', level: 20, req: { done: ['q7_king'], not: ['epilogue'] },
+    desc: 'A king who was not allowed to be Allen was the only thing holding that universe up. Every clock in it has stopped at twelve, and it is falling back towards whatever happened then.',
+    offer: [
+      ['rickley', "Somethin's wrong over in kebab land. Phil got through on the radio. Says the roofs are floatin' off."],
+      ['kingger', 'Every clock on his side stopped at twelve. Then every clock on MY side stopped at twelve. I do not own a clock. It was a potato. It stopped.'],
+      ['rickley', 'You best get back through them yellow rooms. Fall out the bottom, same as before.'],
+    ],
+    yes: "I'll go.", hint: 'Through the wall at the campus, down through the core, and into that plaza. Every clock says twelve. Find out which twelve.',
+    stages: PARADOX(),
+    ready: [
+      ['rickley', "You been gone four seconds."],
+      ['kenji', 'I was in the cafeteria. We were all there. He cut a grape in half.'],
+      ['rickley', '…I remember that grape.'],
+      ['rickley', "We thought he'd gone home. We all just thought somebody else had him. Eleven years I been mad at that boy for eatin' my mailbox."],
+      ['kingger', 'I have the numbers. He is not a stomach. He is a man sitting at a table. You cannot fill that with soy, silk or spice. It is a scheduling problem.'],
+      ['kenji', "When the bell goes, he stops. That's how we reach him."],
+      ['rickley', "Then we got silk, soy, spice and a bell. Now he's run home to Puyallup, and Earwhen's between us and that front door. We deal with the whipped cream. Then we serve lunch. On TIME."],
+    ],
+    reward: { xp: xpFor(20, 2), truffles: 1000, items: { slop: 260, supercharger: 1, goldleaf: 3 } },
   },
 
   /* ═════════════════ 8 ═════════════════ */
   {
-    id: 'q8_apple', title: 'Apple Country', giver: 'rickley', region: 'puyallup', kind: 'main', level: 24, req: { done: ['q7_king'] },
+    id: 'q8_apple', title: 'Apple Country', giver: 'rickley', region: 'puyallup', kind: 'main', level: 24, req: { done: ['q7b_paradox'] },
     desc: "Puyallup: apples, a fair, and a manor that has been getting bigger as the houses round it disappear. Earwhen's creamery guards the way in.",
     offer: [
-      ['rickley', 'East road. Goes all the way to Puyallup. Say it with me. Pew-AL-up.'],
+      ['rickley', "Interstate 5. Truck's parked by the tunnel, end of the east road. I drive, you holler. Goes all the way to Puyallup. Say it with me. Pew-AL-up."],
       ['kenji', 'Poo—'],
       ['rickley', "Don't. They fine ya."],
       ['rickley', "Earwhen's got the creamery right up against Hwang's back wall. He's as big as a shed and he giggles. Kingger don't like to talk about it."],

@@ -42,6 +42,9 @@ export const SFX: Record<string, R> = {
   toast_legendary: (s) => { chord(s, [392, 523, 659, 784, 1047], { gap: 0.07, d: 0.7, g: 0.17 }); s.noise({ t: 0.1, d: 0.9, f: 6000, f2: 9000, q: 1, g: 0.06, a: 0.2 }); bellish(s, 1047, 1.2, 0.16, 0.34); },
   tutorial: (s) => { s.noise({ d: 0.12, f: 2200, f2: 4800, q: 0.7, g: 0.22, a: 0.02 }); chord(s, [659, 880], { gap: 0.09, d: 0.25, g: 0.13 }); },
   /** Path Guppy, at full volume, in your ear: a clashing, warbling cluster over a sub hit. */
+  rewind: (s) => { for (let i = 0; i < 14; i++) s.noise({ d: 0.12, f: 400 + i * 260, f2: 900 + i * 300, q: 3, g: 0.22, c: 'pink', h: i * 0.11 }); s.thump({ f: 40, f2: 180, d: 1.6, g: 0.5, click: 0 }); },
+  camera: (s) => { s.noise({ d: 0.05, f: 3800, q: 1.2, g: 0.5, c: 'white' }); s.noise({ d: 0.07, f: 2400, q: 1.4, g: 0.4, c: 'white', h: 0.09 }); },
+  place: (s) => { s.thump({ f: 190, f2: 120, d: 0.09, g: 0.4, click: 0.5 }); },
   truck_hum: (s) => { s.noise({ d: 1.3, f: 190, q: 0.5, g: 0.5, c: 'pink', a: 0.35 }); s.noise({ d: 1.3, f: 900, q: 0.4, g: 0.1, c: 'pink', a: 0.35 }); s.thump({ f: 58, f2: 54, d: 1.1, g: 0.35, click: 0 }); },
   car_horn: (s) => { chord(s, [349, 440], { gap: 0, d: 0.5, g: 0.3 }); },
   guppy_scream: (s) => {

@@ -255,7 +255,8 @@ function defend(r: Run, o: DefendObj, i: number): ObjRt {
       if (wave < due) {
         // come from the side the player isn't on
         const a = Math.atan2(p.x - ctx.player.pos.x, p.z - ctx.player.pos.z) + (Math.random() - 0.5) * 2;
-        spawnGroup(o.waves[wave++], { x: p.x + Math.sin(a) * R, z: p.z + Math.cos(a) * R }, { tag, level: r.level, alerted: true, r: 6, leash: 90 });
+        const g = o.gates && xz(o.gates[wave % o.gates.length]);
+        spawnGroup(o.waves[wave++], g ?? { x: p.x + Math.sin(a) * R, z: p.z + Math.cos(a) * R }, { tag, level: r.level, alerted: true, r: g ? 2.5 : 6, leash: 90 });
       }
       drainT -= dt;
       if (drainT <= 0) {

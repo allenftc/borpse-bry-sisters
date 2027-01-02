@@ -122,7 +122,7 @@ export interface InteractApi extends System {
 
 /* ───────────── characters ───────────── */
 export type CharId =
-  | 'kenji' | 'rickley' | 'kingger' | 'allen' | 'kebabking' | 'charig' | 'kioff' | 'earwhen'
+  | 'kenji' | 'rickley' | 'kingger' | 'allen' | 'kebabking' | 'charig' | 'kioff' | 'kian' | 'quincy' | 'earwhen'
   | 'trout' | 'pathguppy' | 'hog' | 'theodore'
   | 'guard' | 'guardArcher' | 'guardCaptain' | 'shawarma' | 'babaganoush' | 'falafelphil' | 'tzatziki'
   | 'mayorapple' | 'grannysmith' | 'ciderpete' | 'villagerM1' | 'villagerM2' | 'villagerF1' | 'villagerF2'
@@ -357,6 +357,7 @@ export type EnemyKind =
   | 'kebabGuard' | 'kebabArcher' | 'kebabCaptain' | 'tandoorGolem'
   | 'rottenApple' | 'codlingDrone' | 'scarecrow'
   | 'mushling' | 'boar' | 'guppyling'
+  | 'lunchLad' | 'lunchLobber'
   | 'glitchFighter' | 'glitchTurret' | 'nullMesh' | 'hallCrawler'
   | 'boss_allen' | 'boss_earwhen' | 'boss_kebabking' | 'boss_pathguppy' | 'boss_glitchcharig' | 'boss_wireframe';
 export interface Enemy extends Combatant {

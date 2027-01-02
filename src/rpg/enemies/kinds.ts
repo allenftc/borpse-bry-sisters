@@ -253,5 +253,25 @@ const hallCrawler: KindDef = {
   ],
 };
 
-export const KINDS: Partial<Record<EnemyKind, KindDef>> = { grillbot, spitter, skewerhound, tenderizer, bomber, kebabGuard, kebabArcher, kebabCaptain, tandoorGolem, rottenApple, codlingDrone, scarecrow, mushling, boar, guppyling, glitchFighter, glitchTurret, nullMesh, hallCrawler };
+/* ── the AL / Gen Ed war: eleven-year-olds and lunch ── */
+const tray = (v: ActorView) => { v.attach('handR', P.platter()); };
+const KIDS: CharId[] = ['villagerM1', 'villagerF1', 'villagerM2', 'villagerF2'];
+const kid = (c: Ctx, seed: number): ActorView => { const v = c.chars.create(KIDS[seed % 4], { seed, lod: true, scale: 0.8 }); tray(v); return v; };
+const pudding = () => { const m = P.shotDollop(); m.scale.setScalar(0.34); return m; };
+const lunchLad: KindDef = {
+  name: 'Gen Ed Tray-Swinger', faction: 'glitch', hc: 'flesh', hp: 70, armor: 10, dmg: 12, poise: 18, mass: 0.15, walk: 1.8, run: 5.8, range: 1.9, sight: 40, cone: 3, hearing: 20, stance: 'combat', cry: 'hm', seeds: 4, view: kid,
+  moves: [
+    { id: 'tray', min: 0, max: 2.6, cd: 1.8, token: 'melee', weight: 3, run: (f) => melee(f, { anim: 'atk1H_sliceH', wind: 0.55, r: 2.2, arc: 1.8, mult: 1, type: 'blunt', lunge: 1.5, stagger: 16, recover: 0.4, sfx: 'clang' }) },
+    { id: 'shove', min: 0, max: 2, cd: 6, token: 'melee', run: (f) => melee(f, { anim: 'punch', wind: 0.4, r: 1.7, arc: 1.4, mult: 0.5, type: 'blunt', lunge: 2.2, stagger: 26, kb: 9 }) },
+    { id: 'jelly', min: 5, max: 15, cd: 7, token: 'ranged', los: true, run: boltShot({ id: 'pud', anim: 'throw', wind: 0.7, speed: 15, mult: 0.6, type: 'blunt', mesh: pudding, sfx: 'splat' }) },
+  ],
+};
+const lunchLobber: KindDef = {
+  name: 'Gen Ed Pudding Artillery', faction: 'glitch', hc: 'flesh', hp: 52, armor: 0, dmg: 12, poise: 14, mass: 0.12, walk: 1.6, run: 4.8, range: 12, kite: 6, sight: 40, cone: 3, hearing: 20, cry: 'hm', seeds: 4, view: kid,
+  moves: [
+    { id: 'pudding', min: 3, max: 26, cd: 2.6, token: 'ranged', los: true, weight: 3, run: boltShot({ id: 'pud', anim: 'throw', wind: 0.75, speed: 17, mult: 0.8, type: 'blunt', mesh: pudding, sfx: 'splat' }) },
+    { id: 'salvo', min: 5, max: 22, cd: 9, token: 'ranged', los: true, *run(f) { f.halt(); f.swing('throw', 0.9); f.shout('FOOD FIGHT!', '#ffd24d'); const at = f.lead(0.6); for (let i = 0; i < 3; i++) { const s = new THREE.Vector3(at.x + (i ? rand(-2.6, 2.6) : 0), at.y, at.z + (i ? rand(-2.6, 2.6) : 0)); f.tele({ kind: 'circle', pos: s, radius: 1.2 }, 1.5); f.lob(f.at(0.4, 1.3), s, 1.5, f.hit(0.7, 'blunt', { stagger: 12 }), { blast: 1.2, mesh: pool(f, 'pud', pudding) }); } yield* wait(f, 1.2); } },
+  ],
+};
+export const KINDS: Partial<Record<EnemyKind, KindDef>> = { lunchLad, lunchLobber, grillbot, spitter, skewerhound, tenderizer, bomber, kebabGuard, kebabArcher, kebabCaptain, tandoorGolem, rottenApple, codlingDrone, scarecrow, mushling, boar, guppyling, glitchFighter, glitchTurret, nullMesh, hallCrawler };
 export { aimed, chest, pool };

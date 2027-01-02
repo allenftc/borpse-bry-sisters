@@ -26,8 +26,36 @@ export interface CharData {
 
 const cache = new Map<string, Promise<CharData>>();
 export const ready = new Map<string, CharData>();
+/** People cut from the same cloth as somebody else, in their own colours. `dye` gets and returns 0..1 linear colour. */
+const mix = (c: number[], to: [number, number, number], ref: number) => { const k = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / ref; return to.map((v) => Math.min(1, v * k)); };
+const OTHERS: Record<string, { base: string; dye: (part: PartName, c: number[]) => number[] }> = {
+  // Kioff's parallel: same bones, green work shirt, brown trousers, red ear cups
+  kian: { base: 'kioff', dye: (part, c) => (part !== 'cloth' ? c : c[2] > c[1] * 2.2 && c[2] > 0.06 ? mix(c, [0.05, 0.13, 0.05], 0.075) : c[0] < 0.03 ? mix(c, [0.085, 0.055, 0.03], 0.014) : c) },
+  // a rust work jacket over grey jeans
+  quincy: { base: 'villagerM2', dye: (part, c) => (part !== 'cloth' ? c : c[0] > 0.28 ? mix(c, [0.26, 0.075, 0.035], 0.42) : c[2] > c[0] * 1.6 ? mix(c, [0.075, 0.08, 0.09], 0.075) : c) },
+};
+function redress(id: string, d: CharData): CharData {
+  const o = OTHERS[id];
+  return { ...d, id, parts: d.parts.map((p) => {
+    const old = p.lods[0].attributes.color as THREE.BufferAttribute, a = (old.array as Float32Array).slice();
+    for (let i = 0; i < a.length; i += 3) { const c = o.dye(p.name, [a[i], a[i + 1], a[i + 2]]); a[i] = c[0]; a[i + 1] = c[1]; a[i + 2] = c[2]; }
+    const col = new THREE.BufferAttribute(a, 3);
+    return { ...p, lods: p.lods.map((g) => {
+      const t = new THREE.BufferGeometry();
+      for (const k in g.attributes) t.setAttribute(k, k === 'color' ? col : g.attributes[k]);
+      t.setIndex(g.index); t.morphAttributes = g.morphAttributes; t.morphTargetsRelative = g.morphTargetsRelative;
+      t.boundingSphere = g.boundingSphere; t.boundingBox = g.boundingBox; t.setDrawRange(g.drawRange.start, g.drawRange.count);
+      return t;
+    }) };
+  }) };
+}
 export function loadChar(id: string): Promise<CharData> {
   let p = cache.get(id);
+  if (!p && OTHERS[id]) {
+    p = loadChar(OTHERS[id].base).then((d) => { const v = redress(id, d); ready.set(id, v); return v; });
+    p.catch(() => cache.delete(id));
+    cache.set(id, p);
+  }
   if (!p) {
     p = Promise.all([unpack(id + '.bin'), loadTexture(id + '.webp')]).then(([[h, buf, o], map]) => { const d = build(id, h, buf, o, map); ready.set(id, d); return d; });
     p.catch(() => cache.delete(id));

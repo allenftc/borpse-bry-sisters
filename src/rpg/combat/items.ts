@@ -38,6 +38,7 @@ export const ITEMS: Record<string, ItemDef> = {
   kingdomdisguise: i('key', 'Kingdom Disguise', '🥸', 'rare', 'A fake moustache and a shawl. It works on guards, which says a lot about guards.'),
   kebabcrown: i('key', 'Kebab Crown', '👑', 'legendary', 'Slightly too big for anyone but Allen. Everyone pretends not to notice.'),
   creamvalve: i('key', 'Cream Valve', '🔧', 'rare', "The regulator from Earwhen's tank. Without it he has to whisk."),
+  lunchbell: i('key', 'The Lunch Bell', '🔔', 'legendary', "It fell off a school wall eleven years ago. It still goes at twelve. Somebody always looks up."),
   silkentofu: i('key', 'Silken Tofu', '◻️', 'legendary', 'First of the three sacred ingredients. Wobbles in the presence of evil.'),
   sacredsoy: i('key', 'Sacred Soy', '🍶', 'legendary', 'Second of the three. Aged in a cave by someone who forgot about it.'),
   hundredspice: i('key', 'Hundred-Spice Blend', '🏺', 'legendary', 'Third of the three. There are ninety-nine spices and one secret.'),

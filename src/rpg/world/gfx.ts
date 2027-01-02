@@ -341,7 +341,7 @@ export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
       S.x = indoor ? 0 : wet; S.y = indoor ? 0 : 0.62 * (1 - rain) * day; S.z = sky.u.cover.value * 0.8; S.w = ctx.time;
       const W = G.bbWind.value;
       W.z = (0.75 + 0.35 * Math.sin(ctx.time * 0.13) + 0.9 * rain) * (indoor ? 0 : 1); W.w = ctx.time;
-      sky.u.time.value = ctx.time;
+      sky.u.time.value = ctx.time; sky.u.other.value = lerp(sky.u.other.value, moodRegion === 'kebab' ? 1 : 0, Math.min(1, dt * 2));
       post.time = ctx.time % 1000;
     },
     lateUpdate(dt) { updateLight(); updateGlows(dt); },
