@@ -10,4 +10,4 @@ Everything in `public/rpg/chars/` is generated offline by `tools/rpg-chars/` fro
 Made for this project: all clothing (cut from the body and draped with a small cloth simulation), hair cards and curls, pig snout / ears / tail, glasses, wheat, crown, helmets, tool belt, tongue and other props,
 fabric and hair textures, painted brows / stubble / hairlines, and the sprint, slide, glide, headbutt, knockdown, talk, eat, dance, idle and taunt clips.
 
-The five reference sheets (made-up, AI-generated characters) were supplied by the project's owner. They set the proportions and colours; Kenji's face, eyes, teeth and hair textures are taken directly from his sheet (`tools/rpg-chars/photo.py`).
+The five reference sheets (made-up, AI-generated characters) were supplied by the project's owner. They set the proportions and colours; the faces, hair textures and (except on Charig) eyes and mouths are taken directly from the sheets (`tools/rpg-chars/photo.py`).

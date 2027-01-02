@@ -28,15 +28,16 @@ def assemble(name):
     img = Image.open(mh.ARA + f'textures/skin_{sk["tex"]}.jpg').convert('RGB'); img = Fc.grade(img, sk['tone'], sk.get('sat', 1), sk.get('blur', 0), sk.get('contrast', 1)); size = sk.get('size', 1024); im, uv = Fc.atlas(skin, img, size, strip=290 if sp.get('photo') else 24); skin.a['uv'] = uv; corner = np.array([1 - 8 / size, 8 / size]); hs = np.asarray(sk['tone'], float)
     im.paste(tuple(int(c * 255) for c in hs), (size - 20, size - 20, size, size)); tone = hs ** 2.2
     paint(skin, head, v, sp, tone); skin.a['rough'] = np.full(len(skin.v), .5)
-    parts = []; hm = []; hairf = None
+    parts = []; hm = []; hairf = lift = None
     if sp.get('hair'):
         kind, kw = sp['hair']
         hl = None
-        if sp.get('photo') and kind == 'short': hl = photo.hairline(sp['photo'], v, rig, sp, ph, head); kw = kw | dict(f=hl, shell=False, col=sp.get('haircol', (.03, .026, .025)))
+        if sp.get('photo') and kind == 'short': hl = photo.hairline(sp['photo'], v, rig, sp, ph, head); lift = None if sp['photo'] == 'kenji' else photo.volume(sp['photo'], v, rig, sp, head, hl, kw.get('inset', .012)); kw = {a: b for a, b in kw.items() if a != 'inset'} | dict(loft=None if lift is None else lift[head.m.a['id'].astype(int)], f=hl, shell=False, col=sp.get('haircol', (.03, .026, .025)) if sp['photo'] == 'kenji' else tuple(1.35 * photo.hair_tone(sp['photo'])))
         h, f = getattr(Hr, kind)(head, **kw); h = h.keep((((h.v[:, 1] - head.chin) / head.h) < sp['hat'])[h.t].all(1)) if 'hat' in sp else h; hm.append(h); ff = np.full(mh.NB, -1.); ff[head.m.a['id'].astype(int)] = f; hairf = ff
     if sp.get('photo'):
-        import photo; im, tone, sp['hairtone'] = photo.project(im, skin, v, rig, sp, hairf, ph, D.get('curse')); skin.a['col'][:] = 1; im.paste(tuple(int(c ** (1 / 2.2) * 255) for c in tone), (size - 20, size - 20, size, size)); im, ex = photo.tiles(im, sp['photo'], sp, v, rig, ph, None); parts += [(m, 'skin') for m in ex] + ([(photo.cap(skin, hl, head, sp, tone), 'skin')] if hl is not None else []); fp = [x for i_, x in enumerate(fp) if i_ > (1 if len(ex) > 2 else 0 if ex else -1)]
+        import photo; im, tone, sp['hairtone'] = photo.project(im, skin, v, rig, sp, hairf, ph, D.get('curse'), lift); skin.a['col'][:] = 1; im.paste(tuple(int(c ** (1 / 2.2) * 255) for c in tone), (size - 20, size - 20, size, size)); im, ex = photo.tiles(im, sp['photo'], sp, v, rig, ph, D.get('open')); parts += [(m, 'skin') for m in ex] + ([(photo.cap(skin, hl, head, sp, tone, lift), 'skin')] if hl is not None else []); fp = [x for i_, x in enumerate(fp) if i_ > (1 if len(ex) > 2 else 0 if ex else -1)]
     else: im = Fc.makeup(im, skin, v, W, head, sp, hairf, [rig.J[rig.names.index('eye' + k)] for k in 'LR'])
+    if sp.get('photo') == 'charig': im = photo.tongue_tile(im)
     for fn in sp.get('after', []):
         for m, k in fn(d, rig, head, v, W, D, tone, corner): (hm if k == 'hair' else parts).append(m if k == 'hair' else (m, k))
     n = len(rig.names)

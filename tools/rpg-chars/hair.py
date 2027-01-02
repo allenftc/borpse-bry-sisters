@@ -61,13 +61,18 @@ def ringlets(pts, nrm, dirs, length, rad, turns, width, W, r, seg=14, col=(.02, 
 
 
 LINE = [(0, .8), (25, .79), (45, .73), (58, .66), (68, .5), (80, .47), (88, .6), (100, .55), (112, .36), (135, .24), (180, .2)]
-def short(head, line=LINE, length=.03, top=None, width=.014, n=1500, col=(.012, .011, .011), spike=.6, seed=3, cap=.35, fringe=1.0, swirl=.35, curly=0., volume=0., part=0., sidelen=.6, sweep=0., f=None, shell=True):
+def short(head, line=LINE, length=.03, top=None, width=.014, n=1500, col=(.012, .011, .011), spike=.6, seed=3, cap=.35, fringe=1.0, swirl=.35, curly=0., volume=0., part=0., sidelen=.6, sweep=0., f=None, shell=True, loft=None):
     """Short cut: cap + cards. Flow: crown outwards, front forwards, sides and back down. length/top in head heights."""
     r = np.random.default_rng(seed); H = head.h; m = head.m; f = head.scalp(line) if f is None else f; f[head.ear] = -1; tri = (f[m.t] > 0).all(1); up = np.clip((m.v[:, 1] - head.chin) / H, 0, 1); vol = np.zeros(len(m.v)); nn = m.n(); nn = smooth(nn, m.t, 8); nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+    if loft is not None: tri = (f[m.t] > 0).any(1) & (f[m.t].mean(1) > -.03)
     top = length if top is None else top; inside = np.clip(f / .12, 0, 1)
-    tw = .35 + .65 * np.clip(f[m.t].mean(1) / .1, 0, 1); p, i, b = sample(m, tri * tw, n, r); N = (nn[m.t[i]] * b[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True); F = (f[m.t[i]] * b).sum(1); az, h = head.polar(p); crown = head.c + np.array([.0, H * .4, -head.zr * .45])
+    tw = .35 + .65 * np.clip(f[m.t].mean(1) / .1, 0, 1) if loft is None else 1 + 2.2 * (f[m.t].mean(1) < .07)
+
+    p, i, b = sample(m if loft is None else Mesh(m.v + loft, m.t), tri * tw, n, r); N = (nn[m.t[i]] * b[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True); F = (f[m.t[i]] * b).sum(1)
+    if loft is not None: q = F > .002; p, i, b, N, F = p[q], i[q], b[q], N[q], F[q]
+    az, h = head.polar(p); crown = head.c + np.array([.0, H * .4, -head.zr * .45])
     fl = p - crown; fl[:, 1] *= .4; t = np.cross(N, fl); fl = fl / np.linalg.norm(fl, axis=1, keepdims=True) + t / (np.linalg.norm(t, axis=1, keepdims=True) + 1e-9) * swirl; side = np.clip((.86 - h) / .2, 0, 1)[:, None]; fl = fl * (1 - side) + np.array([0, -1, .12 * 0]) * side; fl -= N * (fl * N).sum(1, keepdims=True); fl /= np.linalg.norm(fl, axis=1, keepdims=True) + 1e-9
-    L = (length * sidelen + (top - length * sidelen) * np.clip((h - .55) / .3, 0, 1)) * H * (.35 + .65 * np.clip(F / .1, 0, 1)); front = np.clip(1 - az / 50, 0, 1) * np.clip((.97 - h) / .1, 0, 1); d = N * spike * (1 - .55 * side) * (1 - .3 * front[:, None] * fringe) + fl + r.normal(size=p.shape) * .22 + np.array([0, 1, .15]) * sweep * np.clip(1.3 - az / 60, 0, 1)[:, None] * np.clip((h - .8) / .1, 0, 1)[:, None]
+    L = (length * sidelen + (top - length * sidelen) * np.clip((h - .55) / .3, 0, 1)) * H * ((.35 + .65 * np.clip(F / .1, 0, 1)) if loft is None else (1 + .12 * np.clip(1 - F / .08, 0, 1) * (az < 60))); front = np.clip(1 - az / 50, 0, 1) * np.clip((.97 - h) / .1, 0, 1); d = N * spike * (1 - .55 * side) * (1 - .3 * front[:, None] * fringe) + fl + r.normal(size=p.shape) * .22 + np.array([0, 1, .15]) * sweep * np.clip(1.3 - az / 60, 0, 1)[:, None] * np.clip((h - .8) / .1, 0, 1)[:, None]
     out = [cards(p, N, d, L, width * H, head.W1, r, seg=2, cols=(0, 3), droop=.25 if spike > .5 else .45, col=col, lift=(volume * .6 + cap * .5 * length * sidelen) * H)] if not curly else [ringlets(p, N, d * .6 + N * .5, L, curly * H, 1.6, width * H * .5, head.W1, r, 9, col, .2)]
     if not shell: return join(out), f
     # opaque cap a few millimetres up hides the skin between the cards
@@ -75,11 +80,11 @@ def short(head, line=LINE, length=.03, top=None, width=.014, n=1500, col=(.012, 
     return join([c] + out), f
 
 
-def afro(head, length=.33, n=620, col=(.0125, .0078, .006), seed=9, rad=.05, line=None):
+def afro(head, length=.33, n=620, col=(.0125, .0078, .006), seed=9, rad=.05, line=None, seg=14, width=.024):
     """Big loose curls: an inner mass plus layers of corkscrew ribbons at several depths."""
     r = np.random.default_rng(seed); H = head.h; f = head.scalp(line or [(0, .84), (30, .82), (46, .78), (62, .7), (76, .56), (90, .34), (110, .08), (180, -.04)]); m = head.m; nn = smooth(m.n(), m.t, 10); nn /= np.linalg.norm(nn, axis=1, keepdims=True); p, i, b = sample(m, (f[m.t] > 0).all(1) * 1., n, r); N = (nn[m.t[i]] * b[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True); c = head.c + [0, .06 * H, -.04 * H]; d = p - c; d /= np.linalg.norm(d, axis=1, keepdims=True); out = []
     az, h = head.polar(p); L = length * H * (.72 + .28 * np.clip((h - .3) / .4, 0, 1)); L = L * np.clip(.42 + (az + np.clip(h - .9, 0, 1) * 500) / 130, .44, 1)
-    for k, (o, l, rr) in enumerate(((.25, .6, 1.), (.5, .55, 1.1), (.72, .4, 1.))): q = p + d * (L * o)[:, None] + r.normal(size=p.shape) * .03 * H; dd = d + r.normal(size=p.shape) * .55; out.append(ringlets(q, d, dd, L * l, rad * H * rr, 1.9, .024 * H, head.W1, r, 14, col, .25))
+    for k, (o, l, rr) in enumerate(((.25, .6, 1.), (.5, .55, 1.1), (.72, .4, 1.))): q = p + d * (L * o)[:, None] + r.normal(size=p.shape) * .03 * H; dd = d + r.normal(size=p.shape) * .55; out.append(ringlets(q, d, dd, L * l, rad * H * rr, 1.9, width * H, head.W1, r, seg, col, .25))
     a = clip(Mesh(m.v, m.t, {'W': m.a['W'], 'f': f, 'n': nn}), f - .05 - .09 * np.clip(1 - head.polar(m.v)[0] / 70, 0, 1)); g = np.clip(a.a['f'] / .12, 0, 1) ** .6; dr = a.v - c; dr /= np.linalg.norm(dr, axis=1, keepdims=True); a.v = a.v + dr * (g * length * H * .62 * np.clip(.25 + head.polar(a.v)[0] / 120, 0, 1))[:, None]; q = a.v - c; a.a = {'W': np.tile(head.W1, (len(a.v), 1)), 'uv': np.stack([.85 + .06 * np.abs(((np.arctan2(q[:, 0], q[:, 2]) * 5) % 2) - 1), .1 + .2 * np.abs((q[:, 1] / H * 6) % 2 - 1)], 1), 'col': np.tile(np.array(col) * .3, (len(a.v), 1)), 'nrm': a.n(), 'ao': np.ones(len(a.v)), 'cid': np.zeros(len(a.v))}
     o = join(out); q = head.polar(o.v); bad = (q[0] < 58) & (q[1] < .78 + .13 * np.clip((52 - q[0]) / 15, 0, 1)); bad[bad] = np.linalg.norm((o.v[bad] - head.c)[:, [0, 2]], axis=1) < .75 * H; id = np.concatenate([x.a['cid'] + 1e4 * j for j, x in enumerate(out)]); o = o.keep(~np.isin(id, id[bad])[o.t[:, 0]])  # no curl hangs into the face
     return join([a, o]), f

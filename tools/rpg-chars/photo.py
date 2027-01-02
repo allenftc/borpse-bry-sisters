@@ -43,8 +43,9 @@ STROKES = {
 }
 # clothes and other things hidden behind: no skin to be read there (view, area)
 BLOCK = {
-    'rickley': [(0, [(0, 560), (225, 590), (262, 655), (300, 760), (0, 760)]), (0, [(760, 480), (560, 535), (520, 560), (480, 640), (440, 680), (400, 705), (400, 760), (760, 760)]), (1, [(240, 760), (262, 680), (350, 592), (540, 482), (760, 478), (760, 760)])],
-    'kingger': [(0, [(0, 585), (240, 595), (250, 690), (270, 760), (0, 760)]), (0, [(760, 585), (512, 595), (498, 690), (490, 760), (760, 760)]), (1, [(190, 760), (270, 640), (390, 560), (480, 520), (760, 500), (760, 760)])],
+    'allen': [(0, [(0, 340), (165, 340), (172, 520), (0, 560)]), (0, [(760, 320), (584, 320), (578, 520), (760, 560)])],
+    'rickley': [(0, [(0, 360), (200, 380), (206, 470), (0, 560)]), (0, [(760, 310), (545, 330), (541, 470), (760, 520)]), (0, [(0, 560), (225, 590), (262, 655), (300, 760), (0, 760)]), (0, [(760, 480), (560, 535), (520, 560), (480, 640), (440, 680), (400, 705), (400, 760), (760, 760)]), (1, [(240, 760), (262, 680), (350, 592), (540, 482), (760, 478), (760, 760)])],
+    'kingger': [(0, [(0, 350), (200, 360), (216, 500), (0, 585)]), (0, [(760, 340), (568, 340), (556, 490), (760, 585)]), (0, [(0, 585), (240, 595), (250, 690), (270, 760), (0, 760)]), (0, [(760, 585), (512, 595), (498, 690), (490, 760), (760, 760)]), (1, [(190, 760), (270, 640), (390, 560), (480, 520), (760, 500), (760, 760)])],
     'charig': [(0, [(376, 372), (384, 335), (410, 318), (470, 314), (510, 345), (600, 500), (600, 760), (372, 760)]), (1, [(0, 420), (160, 330), (215, 312), (245, 322), (250, 370), (232, 430), (205, 480), (0, 760)])],
 }
 
@@ -59,6 +60,7 @@ def crops(who, clean=True):
         im = tr(rgb, Image.BICUBIC); ok = tr(m * 1., Image.BILINEAR) > 200; hole = np.zeros((S, S), np.uint8)
         for v, x, y, rx, ry in GONE.get(who, ()):
             if v == k: cv2.ellipse(hole, (x, y), (rx, ry), 0, 0, 360, 1, -1)
+        if k and who in ('allen', 'rickley', 'kingger'): L_ = LM[who]['S']; cv2.fillConvexPoly(hole, cv2.convexHull(np.array([L_[a] for a in ('eoL', 'euL', 'elL', 'bpL', 'boL', 'biL') if a in L_], np.int32)), 1); hole = cv2.dilate(hole, np.ones((37, 37), np.uint8))
         for v, p, w_ in STROKES.get(who, ()):
             if v == k: cv2.polylines(hole, [np.array(p, np.int32)], False, 1, w_) if w_ else cv2.fillPoly(hole, [np.array(p, np.int32)], 1)
         hsv = cv2.cvtColor(im, cv2.COLOR_RGB2HSV)
@@ -68,11 +70,12 @@ def crops(who, clean=True):
         if who == 'charig': cloth = (hsv[..., 0] > 38) & (hsv[..., 0] < 100) & (hsv[..., 1] > 45) & (np.mgrid[:S, :S][0] > 420)
         cb = np.zeros((S, S), np.uint8); [cv2.fillPoly(cb, [np.array(p, np.int32)], 1) for v, p in BLOCK.get(who, ()) if v == k]; cloth = cloth | (cb > 0)
         if clean and hole.any(): im = fill(im, hole.astype(bool), ok)
-        ok &= ~cv2.dilate(cloth.astype(np.uint8), np.ones((9, 9))).astype(bool); ok = cv2.erode(np.pad(ok.astype(np.uint8), 1), np.ones((11, 11)))[1:-1, 1:-1]
+        ok &= ~cv2.dilate(cloth.astype(np.uint8), np.ones((9, 9))).astype(bool); ok = cv2.erode(np.pad(ok.astype(np.uint8), 1), np.ones((11, 11) if who == 'kenji' or k else (19, 19)))[1:-1, 1:-1]
         im = (im / 255.) ** 2.2
         if clean:
             lum = im @ [.3, .59, .11]; sk = (ok * np.clip((lum - .16) / .1, 0, 1) * ((im[..., 0] - im[..., 2]) / (im[..., 0] + 1e-4) > .2)).astype(np.float32); g = lambda a: cv2.GaussianBlur(a.astype(np.float32), (0, 0), 48); lo = g(np.log(lum + 1e-3) * sk) / (g(sk) + 1e-3); mid = np.median(lo[sk > .5]); im = im * np.exp(-.7 * np.clip(lo - mid, -.35, .6) * cv2.GaussianBlur(sk, (0, 0), 4))[..., None]
-        out.append((im, np.clip(cv2.GaussianBlur(ok.astype(np.float32), (0, 0), 5) * 2 - 1, 0, 1)))
+        l_ = cv2.GaussianBlur(im.astype(np.float32), (0, 0), 1.5) @ np.array([.3, .59, .11], np.float32); mid_ = np.median(l_[(ok > 0) & (l_ > .1)]); dk = cv2.morphologyEx((l_ < .6 * mid_).astype(np.uint8), cv2.MORPH_OPEN, np.ones((9, 9))); lb, n_ = nd.label(dk & (sheet_mask(who, k))); big = np.argmax(nd.sum(dk, lb, range(1, n_ + 1))) + 1 if n_ else 0; hm = cv2.GaussianBlur(cv2.dilate((lb == big).astype(np.float32), np.ones((11, 11))), (0, 0), 3) if big else np.zeros((S, S), np.float32)
+        out.append((im, np.clip(cv2.GaussianBlur(ok.astype(np.float32), (0, 0), 5) * 2 - 1, 0, 1) * (1 if who == 'kenji' else np.clip(1 - 2 * cv2.GaussianBlur(cv2.dilate(cloth.astype(np.float32), np.ones((9, 9))), (0, 0), 16), 0, 1)), hm))
     return out
 
 
@@ -162,7 +165,7 @@ def outline(who, v, rig, cam):
     """Jaw and cheek edge of the front picture: (model pixels, sheet pixels, head-local points)."""
     o, H = rig.face; Y = (v[:mh.NB] - o) / H; bt = raster.quads(mh.group('body')[0]); ear = np.zeros(mh.NB, bool)
     for s in 'lr': i, d = mh.tb(f'ears/{s}-ear-scale-incr'); n = np.linalg.norm(d, axis=1); ear[i[n > .15 * n.max()]] = True
-    T = bt[~ear[bt].any(1) & (mh.W0[:mh.NB, rig.names.index('head')] > .3)[bt].all(1)]; q = np.c_[proj(Y, cam, 0), turn(Y, cam)[:, 2] * 1000]; I, B = _ids(q, T.astype(np.int64), S, S + 60); a, b, p = [], [], []
+    T = bt[~ear[bt].any(1) & (mh.W0[:mh.NB, rig.names.index('head')] > .3)[bt].all(1) & ~((Y[:, 1] < .3) & (Y[:, 2] < .02) & (who != 'kenji'))[bt].any(1)]; q = np.c_[proj(Y, cam, 0), turn(Y, cam)[:, 2] * 1000]; I, B = _ids(q, T.astype(np.int64), S, S + 60); a, b, p = [], [], []
     for x, y in LM[who].get('O', ()):
         xs = np.where(I[int(y)] >= 0)[0]
         if not len(xs): continue
@@ -176,9 +179,9 @@ def conform(who, v, D, W, rig, land, sp):
     cam = np.array(land['cam']); o, H = rig.face; hi = [rig.names.index(n) for n in ('head', 'eyeL', 'eyeR')]; w = W[:, hi].sum(1)
     for it in range(5):
         a, b, p = outline(who, v, rig, cam[0])
-        if it < 3 and len(a):
-            d = np.c_[(b - a)[:, 0], 0 * a[:, 0], 0 * a[:, 0]] / cam[0][3]; d = Ro.from_euler('yxz', cam[0][:3]).inv().apply(d); g = np.clip((np.abs(p[:, 0]) + d[:, 0] * np.sign(p[:, 0])) / np.abs(p[:, 0]), .85, 1.25); ky = np.polyfit(p[:, 1], g, 1); lo, top = p[:, 1].min(), p[:, 1].max(); ss = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
-            def wide(x): y = (x[:, 1] - o[1]) / H; g = (np.polyval(ky, np.clip(y, lo, top)) - 1) * .8; g = g * ss((y - lo + .22) / .2) * ss((top + .45 - y) / .45); x = x.copy(); x[:, 0] *= 1 + g * np.clip(w * 1.6, 0, 1); return x
+        if it < 4 and len(a):
+            d = np.c_[(b - a)[:, 0], 0 * a[:, 0], 0 * a[:, 0]] / cam[0][3]; d = Ro.from_euler('yxz', cam[0][:3]).inv().apply(d); g = np.clip((np.abs(p[:, 0]) + d[:, 0] * np.sign(p[:, 0])) / np.abs(p[:, 0]), .8, 1.7); gy = np.linspace(p[:, 1].min(), p[:, 1].max(), 24); side = b[:, 0] < 380; gg = np.mean([np.interp(gy, *np.array(sorted(zip(p[q, 1], g[q]))).T) for q in (side, ~side) if q.any()], 0); lo, top = gy[0], gy[-1]; ss = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1)); gg = nd.gaussian_filter1d(gg, 2, mode='nearest')
+            def wide(x): y = (x[:, 1] - o[1]) / H; g = (np.interp(y, gy, gg) - 1) * .9; g = g * ss((y - lo + .2) / .2) * ss((top + .4 - y) / .4); x = x.copy(); x[:, 0] *= 1 + g * np.clip(w * 1.6, 0, 1); return x
             v = wide(v); D.update({k: wide(x) for k, x in D.items()})
         a, b, p = marks(who, v, rig, cam[0], 0, ball(v, sp, rig), ('tip', 'biL', 'biR', 'bpL', 'bpR', 'boL', 'boR') if who == 'kenji' else ('biL', 'biR', 'bpL', 'bpR', 'boL', 'boR')); rims = p[len(p) - 20 * len(OPEN[who]):]; d = np.c_[(b - a)[:, 0], -(b - a)[:, 1], 0 * a[:, 0]] / cam[0][3]; d = Ro.from_euler('yxz', cam[0][:3]).inv().apply(d); d[:, 2] = 0
         Y = (v[:mh.NB] - o) / H; far = np.where((W[:mh.NB, hi[0]] > .01) & ((Y[:, 2] < .05) | (Y[:, 1] < -.02) | (Y[:, 1] > .92)))[0]; far = np.random.default_rng(1).choice(far, 90, replace=False); far = np.r_[Y[far], Y[far] * [-1, 1, 1]]
@@ -186,6 +189,7 @@ def conform(who, v, D, W, rig, land, sp):
         f = lambda x: x + field((x - o) / H, src, off, 3e-3) * H * np.clip(w, 0, 1)[:, None] if len(x) == len(w) else x + field((x - o) / H, src, off, 3e-3) * H
         e = [rig.J[j] for j in hi[1:]]; v2 = f(v); D.update({k: f(x) for k, x in D.items()}); ej = f(np.array(e)); v = v2
         for j, q in zip(hi[1:], ej): rig.J[j] = q
+        if it == 4: a_, b_, _ = outline(who, v, rig, cam[0]); print(who, 'outline left over', np.round((a_ - b_)[:, 0]).astype(int).tolist())
         print(who, 'conform', it, 'px', round(float(np.linalg.norm(b - a, axis=1).mean()), 1))
         if it < 2: v, *x = [calm(a, W, rig, rims, who) for a in (v, *D.values())]; D.update(dict(zip(D, x)))
     return v
@@ -208,7 +212,9 @@ def ball(v, sp, rig):
 
 
 def pins(who, v, rig, cam, k, eyes):
-    a, b, _ = marks(who, v, rig, cam, k, eyes, ('tip',) if who == 'kenji' else ()); e = [(x, y) for x in (0, 380, 760) for y in (-60, 380, 820) if (x, y) != (380, 380)]; a = a + np.random.default_rng(0).normal(size=a.shape) * 1e-3
+    a, b, _ = marks(who, v, rig, cam, k, eyes, ('tip',) if who == 'kenji' else ())
+    if k == 0 and who != 'kenji': a_, b_, _ = outline(who, v, rig, cam); near = np.linalg.norm(a_ - b_, axis=1) < 45; a, b = np.r_[a, a_[near]], np.r_[b, b_[near]]
+    e = [(x, y) for x in (0, 380, 760) for y in (-60, 380, 820) if (x, y) != (380, 380)]; a = a + np.random.default_rng(0).normal(size=a.shape) * 1e-3
     return RBFInterpolator(np.r_[a, e], np.r_[b - a, np.zeros((len(e), 2))], kernel='thin_plate_spline', smoothing=1.)
 
 
@@ -228,11 +234,11 @@ def spread(img, w, hole):
     return r
 
 
-def project(im, M, v, rig, sp, hairf, eyes, pose=None):
+def project(im, M, v, rig, sp, hairf, eyes, pose=None, lift=None):
     """Returns the finished atlas and the skin tone (linear)."""
     who, land = sp['photo'], sp['land']; o, H = rig.face; size = im.size[0]; hi = rig.names.index('head'); W = M.a['W'][:, [hi, rig.names.index('eyeL'), rig.names.index('eyeR')]].sum(1); import face as Fc
     lin = np.zeros(len(v)); lin[raster.quads(mh.group('body')[0])[inside()]] = 1; ids = M.a['id'].astype(int); hf = hairf[ids] if hairf is not None else np.full(len(ids), -1.)
-    r, c, q = Fc.posmap(M, size, np.c_[M.v if pose is None else pose[ids], W, M.a['nrm'] if pose is None else raster.normals(pose[:mh.NB], raster.quads(mh.group('body')[0]))[ids], lin[ids], hf]); v = v if pose is None else pose; Y = (q[:, :3] - o) / H; n = q[:, 4:7]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; A = np.asarray(im, float) / 255; A = A ** 2.2; base = A[r, c]; cam = np.array(land['cam']); pic = crops(who); col, wt, skin = [], [], []; hd = q[:, 3] > .02
+    r, c, q = Fc.posmap(M, size, np.c_[(M.v if lift is None else M.v + lift[ids]) if pose is None else pose[ids], W, M.a['nrm'] if pose is None else raster.normals(pose[:mh.NB], raster.quads(mh.group('body')[0]))[ids], lin[ids], hf]); v = v if pose is None else pose; Y = (q[:, :3] - o) / H; n = q[:, 4:7]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; A = np.asarray(im, float) / 255; A = A ** 2.2; base = A[r, c]; cam = np.array(land['cam']); pic = crops(who); col, wt, skin = [], [], []; hd = q[:, 3] > .02
     for k in (0, 1):
         m = np.ones((len(q), 3))
         if k: m[:, 0] = np.where(q[:, 0] < 0, -1, 1)
@@ -241,11 +247,15 @@ def project(im, M, v, rig, sp, hairf, eyes, pose=None):
         x = np.clip(bil(pic[k][0], uv), 0, 1); w = bil(pic[k][1], uv) * hd; R = Ro.from_euler('yxz', cam[k][:3]).apply(n * m); face = R[:, 0] if k else R[:, 2]
         sat = (x[:, 0] - x[:, 2]) / (x[:, 0] + 1e-4); lum = x @ [.3, .59, .11]; sk = np.clip((lum - .12) / .1, 0, 1) * np.clip((sat - .12) / .1, 0, 1)
         g = (sk > .9) & (w > .9) & (face > .45) & (Y[:, 1] > .1); B = np.c_[np.ones(len(R)), R, R[:, 1] ** 2, R[:, 2] ** 2]; s = np.linalg.lstsq(B[g], np.log(lum[g]), rcond=None)[0]; fit = B @ s; fit = np.clip(fit, *np.percentile(fit[g], [1, 99])); x = x * np.exp(-.85 * (fit - np.median(fit[g])))[:, None]
-        col.append((x, np.median(x[g], 0))); wt.append(w * np.clip((face - (.25 if k else .42)) / .36, .0, 1) ** 1.5 * (1 - np.clip(q[:, 7] * 2, 0, 1))); skin.append(sk)
-    tone = col[0][1]; x1 = col[1][0] * (1 + (tone / col[1][1] - 1) * skin[1][:, None]); w0, w1 = wt; w1 = w1 * (1 - .95 * np.clip((w0 - .05) / .4, 0, 1)); tot = w0 + w1; res = (col[0][0] * w0[:, None] + x1 * w1[:, None]) / (tot[:, None] + 1e-6); al = np.clip(tot / .3, 0, 1); al = al * al * (3 - 2 * al)
+        col.append((x, np.median(x[g], 0))); ref = np.median(lum[g]); bare = np.clip((lum / ref - .42) / .25, 0, 1); zone = np.clip((np.abs(Y[:, 0]) - np.interp(Y[:, 1], [.62, .7], [.245, -.03])) / .03, 0, 1) * (Y[:, 1] > .45); wt.append(w * (1 if who == 'kenji' else np.where(q[:, 8] > -.01, 1, (bare if k else 1 - (1 - bare) * zone) if who == 'charig' else 1 - np.clip(bil(pic[k][2], uv), 0, 1)) * (1 if k else 1 - np.clip((.12 - Y[:, 2]) / .08, 0, 1) * np.clip((.2 - Y[:, 1]) / .08, 0, 1))) * np.clip((face - (.25 if k else .42 if who == 'kenji' else .36)) / .36, .0, 1) ** 1.5 * (1 - np.clip(q[:, 7] * 2, 0, 1))); skin.append(sk)
+    tone = col[0][1]; x1 = col[1][0] * (1 + (tone / col[1][1] - 1) * skin[1][:, None]); w0, w1 = wt
+    if who != 'kenji':
+        both = np.clip(np.minimum(w0, w1) / .15, 0, 1) * (skin[0] > .8) * (skin[1] > .8); rg = np.random.default_rng(4); at = np.where(both > .2)[0]; at = rg.choice(at, min(len(at), 3000), replace=False); node = rg.choice(np.where(hd)[0], 4000, replace=False); D2 = ((Y[node][:, None] - Y[at][None]) ** 2).sum(-1); K = np.exp(-D2 / .01) + .02 * np.exp(-D2 / .09) + 1e-5; K *= both[at]; lr = K @ np.clip(np.log((col[0][0][at] + .01) / (x1[at] + .01)), -.6, .6) / K.sum(1, keepdims=True)
+        dn, jn = cKDTree(Y[node]).query(Y[hd], 8); wn = 1 / (dn + .004) ** 2; gain = np.zeros_like(x1); gain[hd] = (lr[jn] * wn[..., None]).sum(1) / wn.sum(1, keepdims=True); x1 = x1 * np.exp(gain * skin[1][:, None])
+    w1 = w1 * (1 - .95 * np.clip((w0 - .05) / .4, 0, 1)); tot = w0 + w1; res = (col[0][0] * w0[:, None] + x1 * w1[:, None]) / (tot[:, None] + 1e-6); al = np.clip(tot / .3, 0, 1); al = al * al * (3 - 2 * al)
     # what no picture shows is carried over from its surroundings; the body keeps its own texture in the same tone
-    body = base * tone / np.median(base[~hd], 0); img = A * tone / np.median(base[~hd], 0); know = np.zeros((size, size)); hair = np.median(col[1][0][(skin[1] < .05) & (w1 > .5) & (Y[:, 1] > .5)], 0); img[r, c] = np.where(hd[:, None], res, body); know[r, c] = np.where(hd, al, 1); L_ = res @ [.3, .59, .11]; u = np.clip((L_ - .07) / .05, 0, 1) * np.clip((q[:, 8] - .02) / .05, 0, 1); u = np.maximum(u, 1 - al); deep = np.clip((q[:, 8] - .03) / .04, 0, 1); ch = np.clip(((res[:, 0] - res[:, 2]) / (res[:, 0] + 1e-4) - .22) / .15, 0, 1); u = np.maximum(u, deep * np.maximum(ch, np.clip((L_ - .05) / .03, 0, 1))); bald = hd & (q[:, 8] > .0); grain = np.random.default_rng(3).normal(size=(bald.sum(), 1)) * .12 + 1; img[r[bald], c[bald]] = res[bald] * (1 - u[bald, None]) + hair * grain * u[bald, None]; know[r[bald], c[bald]] = 1
-    sm = spread(img.astype(np.float32), know.astype(np.float32), None); a = np.clip(q[:, 3] / .5, 0, 1)[:, None]; out = A * tone / np.median(base[~hd], 0); out[r, c] = np.where(hd[:, None], sm[r, c] * a + body * (1 - a), body); ln = q[:, 7] > .5; ln &= cv2.dilate(hole_(who), np.ones((23, 23)))[np.clip(uv0[:, 1], 0, S - 1).astype(int), np.clip(uv0[:, 0], 0, S - 1).astype(int)] > 0; out[r[ln], c[ln]] = (.16, .035, .03)
+    body = base * tone / np.median(base[~hd], 0); img = A * tone / np.median(base[~hd], 0); know = np.zeros((size, size)); hair = np.median(col[1][0][(skin[1] < .05) & (w1 > .5) & (Y[:, 1] > .5)], 0); img[r, c] = np.where(hd[:, None], res, body); know[r, c] = np.where(hd, al, 1); L_ = res @ [.3, .59, .11]; u = np.clip((L_ - .07) / .05, 0, 1) * (np.clip((q[:, 8] - .02) / .05, 0, 1) if who == 'kenji' else np.clip(q[:, 8] / .012, 0, 1)); u = np.maximum(u, 1 - al); deep = np.clip((q[:, 8] - .03) / .04, 0, 1); ch = np.clip(((res[:, 0] - res[:, 2]) / (res[:, 0] + 1e-4) - .22) / .15, 0, 1); u = np.maximum(u, deep * np.maximum(ch, np.clip((L_ - .05) / .03, 0, 1))); bald = hd & (q[:, 8] > .0); grain = np.random.default_rng(3).normal(size=(bald.sum(), 1)) * .12 + 1; img[r[bald], c[bald]] = res[bald] * (1 - u[bald, None]) + hair * grain * u[bald, None]; know[r[bald], c[bald]] = 1
+    sm = spread(img.astype(np.float32), know.astype(np.float32), None); a = np.clip(q[:, 3] / .5, 0, 1)[:, None]; out = A * tone / np.median(base[~hd], 0); out[r, c] = np.where(hd[:, None], sm[r, c] * a + body * (1 - a), body); ln = q[:, 7] > .5; ln &= cv2.dilate(hole_(who), np.ones((23, 23)))[np.clip(uv0[:, 1], 0, S - 1).astype(int), np.clip(uv0[:, 0], 0, S - 1).astype(int)] > 0; out[r[ln], c[ln]] = (.16, .035, .03) if who != 'kingger' else (.09, .03, .026)
     gut = np.zeros((size, size), np.float32); gut[r, c] = 1; out = np.where(gut[..., None] > 0, out, spread(out.astype(np.float32), gut, None)); M.a['tone'] = None; M.a.pop('tone'); return Image.fromarray((np.clip(out, 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8)), tone, hair
 
 
@@ -257,13 +267,62 @@ def hairline(who, v, rig, sp, eyes, head):
         m = np.ones((len(p), 3))
         if k: m[:, 0] = np.where(p[:, 0] < 0, -1, 1)
         uv = proj(Y * m, cam[k], k); uv += pins(who, v, rig, cam[k], k, eyes)(uv); R = Ro.from_euler('yxz', cam[k][:3]).apply(n * m); face = R[:, 0] if k else R[:, 2]; w = bil(pic[k][1], uv) * np.clip((face - .3) / .3, 0, 1); x = bil(cv2.GaussianBlur(pic[k][0], (0, 0), 3), uv); lum = x @ [.3, .59, .11]; dark = np.clip(1 - (lum - .09) / .1, 0, 1) * (Y[:, 1] > .25); a += w * dark; b += w
-    spec = np.clip(head.scalp(sp['hair'][1].get('line')) / .08 + .5, 0, 1); q = np.clip(b / .4, 0, 1); h = a / np.maximum(b, 1e-4) * q + spec * (1 - q); h = np.maximum(h, spec * (Y[:, 1] > .5)); h[(Y[:, 1] > .8) & (Y[:, 2] < .25)] = 1; brow = (np.abs(Y[:, 0]) < .42) & (Y[:, 1] < .74) & (Y[:, 2] > .2); h[brow | head.ear] = 0; i = np.sign(p[:, 0]); mir = cKDTree(p).query(p * [-1, 1, 1])[1]; h = (h + h[mir]) / 2; h = smooth(h[:, None], head.m.t, 2, .5)[:, 0]; return (h - .5) * .3
+    spec = np.clip(head.scalp(sp['hair'][1].get('line')) / .08 + .5, 0, 1); q = np.clip(b / .4, 0, 1); h = a / np.maximum(b, 1e-4) * q + spec * (1 - q); h = np.maximum(h, spec * (Y[:, 1] > .5)); h[(Y[:, 1] > .8) & (Y[:, 2] < .25)] = 1; brow = (np.abs(Y[:, 0]) < (.42 if who == 'kenji' else .27)) & (Y[:, 1] < .74) & (Y[:, 2] > .2); h[brow | head.ear] = 0; i = np.sign(p[:, 0]); mir = cKDTree(p).query(p * [-1, 1, 1])[1]; h = (h + h[mir]) / 2; h = smooth(h[:, None], head.m.t, 2 if who == 'kenji' else 5, .5)[:, 0]; return (h - .5) * .3
 
 
-def cap(M, f, head, sp, tone):
+def hair_tone(who):
+    """Typical colour of the hair in the side picture (linear)."""
+    im, ok, _ = crops(who, False)[1]; l = im @ [.3, .59, .11]; yy = np.mgrid[:S, :S][0]; x = im[(ok > .9) & (l < .12) & (yy < 400)]; return np.percentile(x, 60, 0)
+
+
+def sheet_mask(who, k):
+    m = refs.masks(who)[k][0]; ys = np.where(m.any(1))[0]; y0 = ys[0]; hh = CROP[who] * (ys[-1] - y0); cx = np.where(m[int(y0 + hh * .45)])[0].mean()
+    return np.asarray(Image.fromarray((m * 255).astype(np.uint8)).transform((S, S), Image.EXTENT, (cx - hh * .5, y0 - hh * .02, cx + hh * .5, y0 + hh * .98), Image.BILINEAR)) > 127
+
+
+def volume(who, v, rig, sp, head, f, inset=.012):
+    """How far the hair stands off the scalp (vector per body vertex), solved so its outline follows the sheet's in both pictures."""
+    from cloth import smooth
+    o, H = rig.face; cam = np.array(sp['land']['cam']); p, t = head.m.v, head.m.t; nn = smooth(head.m.n(), t, 8); nn /= np.linalg.norm(nn, axis=1, keepdims=True); ramp = np.clip(f / .07, 0, 1) ** .6; hs = f > .01; off = np.full(len(p), .03); rays = []
+    for k in (0, 1):
+        m = sheet_mask(who, k); im = crops(who, False)[k][0] @ [.3, .59, .11]; c = proj((head.c[None] - o) / H, cam[k], k)[0]
+        for a in np.radians(np.arange(-60, 241, 5)):
+            q = c + np.outer(np.arange(0, 620.), [np.cos(a), -np.sin(a)]); i = np.round(q).astype(int); ins = ((i >= 0) & (i < S)).all(1); n = len(i) if ins.all() else np.argmin(ins); x = m[i[:n, 1], i[:n, 0]]; r = n if x.all() else np.argmin(x)
+            if r > n - 3 or r < 60: continue
+            e = i[max(0, r - 26):r - 7]
+            if im[e[:, 1], e[:, 0]].max() < .13: rays.append((k, a, r, *c))
+    for it in range(14):
+        x = p + nn * (off * ramp)[:, None] * H; P, res = [], []
+        for k in (0, 1):
+            q = proj((x - o) / H, cam[k], k)
+            for k_, a, r, cx, cy in rays:
+                if k_ != k: continue
+                d = q - [cx, cy]; rr = d @ [np.cos(a), -np.sin(a)]; lat = np.abs(d @ [np.sin(a), np.cos(a)]); j = np.where((lat < 14) & (rr > 0))[0]
+                if not len(j): continue
+                j = j[rr[j].argmax()]
+                if not hs[j]: continue
+                P += [p[j], p[j] * [-1, 1, 1]]; res += [(r - rr[j]) / cam[k][3] - inset] * 2
+        P, res = np.array(P), np.array(res); K = np.exp(-(((p[:, None] - P[None]) / (.17 * H)) ** 2).sum(-1)); off = np.clip(off + .7 * (K @ res) / (K.sum(1) + .15), 0, .5); off = smooth(off[:, None], t, 2, .5)[:, 0]
+    print(who, 'hair outline, head heights off', round(float(np.abs(res).mean()), 3), 'rays', len(res), 'lift', np.round(np.percentile(off[hs], [5, 50, 95]), 3)); L = np.zeros((mh.NB, 3)); L[head.m.a['id'].astype(int)] = nn * (off * ramp)[:, None] * H; return L
+
+
+def cap(M, f, head, sp, tone, lift=None):
     """The sheet's own hair on a shell a little above the scalp."""
     from cloth import Mesh, clip, smooth
-    F = np.full(mh.NB, -1.); F[head.m.a['id'].astype(int)] = f; f = F[M.a['id'].astype(int)]; kw = sp['hair'][1]; H = head.h; c = clip(Mesh(M.v, M.t, {'W': M.a['W'], 'uv': M.a['uv'], 'nrm': M.a['nrm'], 'f': f}), f - .005); h = ((c.v[:, 1] - head.chin) / H); L = kw['length'] * kw.get('sidelen', .6); L = L + (kw.get('top', kw['length']) - L) * np.clip((h - .55) / .3, 0, 1); c.v = c.v + c.a['nrm'] * (np.clip(c.a['f'] / .12, 0, 1) ** .7 * kw.get('cap', .35) * L * H + .0015)[:, None]; c.a = {'W': c.a['W'], 'uv': c.a['uv'], 'nrm': c.a['nrm'], 'col': np.ones((len(c.v), 3)), 'rough': np.full(len(c.v), .8)}; return c
+    F = np.full(mh.NB, -1.); ids = M.a['id'].astype(int); F[head.m.a['id'].astype(int)] = f; f = F[ids]; kw = sp['hair'][1]; H = head.h; c = clip(Mesh(M.v, M.t, {'W': M.a['W'], 'uv': M.a['uv'], 'nrm': M.a['nrm'], 'f': f, 'up': lift[ids] if lift is not None else np.zeros((len(M.v), 3))}), f - .005)
+    if lift is None: h = ((c.v[:, 1] - head.chin) / H); L = kw['length'] * kw.get('sidelen', .6); L = L + (kw.get('top', kw['length']) - L) * np.clip((h - .55) / .3, 0, 1); c.v = c.v + c.a['nrm'] * (np.clip(c.a['f'] / .12, 0, 1) ** .7 * kw.get('cap', .35) * L * H + .0015)[:, None]; n = c.a['nrm']
+    else:
+        c.v = c.v + c.a['up'] + c.a['nrm'] * .0012; _, g = np.unique(np.round(c.v, 5), axis=0, return_inverse=True); g = g.ravel(); n = np.zeros((g.max() + 1, 3)); np.add.at(n, g, c.n()); n = n[g]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
+    c.a = {'W': c.a['W'], 'uv': c.a['uv'], 'nrm': n, 'col': np.ones((len(c.v), 3)), 'rough': np.full(len(c.v), .8)}; return c
+
+
+TONGUE = [(300, 400, 470), (320, 392, 482), (345, 386, 515), (370, 382, 540), (400, 380, 562), (440, 383, 571), (480, 388, 579), (520, 392, 586), (570, 402, 588), (620, 425, 576), (660, 462, 558), (680, 492, 538)]
+def tongue_tile(im):
+    """Charig's tongue unrolled into the atlas' free strip: root to tip along x, left to right down."""
+    size = im.size[0]; pic = (np.clip(crops('charig', False)[0][0], 0, 1) ** (1 / 2.2) * 255).astype(np.uint8); W, h = 740, TILE; T = np.array(TONGUE, float); y = np.interp(np.linspace(0, 1, W), np.linspace(0, 1, 40), np.linspace(T[1, 0], T[-2, 0], 40)); a = np.interp(y, T[:, 0], T[:, 1]) + 7; b = np.interp(y, T[:, 0], T[:, 2]) - 7; u = np.linspace(0, 1, h)[:, None]; mx = (a + (b - a) * u).astype(np.float32); my = np.repeat(y[None], h, 0).astype(np.float32); t = cv2.remap(pic, mx, my, cv2.INTER_CUBIC); A = np.asarray(im).copy(); y0 = size - h - 30; x0 = size - 24 - W - 6; A[y0 - 3:y0 + h + 3, x0 - 3:x0 + W + 3] = cv2.copyMakeBorder(t, 3, 3, 3, 3, cv2.BORDER_REPLICATE); return Image.fromarray(A)
+
+
+def tongue_uv(t, across, size=2048): return np.stack([(size - 24 - 746 + np.clip(t, 0, 1) * 739) / size, 1 - (size - TILE - 30 + np.clip(across, 0, 1) * (TILE - 1)) / size], 1)
 
 
 TILE = 250
@@ -277,6 +336,7 @@ def tiles(im, who, sp, v, rig, eyes, full):
         C = np.array([OPEN[who][nm][0], *OPEN[who][nm][1], OPEN[who][nm][2], *OPEN[who][nm][3][::-1]], float); c = (C.min(0) + C.max(0)) / 2; h = (C[:, 0].max() - C[:, 0].min()) * (.62 if nm == 'mouth' else .66); k = TILE / (2 * h); g = np.stack(np.meshgrid((np.arange(TILE) + .5) / k + c[0] - h, (np.arange(TILE) + .5) / k + c[1] - h), -1).reshape(-1, 2); t = bil(pic, g).reshape(TILE, TILE, 3)
         m = np.zeros((TILE, TILE), np.uint8); cv2.fillPoly(m, [np.round((C - c + h) * k * 16).astype(np.int32)], 1, cv2.LINE_8, 4); m = cv2.erode(m, np.ones((3, 3)), iterations=2 if nm != 'mouth' else 1); t = spread(t.astype(np.float32), m.astype(np.float32), None); s = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.5)[..., None]
         if nm == 'mouth': yy = np.mgrid[:TILE, :TILE][0]; d = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5)[..., None]; dark = np.array([.04, .008, .008]); low = (yy > (c[1] - c[1] + h) * k)[..., None]; t = np.where(low, t * np.exp(-(d / 14) ** 2) + dark * (1 - np.exp(-(d / 14) ** 2)), t * np.exp(-d / 40) + dark * (1 - np.exp(-d / 40)))
+        if nm != 'mouth' and who == 'kingger': d = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5)[..., None]; t = t * (.25 + .75 * np.exp(-d / 9))
         X = x0 + i * (TILE + 6); A = np.asarray(im).copy(); pad = cv2.copyMakeBorder((np.clip(t, 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8), 3, 3, 3, 3, cv2.BORDER_REPLICATE); A[y0 - 3:y0 + TILE + 3, X - 3:X + TILE + 3] = pad; im = Image.fromarray(A)
         def uv(p): a = proj((p - o) / H, cam, 0); a = a + f(a); a = np.clip((a - c + h) * k, 0, TILE); return np.stack([(X + a[:, 0]) / size, 1 - (y0 + a[:, 1]) / size], 1)
         if nm != 'mouth':
@@ -284,6 +344,12 @@ def tiles(im, who, sp, v, rig, eyes, full):
         else:
             # depth just behind the lips, curving back like a row of teeth
             rim = openings(v, rig, cam, eyes, ['mouth']).get('mouth'); q = rim[1]; cx, cy = 0., q[:, 1].mean(); hw = np.abs(q[:, 0]).max(); zz = np.median(q[:, 2][np.abs(q[:, 0]) < .5 * hw]) - .022; gx, gy = np.meshgrid(np.linspace(-1.12, 1.12, 21), np.linspace(-1, 1, 9)); hh = (q[:, 1].max() - q[:, 1].min()) * .5 + .05; z = zz - .9 * (gx * hw) ** 2 / max(hw, .05) * .55; P = np.stack([gx * hw, cy + gy * hh, z], -1).reshape(-1, 3) * H + o; a = np.arange(21 * 9).reshape(9, 21); a, b, d, e = a[:-1, :-1].ravel(), a[:-1, 1:].ravel(), a[1:, 1:].ravel(), a[1:, :-1].ravel(); m_ = Mesh(P, np.r_[np.stack([a, b, d], 1), np.stack([a, d, e], 1)]); w = np.zeros((len(P), n)); w[:, rig.names.index('head')] = 1; m_.a = {'W': w, 'uv': uv(P), 'col': np.ones((len(P), 3)), 'rough': np.full(len(P), .35)}
+            # the plate never comes in front of the face, lips shut or talking
+            if full is not None and who != 'kenji':
+                bt = raster.quads(mh.group('body')[0]); bt = bt[~inside()]; out_ = np.zeros(mh.NB, bool); out_[bt] = True
+                for pose in (v[:mh.NB], v[:mh.NB] + full[:mh.NB]):
+                    Yp = (pose - o) / H; nn = raster.normals(pose, bt); g = np.where(out_ & (nn[:, 2] > .15) & (Yp[:, 2] > zz - .09) & (np.abs(Yp[:, 1] - cy) < .3))[0]; d_, j_ = cKDTree(Yp[g, :2]).query((m_.v[:, :2] - o[:2]) / H, 5)
+                    lim = Yp[g][j_][..., 2].min(1) - .012; near = d_[:, 0] < .03; zc = (m_.v[:, 2] - o[2]) / H; m_.v[:, 2] = np.where(near, np.minimum(zc, lim), zc) * H + o[2]
             if m_.n()[:, 2].mean() < 0: m_.flip()
         out.append(m_)
     return im, out
