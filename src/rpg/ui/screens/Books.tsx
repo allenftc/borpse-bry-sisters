@@ -69,7 +69,7 @@ function Endgame({ c, redraw }: { c: Ctx; redraw: () => void }) {
       </section>
       <section className="detail paper">
         <h3>Elsewhere</h3>
-        <p>Backrooms floors go down for ever from the yellow wall on campus. Once the Kingdom is free, Phil reports royalist uprisings. Farm raids come by themselves.</p>
+        <p>Backrooms floors go down for ever from the yellow wall on campus. Once the Kingdom is free, Phil reports royalist uprisings. Farm raids only come while you are at the farm.</p>
         <div className="acts"><button className="btn ghost" onClick={() => showOnMap(c, wall)}>The wall</button><button className="btn ghost" onClick={() => showOnMap(c, phil)}>Find Phil</button></div>
       </section>
       <section className="detail paper">

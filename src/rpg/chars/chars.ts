@@ -14,7 +14,7 @@ const HEIGHT: Partial<Record<CharId, number>> = {
 };
 /** Everyone in the first scenes; the rest load when first created. */
 const PRELOAD = ['kenji', 'rickley', 'kingger'];
-const isBeast = (id: CharId): id is 'trout' | 'pathguppy' | 'hog' => id === 'trout' || id === 'pathguppy' || id === 'hog';
+const isBeast = (id: CharId): id is 'trout' | 'pathguppy' | 'hog' | 'theodore' => id === 'trout' || id === 'pathguppy' || id === 'hog' || id === 'theodore';
 
 /** Lifts (false) or restores (true) Charig's Smash Battles curse: tongue, stretched jaw, glowing eyes. */
 export function setCursed(v: ActorView, on: boolean) { if (v instanceof HumanActor) v.curse = on ? 1 : 0; }

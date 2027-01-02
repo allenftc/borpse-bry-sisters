@@ -1,5 +1,6 @@
 /** Small quest props and markers, built from shared geometry and the PBR material library. */
 import * as THREE from 'three';
+import { createCreature } from '../chars/creatures';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ActorView, MaterialId } from '../core/types';
 import { G } from './core';
@@ -197,34 +198,5 @@ export function gate(color: number): THREE.Mesh {
 }
 export function disposeOwn(m: THREE.Mesh) { m.removeFromParent(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
 
-/** evilwitchwhoisachicken: there is no chicken rig, so she is built by hand, hat and all. */
-export function chickenView(): ActorView {
-  const root = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group();
-  root.add(body); body.add(head);
-  const w = col(0xf4efe4, 0.9), red = col(0xc4302a, 0.6), or = col(0xe09a2a, 0.5), blk = col(0x1a1422, 0.8), pur = col(0x5a2f86, 0.75);
-  const egg = sph(0.3, 20); egg.scale(0.85, 0.9, 1.15);
-  const wing = sph(0.2, 14); wing.scale(0.3, 0.75, 1.15);
-  const wing2 = wing.clone();
-  body.add(build([[egg, w, 0, 0.5, 0], [wing, w, 0.25, 0.52, -0.02], [wing2, w, -0.25, 0.52, -0.02], ...[0, 1, 2, 3].map((i): Part => { const t = sph(0.13, 8); t.scale(0.25, 1.1, 0.5); return [t, i % 2 ? w : col(0xddd4c2, 0.9), (i - 1.5) * 0.07, 0.74, -0.34, -0.7]; }), [cyl(0.2, 0.27, 0.16, 16), pur, 0, 0.72, 0.1, 0.3]]));
-  root.add(build([-0.1, 0.1].flatMap((x): Part[] => [[cyl(0.018, 0.018, 0.28, 6), or, x, 0.14, 0], ...[-0.5, 0, 0.5].map((a): Part => [cyl(0.008, 0.016, 0.13, 5), or, x + Math.sin(a) * 0.06, 0.015, Math.cos(a) * 0.06, 1.5, a])])));
-  head.position.set(0, 0.86, 0.2);
-  head.add(build([[sph(0.15, 16), w, 0, 0, 0], [new THREE.ConeGeometry(0.05, 0.14, 8), or, 0, -0.01, 0.18, 1.57], [sph(0.045, 8), red, 0, -0.12, 0.13], [sph(0.022, 8), blk, 0.07, 0.04, 0.13], [sph(0.022, 8), blk, -0.07, 0.04, 0.13], [cyl(0.25, 0.25, 0.02, 20), blk, 0, 0.12, 0, -0.12], [new THREE.ConeGeometry(0.15, 0.42, 16), blk, 0, 0.32, -0.03, -0.16], [cyl(0.152, 0.158, 0.05, 16), pur, 0, 0.15, -0.005, -0.12]]));
-  let t = 0, talking = false, peck = 0;
-  const look = new THREE.Vector3(); let has = false;
-  return {
-    root, height: 1.15, radius: 0.35,
-    play: () => { peck = 0.9; return 0.9; }, stop: () => undefined, locomotion: () => undefined, attach: () => undefined,
-    slotPos: (_s, o) => root.getWorldPosition(o).add(new THREE.Vector3(0, 0.9, 0)), flash: () => undefined, tint: () => undefined, setOpacity: () => undefined,
-    setTalking: (on) => { talking = on; }, lookAt: (p) => { has = !!p; if (p) look.copy(p); },
-    update(dt) {
-      t += dt; peck = Math.max(0, peck - dt);
-      const jerk = Math.floor(t * 1.3) % 3;
-      let y = (jerk - 1) * 0.5;
-      if (has) { y = Math.atan2(look.x - root.position.x, look.z - root.position.z) - root.rotation.y; y = Math.atan2(Math.sin(y), Math.cos(y)); y = THREE.MathUtils.clamp(y, -1.1, 1.1); }
-      head.rotation.y += (y - head.rotation.y) * Math.min(1, dt * 18);
-      head.rotation.x = talking ? Math.sin(t * 17) * 0.16 : peck > 0 ? Math.sin(peck * 10) * 0.7 : 0;
-      body.position.y = Math.abs(Math.sin(t * 2.2)) * 0.015 + (talking ? Math.abs(Math.sin(t * 9)) * 0.03 : 0);
-    },
-    dispose: () => root.removeFromParent(),
-  };
-}
+/** evilwitchwhoisachicken. */
+export const chickenView = (): ActorView => createCreature('hog', { seed: 666 });

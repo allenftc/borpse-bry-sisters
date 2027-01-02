@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { ActorView, AnimName, AttachSlot } from '../../core/types';
 import { clamp01, PI, sm, type Blueprint, type V3 } from './kit';
 import { lamps } from '../../world/lamps';
+import { peltMaterial, type PeltMaterial } from './pelt';
 import { surfaceMaterial, tickSurfaces, type SurfMaterial } from './surface';
 
 /** What a creature is: its model, its procedural animation and how it goes down. */
@@ -32,6 +33,8 @@ export class CreatureView implements ActorView {
   radius: number;
   mesh: THREE.Mesh;
   mat: SurfMaterial;
+  peltMat: PeltMaterial | null = null;
+  private pelt: THREE.Mesh | null = null;
   bones: THREE.Object3D[] = [];
   private idx: Record<string, number>;
   private rest: THREE.Vector3[];
@@ -76,6 +79,14 @@ export class CreatureView implements ActorView {
     sk.receiveShadow = true;
     this.mesh = sk;
     this.root.add(sk);
+    if (bp.pelt) {
+      const pm = (this.peltMat = peltMaterial()), pk = new THREE.SkinnedMesh(bp.pelt.geometry(), pm);
+      pk.bind(sk.skeleton, BONE_MAT);
+      pk.boundingSphere = sk.boundingSphere;
+      pk.castShadow = pk.receiveShadow = true;
+      this.root.add(pk);
+      this.pelt = pk;
+    }
     for (const e of bp.extras) { const m = e.make(); m.position.set(...e.p); bones[e.j].add(m); this.extras.push(m); }
     this.tgt = new Float32Array(bones.length * 7);
     this.cur = new Float32Array(bones.length * 7).fill(0);
@@ -155,6 +166,7 @@ export class CreatureView implements ActorView {
     const tr = a < 0.995;
     if (this.mat.transparent !== tr) { this.mat.transparent = tr; this.mat.needsUpdate = true; }
     this.mat.opacity = a;
+    if (this.peltMat && this.pelt) { const pm = this.peltMat; if (pm.transparent !== tr) { pm.transparent = tr; pm.alphaTest = tr ? 0.2 : 0.42; pm.needsUpdate = true; } pm.opacity = a; this.pelt.visible = a > 0.01; this.pelt.castShadow = a > 0.5; }
     this.mesh.castShadow = a > 0.5;
     this.mesh.visible = a > 0.01;
     for (const e of this.extras) e.visible = a > 0.4;
@@ -194,7 +206,7 @@ export class CreatureView implements ActorView {
       b.position.set(r.x + C[o + 3], r.y + C[o + 4], r.z + C[o + 5]);
       b.scale.setScalar(C[o + 6]);
     }
-    if (this.flashT > 0) { this.flashT -= dt; this.mat.u.uFlash.value.w = Math.max(0, this.flashT / this.flashD); }
+    if (this.flashT > 0) { this.flashT -= dt; this.mat.u.uFlash.value.w = Math.max(0, this.flashT / this.flashD); this.peltMat?.uFlash.value.copy(this.mat.u.uFlash.value); }
   }
   private flying(dead: boolean) { return dead && this.sp.death === 'apart'; }
   /** Reactions every creature shares. */
@@ -242,6 +254,7 @@ export class CreatureView implements ActorView {
   dispose() {
     this.root.removeFromParent();
     this.mat.dispose();
+    this.peltMat?.dispose();
     (this.mesh as THREE.SkinnedMesh).skeleton.dispose();
     for (const e of this.extras) e.traverse((m) => { lamps.delete(m); if ((m as THREE.Mesh).geometry) (m as THREE.Mesh).geometry.dispose(); });
   }

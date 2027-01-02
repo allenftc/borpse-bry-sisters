@@ -330,39 +330,3 @@ function hogAnim(v: CreatureView, boar: boolean) {
 const HOG_SLOTS: Species['slots'] = { head: ['head', [0, 0.16, 0]], back: ['body', [0, 0.27, -0.05]], handR: ['jaw', [0, 0, 0.22]], handL: ['jaw', [0, 0, 0.22]], hip: ['body', [0.24, 0, -0.1]] };
 export const hog: Species = { build: hogBp, variants: 7, death: 'fall', anim: (v) => hogAnim(v, false), slots: HOG_SLOTS, scale: 1.05 };
 export const boar: Species = { build: () => hogBp(7), death: 'fall', anim: (v) => hogAnim(v, true), slots: HOG_SLOTS, scale: 1.25, dur: { taunt: 0.9 } };
-
-/* ═════════════ evilwitchwhoisachicken ═════════════ */
-function henBp(): Blueprint {
-  const b = new Blueprint(); b.height = 0.85; b.radius = 0.25;
-  b.j('body', 'root', 0, 0.3, 0); b.j('neck', 'body', 0, 0.12, 0.13); b.j('head', 'neck', 0, 0.16, 0.05); b.j('jaw', 'head', 0, -0.01, 0.05); b.j('hat', 'head', 0, 0.06, 0);
-  for (const s of [1, -1]) { const k = s > 0 ? 'L' : 'R'; b.j('wing' + k, 'body', s * 0.13, 0.07, 0.05); b.j('leg' + k, 'body', s * 0.06, -0.1, 0); b.j('foot' + k, 'leg' + k, 0, -0.17, 0); }
-  const B = new Blob();
-  B.ell('body', [0, 0.32, 0], [0.14, 0.14, 0.19], 0.08).ell('body', [0, 0.38, -0.17], [0.07, 0.1, 0.1], 0.08).limb('neck', [0, 0.38, 0.1], [0, 0.55, 0.17], 0.085, 0.055, 0.06).ell('head', [0, 0.59, 0.18], [0.055, 0.058, 0.065], 0.03);
-  for (const s of [1, -1]) B.ell(s > 0 ? 'wingL' : 'wingR', [s * 0.14, 0.34, -0.02], [0.035, 0.09, 0.15], 0.03);
-  const blk = C(0x1a1620);
-  b.skin(B, S.fur(0x1a1620), { cell: 0.014, blend: 0.02, paint: (p, n, c) => { c.copy(blk).lerp(C(0x3b2a5a), clamp01(n.y) * 0.4); void p; }, strands: { n: 3000, width: 0.009, mess: 0.3, seed: 4, k: K.STRAW, at: (p, n) => ({ len: p.z < -0.15 ? 0.16 : p.y > 0.56 ? 0.018 : 0.045, dir: p.z < -0.15 ? [0, 1, -0.6] : [0, -0.5, -1], c: p.y > 0.42 && p.y < 0.55 ? 0x5a3f7a : 0x241f30, lift: 0.15, droop: 0.15, p: n.y < -0.6 ? 0.3 : 1 }) } });
-  for (const s of [1, -1]) {
-    const k = s > 0 ? 'L' : 'R', leg = S.scales(0xc98a2a, 0.5);
-    eye(b, 'head', [s * 0.046, 0.012, 0.018], 0.017, [s, 0.1, 0.35], { iris: 0xd8321e, white: 0xd8321e, pr: 0.5 });
-    b.add('leg' + k, cyl(0.016, 0.011, 0.18, 8), leg, { p: [0, -0.08, 0] });
-    for (const a of [-0.5, 0, 0.5, PI]) b.add('foot' + k, cone(0.008, 0.09, 6), leg, { p: [Math.sin(a) * 0.04, -0.018, Math.cos(a) * 0.04], r: [PI / 2, a, 0] });
-    b.add('jaw', sph(0.02, 10, 8), S.skin(0xc4231f, 0.4), { p: [s * 0.012, -0.05, 0.012], s: [0.6, 1.3, 0.6] });
-  }
-  b.add('head', cone(0.02, 0.06, 10), S.gloss(0xd8a02e, 0.35), { p: [0, 0, 0.085], r: [PI / 2 + 0.15, 0, 0] }).add('jaw', cone(0.014, 0.04, 10), S.gloss(0xb9821f, 0.4), { p: [0, -0.008, 0.025], r: [PI / 2, 0, 0] });
-  b.add('head', fin([[-0.05, 0], [-0.045, 0.04], [-0.025, 0.025], [-0.01, 0.055], [0.01, 0.03], [0.03, 0.05], [0.05, 0]], 0.012), S.skin(0xc4231f, 0.4), { p: [0, 0.045, 0.02], r: [0, PI / 2, 0] });
-  b.add('hat', lathe([[0.15, 0], [0.145, 0.008], [0.07, 0.012], [0.055, 0.05], [0.04, 0.13], [0.018, 0.22], [0.0, 0.27]]), S.cloth(0x201a2c), { r: [-0.1, 0, 0.12] }).add('hat', tor(0.066, 0.012, 6, 24), S.cloth(0x6a2f9a), { p: [0, 0.03, 0], r: [PI / 2, 0, 0] }).add('hat', box(0.035, 0.035, 0.01, 0.004), S.copper(0xd8b04a), { p: [0, 0.032, 0.07] });
-  return b;
-}
-export const witchHen: Species = {
-  build: henBp, death: 'fall', stiff: 26, scale: 1.1,
-  slots: { head: ['hat', [0, 0.1, 0]] },
-  anim(v) {
-    const t = v.t, mv = clamp01(v.speed / 0.4), a = v.phase * 9;
-    v.r('legL', -Math.sin(a) * 0.7 * mv); v.r('legR', Math.sin(a) * 0.7 * mv);
-    const jerk = Math.floor(t * 1.3), y = Math.sin(jerk * 12.9) * 0.7; // chickens look in steps
-    v.r('neck', 0.1); v.r('head', Math.sin(jerk * 7.1) * 0.2 + v.lookPitch, v.lookYaw || y); v.p('neck', 0, 0, Math.sin(a * 2) * 0.025 * mv);
-    if (!v.act && mv < 0.1 && Math.sin(t * 0.7) > 0.7) { v.r('body', 0.5); v.r('neck', 0.9 + Math.sin(t * 15) * 0.35); }
-    if (v.talking || v.is('talk')) { v.r('jaw', 0.45 * Math.abs(Math.sin(t * 14))); v.r('neck', -0.2 * Math.abs(Math.sin(t * 7))); }
-    if (v.is('cast', 'castRaise', 'summon', 'cheer', 'taunt', 'wave') || v.attacking) { const k = v.bump(); v.r('wingL', 0, 0, 1.5 * k + Math.sin(t * 40) * 0.4 * k); v.r('wingR', 0, 0, -1.5 * k - Math.sin(t * 40) * 0.4 * k); v.r('neck', -0.4 * k); v.p('body', 0, 0.12 * k); }
-  },
-};

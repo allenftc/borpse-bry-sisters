@@ -41,6 +41,11 @@ export const SFX: Record<string, R> = {
   toast_rare: (s) => { chord(s, [523, 659, 988], { gap: 0.06, d: 0.4, g: 0.15 }); s.metal({ t: 0.12, f: 2400, d: 0.6, g: 0.1, bright: 1 }); },
   toast_legendary: (s) => { chord(s, [392, 523, 659, 784, 1047], { gap: 0.07, d: 0.7, g: 0.17 }); s.noise({ t: 0.1, d: 0.9, f: 6000, f2: 9000, q: 1, g: 0.06, a: 0.2 }); bellish(s, 1047, 1.2, 0.16, 0.34); },
   tutorial: (s) => { s.noise({ d: 0.12, f: 2200, f2: 4800, q: 0.7, g: 0.22, a: 0.02 }); chord(s, [659, 880], { gap: 0.09, d: 0.25, g: 0.13 }); },
+  /** Path Guppy, at full volume, in your ear: a clashing, warbling cluster over a sub hit. */
+  guppy_scream: (s) => {
+    for (const [f, w] of [[620, 'sawtooth'], [655, 'sawtooth'], [930, 'square'], [1390, 'sawtooth'], [1467, 'sawtooth']] as [number, OscillatorType][]) { s.tone({ f: f * 0.7, f2: f * 1.35, d: 0.2, g: 0.34, w, a: 0.008, h: 0.1, vib: 0.07, vibHz: 23 }); s.tone({ t: 0.17, f: f * 1.35, f2: f * 0.8, d: 0.95, g: 0.34, w, a: 0.02, h: 0.4, vib: 0.08, vibHz: 23 }); }
+    s.noise({ d: 0.9, f: 2600, q: 0.8, g: 0.6, a: 0.005 }); s.noise({ d: 0.3, f: 180, q: 0.7, g: 0.9, c: 'brown' }); s.tone({ f: 70, f2: 30, d: 0.8, g: 1, a: 0.004 });
+  },
   /* ── swings ── */
   swing_light: (s) => s.noise({ d: 0.13, f: 700, f2: 2300, q: 1.4, g: 0.42, c: 'pink', a: 0.03 }),
   swing_heavy: (s) => { s.noise({ d: 0.26, f: 280, f2: 1300, q: 1.1, g: 0.75, c: 'pink', a: 0.08 }); s.tone({ f: 90, f2: 60, d: 0.2, g: 0.18, a: 0.07 }); },

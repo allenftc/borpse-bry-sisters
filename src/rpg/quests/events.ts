@@ -19,15 +19,20 @@ const loot = (truffles: number, slop: number, xp: number) => { const a = G.ctx.a
 const RAID_WAVES: Group[] = [[['grillbot', 4]], [['grillbot', 3], ['spitter', 2]], [['skewerhound', 3], ['bomber', 2]], [['tenderizer', 2], ['grillbot', 3]], [['tenderizer', 2], ['bomber', 2], ['spitter', 2]]];
 const FARM_MAX = 100;
 let raid: { phase: 'warning' | 'fight'; eta: number; hp: number; waves: Waves | null; n: number; allen: boolean; boss: boolean; drainT: number; total: number } | null = null;
+/** Raids only ever happen to a farm with somebody on it: walk off and he loses interest, no harm done. */
+const HOME = 100, GONE = 125;
+const fromYard = () => Math.hypot(G.ctx.player.pos.x - YARD.x, G.ctx.player.pos.z - YARD.z);
+let homeT = 0, goneT = 0;
 const nextRaid = () => G.s.play + 1200 + Math.random() * 900;
 export const raidView = (): RaidView | null => raid && { phase: raid.phase, eta: Math.max(0, raid.eta), wave: raid.waves?.n ?? 0, waves: raid.total, farmHp: raid.hp, farmMax: FARM_MAX, allen: raid.allen };
-export function startRaid(warning = 90) {
+export function startRaid(warning = 60) {
   if (raid) return;
+  goneT = 0;
   const allen = questDone('q2_tusks') && G.s.raid.count % 3 === 2;
   raid = { phase: 'warning', eta: warning, hp: FARM_MAX, waves: null, n: 0, allen, boss: false, drainT: 0, total: Math.min(RAID_WAVES.length, 3 + (questDone('q5_lag') ? 1 : 0) + (questDone('q8_apple') ? 1 : 0)) };
   sfx('horn');
   G.ctx.ui.banner('The dinner bell!', allen ? 'Allen is coming to the farm IN PERSON' : "Allen's kitchen is raiding the farm", 'danger');
-  radio(['kingger', `Incoming! Roughly ${Math.round(warning)} seconds! Get to the farm!`], ['rickley', allen ? "It's HIM. He's wearin' the bib, Kenji." : 'Them robots again. Move your hams!']);
+  radio(['kingger', `Incoming! Roughly ${Math.round(warning)} seconds! Stand by the pantry!`], ['rickley', allen ? "It's HIM. He's wearin' the bib, Kenji." : 'Them robots again. Move your hams!']);
 }
 function beginRaid() {
   const r = raid!;
@@ -76,8 +81,28 @@ function endRaid(won: boolean) {
   ctx.bus.emit('raid:end', { won });
   ctx.save.write();
 }
+/** Nobody home: it just stops. Nothing is taken and it does not count. */
+function callOff() {
+  const r = raid;
+  if (!r) return;
+  raid = null;
+  r.waves?.end(false);
+  G.ctx.ui.bar('farm', null);
+  if (r.boss) endBoss();
+  if (r.phase === 'fight') { G.event = ''; G.ctx.bus.emit('raid:end', { won: false }); }
+  G.s.raid.next = G.s.play + 600;
+  G.ctx.ui.toast('Raid called off', 'Nobody was home, so they went home too. Nothing was taken', '🔔');
+  radio(['rickley', pick(["They up and left the second you did. I think it's YOU they like.", "Gone. Soon as you stepped off the land. Ain't touched a thing."])]);
+}
 function tickRaid(dt: number) {
+  const d = fromYard();
+  homeT = d < HOME ? homeT + dt : 0;
+  if (raid && !G.busy) {
+    goneT = d > GONE ? goneT + dt : 0;
+    if (goneT > 5) { callOff(); return; }
+  }
   if (!raid) {
+    if (homeT < 25) return;
     if (G.s.play < G.s.raid.next || !questDone('q2_tusks') || G.event || G.busy || G.ctx.enemies.boss || G.ctx.player.pos.x > 2000 || G.ctx.quests.wanted > 0) return;
     startRaid();
     return;
@@ -86,7 +111,7 @@ function tickRaid(dt: number) {
   if (r.phase === 'warning') {
     if (G.busy || (G.event && G.event !== 'raid') || G.ctx.enemies.boss) return;
     r.eta -= dt;
-    G.ctx.ui.bar('farm', { label: `Raid on the farm in ${Math.ceil(r.eta)}s`, value: Math.max(0, r.eta), max: 90, color: '#e8b23a' });
+    G.ctx.ui.bar('farm', { label: `Raid on the farm in ${Math.ceil(r.eta)}s`, value: Math.max(0, r.eta), max: 60, color: '#e8b23a' });
     if (r.eta <= 0) beginRaid();
     return;
   }
@@ -99,8 +124,7 @@ function tickRaid(dt: number) {
   // every raider left standing is eating something
   let n = 0;
   for (const e of G.ctx.enemies.list) if (e.alive && (e.tag === 'raid' || (r.boss && e === G.ctx.enemies.boss))) n++;
-  const away = Math.hypot(G.ctx.player.pos.x - YARD.x, G.ctx.player.pos.z - YARD.z) > 90;
-  r.hp -= Math.min(8, n) * (away ? 0.3 : 0.06);
+  r.hp -= Math.min(8, n) * 0.06;
   G.ctx.ui.bar('farm', { label: 'The farm', value: Math.max(0, r.hp), max: FARM_MAX, color: r.hp < 35 ? '#e5483a' : '#8fc34a' });
   if (r.hp <= 0) endRaid(false);
 }

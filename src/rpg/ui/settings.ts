@@ -4,10 +4,12 @@ export interface UiSettings {
   fps: boolean; sensitivity: number; invertY: boolean; touch: 'auto' | 'on' | 'off'; holdHints: boolean;
   /** Vertical field of view in degrees while exploring. */
   fov: number; calm: boolean;
+  /** Path Guppy jumping out in Folk Valley. */
+  scares: boolean;
 }
 export const UI_DEFAULTS: UiSettings = {
   uiScale: 1, subtitles: true, subtitleSize: 1, colourSafe: false, shake: 1, minimap: true, nameplates: true,
-  fps: false, sensitivity: 1, invertY: false, touch: 'auto', holdHints: true, fov: 62,
+  fps: false, sensitivity: 1, invertY: false, touch: 'auto', holdHints: true, fov: 62, scares: true,
   calm: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,
 };
 const KEY = 'borpse-rpg-ui';

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { Pelt, type Card } from './pelt';
 import { surfaceMaterial, type Surf } from './surface';
 
 export type V3 = [number, number, number];
@@ -120,11 +121,18 @@ export class Blueprint {
     this.add(joints[0], g(), s, { ...o, p: [x, y, z], r: [a, b, c] });
     return this.add(joints[1], g(), s, { ...o, p: [-x, y, z], r: [a, -b, -c] });
   }
+  pelt: Pelt | null = null;
+  /** One placed feather, in joint space. */
+  plume(joint: string, p: V3, n: V3, c: Card, seg = 6): this {
+    const ji = this.idx[joint], w = this.joints[ji].w;
+    (this.pelt ??= new Pelt()).card(new THREE.Vector3(p[0] + w.x, p[1] + w.y, p[2] + w.z), new THREE.Vector3(...n).normalize(), c, [ji, 0, 0, 0], [1, 0, 0, 0], seg);
+    return this;
+  }
   /** Separate object riding a joint (flames, lights). One extra draw call each. */
   extra(joint: string, p: V3, make: () => THREE.Object3D) { this.extras.push({ j: this.idx[joint], make, p }); return this; }
 
   /** Organic skin from blended primitives (see `Blob`). */
-  skin(b: Blob, s: Surf, o: { cell: number; paint?: (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color) => Surf | void; blend?: number; strands?: Strands }): this {
+  skin(b: Blob, s: Surf, o: { cell: number; paint?: (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color) => Surf | void; blend?: number; strands?: Strands; /** feathers or fur: one card per spot */ cards?: (p: THREE.Vector3, n: THREE.Vector3) => Card | null }): this {
     const m = b.mesh(o.cell), base = this.P.length / 3, c0 = new THREE.Color(s.c), nv = m.p.length / 3, k = o.blend ?? 0.05;
     const wi = new Float32Array(this.joints.length);
     const surfs: Surf[] = [];
@@ -147,6 +155,7 @@ export class Blueprint {
     }
     for (let i = 0; i < m.i.length; i++) this.I.push(base + m.i[i]);
     if (o.strands) this.strands(base, nv, m.i, o.strands);
+    if (o.cards) (this.pelt ??= new Pelt()).cover(this.P, this.N, m.i, this.SI, this.SW, base, o.cards, (x, y, z) => b.dist(x, y, z));
     return this;
   }
   /** Hair, bristles, straw: thin tapered blades rooted on a skin and weighted like it. */

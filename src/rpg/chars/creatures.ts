@@ -1,8 +1,10 @@
 import type { ActorView, EnemyKind } from '../core/types';
-import { boar, hog, pathguppy, trout, witchHen } from './creatures/animals';
+import { boar, hog, pathguppy, trout } from './creatures/animals';
 import { bomber, grillbot, skewerhound, spitter, tenderizer } from './creatures/brigade';
+import { witchHen } from './creatures/hen';
 import type { Blueprint } from './creatures/kit';
 import { glitchFighter, glitchTurret, hallCrawler, nullMesh } from './creatures/glitch';
+import { theodore } from './creatures/theodore';
 import { CreatureView, type Species } from './creatures/view';
 import { codlingDrone, guppyling, mushling, rottenApple, scarecrow, tandoorGolem } from './creatures/wild';
 
@@ -19,9 +21,10 @@ export { CreatureView };
  * The non-human cast. Seeds for 'hog': 0 Herb (lantern, satchel), 1-4 rebel hogs with red bandanas,
  * 5-6 plain farm hogs, 666 evilwitchwhoisachicken. Trout's origin is the water surface.
  */
-export function createCreature(id: 'trout' | 'pathguppy' | 'hog', o: { scale?: number; lod?: boolean; seed?: number } = {}): ActorView {
+export function createCreature(id: 'trout' | 'pathguppy' | 'hog' | 'theodore', o: { scale?: number; lod?: boolean; seed?: number } = {}): ActorView {
   const seed = o.seed ?? (id === 'hog' ? 5 : 0);
   if (id === 'trout') return make(trout, 0, { ...o, seed });
+  if (id === 'theodore') return make(theodore, 0, { ...o, seed });
   if (id === 'pathguppy') return make(pathguppy, 0, { ...o, seed });
   if (seed === 666) return make(witchHen, 0, { ...o, seed });
   return make(hog, seed, { ...o, seed });
@@ -36,5 +39,5 @@ export function createEnemyView(kind: EnemyKind, o: { seed?: number; scale?: num
 }
 /** One of every creature in every variation: their bodies are sculpted on first use, which takes long enough to feel. */
 export function* everyCreature(): Generator<CreatureView> {
-  for (const sp of new Set([trout, pathguppy, witchHen, hog, ...Object.values(SPECIES)])) for (let k = 0; k < (sp.variants ?? 1); k++) yield make(sp, k, { seed: k });
+  for (const sp of new Set([trout, pathguppy, witchHen, theodore, hog, ...Object.values(SPECIES)])) for (let k = 0; k < (sp.variants ?? 1); k++) yield make(sp, k, { seed: k });
 }

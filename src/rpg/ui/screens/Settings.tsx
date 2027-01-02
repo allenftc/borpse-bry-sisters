@@ -81,6 +81,7 @@ export function SettingsScreen({ c }: { c: Ctx }) {
           {tab === 'access' && <>
             <Row label="Subtitles"><Toggle label="Subtitles" v={settings.subtitles} on={set('subtitles')} /></Row>
             <Row label="Subtitle size"><Slider label="Subtitle size" v={settings.subtitleSize} min={0.8} max={1.8} on={set('subtitleSize')} /></Row>
+            <Row label="Jump scares" hint="Path Guppy leaps out, loudly, in Folk Valley."><Toggle label="Jump scares" v={settings.scares} on={set('scares')} /></Row>
             <Row label="Reduced motion" hint="No screen shake, and the menus keep still."><Toggle label="Reduced motion" v={settings.calm} on={set('calm')} /></Row>
             <Row label="Screen shake"><Slider label="Screen shake" v={settings.shake} on={set('shake')} /></Row>
             <Row label="Colour-safe damage" hint="Swaps element colours for a set that stays distinct with colour blindness."><Toggle label="Colour-safe damage" v={settings.colourSafe} on={set('colourSafe')} /></Row>

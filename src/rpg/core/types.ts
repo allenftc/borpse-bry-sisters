@@ -123,7 +123,7 @@ export interface InteractApi extends System {
 /* ───────────── characters ───────────── */
 export type CharId =
   | 'kenji' | 'rickley' | 'kingger' | 'allen' | 'kebabking' | 'charig' | 'kioff' | 'earwhen'
-  | 'trout' | 'pathguppy' | 'hog'
+  | 'trout' | 'pathguppy' | 'hog' | 'theodore'
   | 'guard' | 'guardArcher' | 'guardCaptain' | 'shawarma' | 'babaganoush' | 'falafelphil' | 'tzatziki'
   | 'mayorapple' | 'grannysmith' | 'ciderpete' | 'villagerM1' | 'villagerM2' | 'villagerF1' | 'villagerF2'
   | 'kebabM1' | 'kebabM2' | 'kebabF1' | 'kebabF2';

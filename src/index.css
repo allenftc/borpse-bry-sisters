@@ -572,6 +572,9 @@ body {
   .scare-face.on > * { animation: none; }
 }
 
+html.calm .scare-face.on { animation-duration: 0.5s; }
+html.calm .scare-face.on > * { animation: none; }
+
 /* ───────── name tags over other players' pigs ───────── */
 .nametag-layer {
   z-index: 6;
