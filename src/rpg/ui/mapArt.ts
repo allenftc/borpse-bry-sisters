@@ -94,7 +94,8 @@ class MapArt {
     return cv;
   }
   private sheets = new Map<Realm, HTMLCanvasElement>();
-  finish(c: Ctx) { while (!this.ready) this.step(c, 50); }
+  /** All of it now, each place's sheet included: drawing one on arrival would stop the game for a tenth of a second. */
+  finish(c: Ctx) { while (!this.ready) this.step(c, 50); for (const r of ['valley', 'puyallup', 'kebab'] as const) this.sheet(r); }
   private at(u: number, v: number) {
     const x = Math.min(N - 1e-4, Math.max(0, u * N)), y = Math.min(N - 1e-4, Math.max(0, v * N));
     const i = x | 0, j = y | 0, fx = x - i, fy = y - j, W = N + 1, h = this.h;

@@ -75,6 +75,9 @@ export async function warmUp(ctx: Ctx, progress: (f: number) => void): Promise<v
   for (const [m, g] of swaps) m.geometry = g;
   for (const v of views) (v as CreatureView).setOpacity(0.6);
   gfx.warm();
+  // far bodies have no moving faces, which is another shader: they fade in from a distance too
+  for (let l = 1; l < 3; l++) { for (const [m, , lods] of swaps) if (lods[l]) m.geometry = lods[l]; gfx.warm(); await breathe(); }
+  for (const [m, g] of swaps) m.geometry = g;
   back();
   progress(0.7);
   await breathe();
