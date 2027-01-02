@@ -42,7 +42,7 @@ try {
   const watch = () => {
     const note = (s: string) => errors.set(s.slice(0, 300), (errors.get(s.slice(0, 300)) ?? 0) + 1);
     page.on('pageerror', (e: Error) => note(e.message + ' ' + (e.stack ?? '').split('\n')[1]));
-    page.on('console', (m: { type(): string; text(): string }) => { if (m.type() === 'error') note(m.text()); });
+    page.on('console', (m: { type(): string; text(): string }) => { if (m.type() === 'error') note(m.text()); else if (m.text().startsWith('PROGRESS')) console.log(m.text()); });
   };
   watch();
   const h: Harness = {

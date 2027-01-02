@@ -9,7 +9,7 @@ const person = (id: CharId, dress: (v: ActorView) => void) => (c: Ctx, seed: num
 const V = () => new THREE.Vector3();
 const chest = (f: Foe) => { const t = f.target!; return new THREE.Vector3(t.pos.x, t.pos.y + t.height * 0.55, t.pos.z); };
 /** Aim point with some lead. */
-const aimed = (f: Foe, speed: number, k = 0.7) => { const t = f.target!, d = f.pos.distanceTo(t.pos); return f.lead((d / speed) * k).setY(t.pos.y + t.height * 0.55); };
+const aimed = (f: Foe, speed: number, k = 0.7) => { const t = f.target; if (!t) return f.at(8, 1); const d = f.pos.distanceTo(t.pos); return f.lead((d / speed) * k).setY(t.pos.y + t.height * 0.55); };
 const pool = (f: Foe, key: string, make: () => THREE.Object3D) => f.cx.projectiles?.mesh?.('foe:' + key, make) ?? make();
 const boltShot = (o: { id: string; anim: Parameters<Foe['swing']>[0]; wind: number; speed: number; mult: number; type: Parameters<Foe['hit']>[1]; mesh: () => THREE.Object3D; n?: number; gap?: number; fan?: number; sfx?: string; up?: number; fwd?: number; status?: number; homing?: number; layer?: 'upper' }) => function* (f: Foe): Script {
   f.halt();
@@ -107,7 +107,7 @@ const bomber: KindDef = {
 /* ── kingdom of kebab ── */
 const guardHit = { mix: { pierce: 0.8, heat: 0.2 } } as const;
 const kebabGuard: KindDef = {
-  name: 'Kebab Guard', faction: 'kebab', hc: 'flesh', hp: 92, armor: 45, dmg: 11, poise: 26, mass: 0.25, walk: 1.5, run: 5, range: 2.4, sight: 24, cone: 1.9, hearing: 8, guard: true, stance: 'combat', cry: 'guardAlert', seeds: 4,
+  name: 'Kebab Guard', faction: 'kebab', hc: 'flesh', hp: 92, armor: 45, dmg: 18, poise: 26, mass: 0.25, walk: 1.5, run: 5, range: 2.4, sight: 24, cone: 1.9, hearing: 8, guard: true, stance: 'combat', cry: 'guardAlert', seeds: 4,
   view: person('guard', (v) => { v.attach('handR', P.kebabSpear()); v.attach('handL', P.platter()); }),
   preHit(f, h) { // raised platter stops frontal hits until it is broken
     if (f.mem.block > 0 && h.kind !== 'status' && h.kind !== 'hazard') { const fr = -(h.dir.x * Math.sin(f.yaw) + h.dir.z * Math.cos(f.yaw)); if (fr > 0.3) { f.mem.block -= h.stagger; f.sfx('block'); f.ctx.vfx.burst(f.at(0.6, 1.1), { count: 6, color: 0xffe0a0, speed: 5, size: 0.06, life: 0.3 }); if (f.mem.block <= 0) { f.shout('GUARD BROKEN', '#ffe08a'); f.reactTo('stagger', 1.3); } const d: typeof h.damage = {}; for (const k in h.damage) d[k as 'blunt'] = h.damage[k as 'blunt']! * 0.15; return { ...h, damage: d, stagger: 0, knockback: h.knockback * 0.3 }; } }
@@ -121,7 +121,7 @@ const kebabGuard: KindDef = {
   ],
 };
 const kebabArcher: KindDef = {
-  name: 'Skewer Archer', faction: 'kebab', hc: 'flesh', hp: 66, armor: 20, dmg: 11, poise: 18, mass: 0.15, walk: 1.5, run: 4.8, range: 14, kite: 7, sight: 36, cone: 1.7, hearing: 8, guard: true, stance: 'aim', cry: 'guardAlert', seeds: 4,
+  name: 'Skewer Archer', faction: 'kebab', hc: 'flesh', hp: 66, armor: 20, dmg: 13, poise: 18, mass: 0.15, walk: 1.5, run: 4.8, range: 14, kite: 7, sight: 36, cone: 1.7, hearing: 8, guard: true, stance: 'aim', cry: 'guardAlert', seeds: 4,
   view: person('guardArcher', (v) => v.attach('handL', P.skewerBow())),
   moves: [
     { id: 'arrow', min: 3, max: 32, cd: 2.4, token: 'ranged', los: true, weight: 3, *run(f) { f.halt(); f.view.play('bowDraw', { layer: 'upper' }); f.sfx('bowDraw'); yield* wait(f, 0.75, () => f.face(8)); if (!f.target) return; f.view.play('bowRelease', { layer: 'upper' }); f.shoot(f.at(0.6, 1.45), aimed(f, 30, 0.8), 30, f.hit(1, 'pierce', { stagger: 12, mix: { pierce: 0.85, heat: 0.15 } }), { mesh: pool(f, 'skewer', P.shotSkewer) }); f.sfx('bow'); yield* wait(f, 0.5); } },
@@ -134,7 +134,7 @@ const kebabArcher: KindDef = {
   ],
 };
 const kebabCaptain: KindDef = {
-  name: 'Skewer Captain', faction: 'kebab', hc: 'flesh', hp: 210, armor: 80, dmg: 15, poise: 55, mass: 0.4, walk: 1.6, run: 5.4, range: 2, sight: 28, cone: 2.1, hearing: 10, guard: true, stance: 'combat', cry: 'guardAlert', seeds: 3, scale: 1.06,
+  name: 'Skewer Captain', faction: 'kebab', hc: 'flesh', hp: 210, armor: 80, dmg: 21, poise: 55, mass: 0.4, walk: 1.6, run: 5.4, range: 2, sight: 28, cone: 2.1, hearing: 10, guard: true, stance: 'combat', cry: 'guardAlert', seeds: 3, scale: 1.06,
   view: person('guardCaptain', (v) => { v.attach('handR', P.kebabSabre()); v.attach('handL', P.platter()); }),
   moves: [
     { id: 'horn', min: 4, max: 40, cd: 26, token: 'free', weight: 6, when: (f) => (f.mem.horn ?? 0) < 2 && f.host.list.filter((o) => o.alive && o.alerted && o.def.guard && o.pos.distanceTo(f.pos) < 30).length < 4, *run(f) {

@@ -132,7 +132,7 @@ function onStream(f: Foe, from: THREE.Vector3, p: THREE.Vector3, r: number) {
   return a > -1 && a < 17 && Math.abs(dx * c - dz * s) < 0.6 + r && p.y - f.pos.y < 2;
 }
 export const boss_earwhen: KindDef = {
-  name: 'Earwhen', faction: 'kitchen', hc: 'flesh', hp: 4600, armor: 110, dmg: 20, poise: 240, mass: 0.95, walk: 1.8, run: 4, range: 3.2, sight: 99, cone: 7, hearing: 99, scale: 2, stance: 'combat2H',
+  name: 'Earwhen', faction: 'kitchen', hc: 'flesh', hp: 4600, armor: 110, dmg: 15, poise: 240, mass: 0.95, walk: 1.8, run: 4, range: 3.2, sight: 99, cone: 7, hearing: 99, scale: 2, stance: 'combat2H',
   view: (c: Ctx): ActorView => { const v = c.chars.create('earwhen'); v.attach('handR', P.creamCannon()); return v; },
   moves: [], brain,
   onDie: (f) => {

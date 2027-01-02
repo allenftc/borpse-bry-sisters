@@ -15,7 +15,7 @@ export class Run {
   get s() { return G.s.quests[this.def.id]; }
   get stage() { return this.def.stages[this.s.stage]; }
   tag(i: number) { return `q:${this.def.id}:${i}`; }
-  get level() { return Math.max(this.def.level, Math.min(G.ctx.player.playerLevel() || 1, this.def.level + 5)); }
+  get level() { return Math.max(this.def.level, Math.min(G.ctx.player.playerLevel() || 1, this.def.level + 3)); }
   /** Build this stage's objectives. `fresh` also plays its intro. */
   setup(fresh: boolean) {
     this.teardown();

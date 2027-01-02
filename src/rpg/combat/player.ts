@@ -517,6 +517,10 @@ export class Kenji implements PlayerApi {
     // and nothing overhead: a roof is not a ledge
     this.tmp.set(this.pos.x, this.pos.y + 0.5, this.pos.z);
     if (this.ctx.physics.raycast(this.tmp, UP, up + 0.3) < up + 0.25) return false;
+    // a ledge is open above its top: anything in the way is a wall to climb through
+    this.tmp.set(this.pos.x, f.y + 0.3, this.pos.z);
+    MANTLE_DIR.set(-this.wall.x, 0, -this.wall.z).normalize();
+    if (this.ctx.physics.raycast(this.tmp, MANTLE_DIR, 0.85) < 0.85) return false;
     // room to stand?
     this.tmp.set(x, f.y + 0.3, z);
     if (this.ctx.physics.raycast(this.tmp, UP, this.height) < this.height - 0.05) return false;
@@ -919,6 +923,7 @@ export class Kenji implements PlayerApi {
   get suitKind() { return GEAR[this.ars.equipped.suit]?.kind ?? 'classic'; }
 }
 const ABIL = ['ability1', 'ability2', 'ability3', 'ability4'] as const;
+const MANTLE_DIR = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 const EUL = new THREE.Euler();
 

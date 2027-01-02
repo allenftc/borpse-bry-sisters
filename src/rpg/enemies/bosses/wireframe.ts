@@ -103,7 +103,7 @@ const brain = plan({
   ],
 });
 export const boss_wireframe: KindDef = {
-  name: 'The Wireframe', faction: 'glitch', hc: 'armor', hp: 4200, armor: 80, dmg: 17, poise: 190, mass: 0.95, walk: 2, run: 4, range: 7, sight: 99, cone: 7, hearing: 99, scale: 1.8,
+  name: 'The Wireframe', faction: 'glitch', hc: 'armor', hp: 4200, armor: 80, dmg: 12, poise: 190, mass: 0.95, walk: 2, run: 4, range: 7, sight: 99, cone: 7, hearing: 99, scale: 1.8,
   view: () => new WireframeView(),
   moves: [], brain,
   onDie: (f) => bossDown(f, 'SEGMENTATION… FAULT…', 'DE-RENDERED'),

@@ -37,10 +37,10 @@ function beginRaid() {
   G.ctx.ui.banner('Farm Raid', 'Do not let them reach the pantry', 'danger');
   G.ctx.audio.music('fight');
   r.waves = new Waves({
-    tag: 'raid', at: YARD, r: 30, waves: r.total, level: Math.max(3, lv()), gap: 5, press: 50, leave: 1e9,
+    tag: 'raid', at: YARD, r: 30, waves: r.total, level: Math.max(3, lv() - 2), gap: 5, press: 50, leave: 1e9,
     wave: (n) => RAID_WAVES[Math.min(RAID_WAVES.length, n) - 1],
     onWave: (n) => G.ctx.ui.toast('Farm raid', `Wave ${n} of ${r.total}`, '🔔'),
-    onEnd: (won) => { if (won && r.allen) { r.boss = true; later(1.5, () => { if (raid !== r) return; radio(['allen', 'Fine. I will serve MYSELF.']); startBoss('boss_allen', 'farmYard', Math.max(6, lv())); }); } else endRaid(won); },
+    onEnd: (won) => { if (won && r.allen) { r.boss = true; later(1.5, () => { if (raid !== r) return; radio(['allen', 'Fine. I will serve MYSELF.']); const e = startBoss('boss_allen', 'farmYard', Math.max(6, lv() - 2)); if (e) { e.maxHp *= 0.4; e.hp = e.maxHp; } }); } else endRaid(won); },
   });
 }
 function endRaid(won: boolean) {
@@ -277,7 +277,7 @@ export function initEvents() {
       if (raid?.boss && enemy.kind === 'boss_allen') later(0.5, () => endRaid(true));
       else if (rematch && enemy.kind === rematch.kind) later(0.5, () => endRematch(true));
     }),
-    b.on('player:death', () => { if (raid?.boss) endRaid(false); else if (rematch) later(0.1, () => endRematch(false)); }),
+    b.on('player:death', () => { if (!raid) G.s.raid.next = Math.max(G.s.raid.next, G.s.play + 240); if (raid?.boss) endRaid(false); else if (rematch) later(0.1, () => endRematch(false)); }),
     b.on('quest:done', ({ id }) => {
       if (id === 'q2_tusks') G.s.raid.next = G.s.play + 900;
       if (id === 'q7_king') G.s.uprising = G.s.play + 900;

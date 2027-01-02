@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ARENAS } from '../core/layout';
 import type { Enemy } from '../core/types';
 import { alive, endBoss, groupSize, spawnGroup, startBoss, type Group } from './bridge';
-import { G, bark, cine, flag, frame, later, playerDist, radio, sfx, spot, wait, xz, type Say } from './core';
+import { G, bark, cine, flag, frame, isFree, later, playerDist, radio, sfx, spot, wait, xz, type Say } from './core';
 import type { BossObj, CustomObj, DefendObj, DoEvent, DoObj, DropObj, EscortObj, GotoObj, HaveObj, KillObj, Obj, RaceObj, SeqObj, StillObj, TalkObj, UseObj } from './defs';
 import { restartStage, type Run } from './engine';
 import { npcPos, puppet } from './npcs';
@@ -389,8 +389,26 @@ function boss(r: Run, o: BossObj, i: number): ObjRt {
   const offs = [
     ctx.bus.on('boss:end', (q) => { if (q.kind === o.kind) { if (q.won) void win(); else if (st === 'fight') { st = 'wait'; cool = 4; G.event = ''; e = null; } } }),
     ctx.bus.on('enemy:killed', (q) => { if (e && q.enemy === e) void win(); }),
-    ctx.bus.on('player:death', () => { stop(); cool = 6; }),
+    // knocked out by the boss: wake at the edge of the arena, not a long walk away at some shrine
+    ctx.bus.on('player:death', () => {
+      const again = st === 'fight';
+      stop(); cool = 6;
+      if (again) retry = true;
+    }),
+    ctx.bus.on('player:respawn', () => {
+      if (!retry) return;
+      retry = false;
+      later(0.1, () => {
+        const dx = door.x - A.x, dz = door.z - A.z, l = Math.hypot(dx, dz) || 1, k = Math.max(l, A.r * 0.9) / l;
+        const x = A.x + dx * k, z = A.z + dz * k, free = isFree(x, z, 0.6);
+        ctx.player.teleport(free ? x : door.x, free ? z : door.z, Math.atan2(A.x - door.x, A.z - door.z));
+        cool = 5;
+        ctx.ui.toast('Back on your trotters', 'Walk in when you are ready', '🐷');
+      });
+    }),
   ];
+  let retry = false;
+  const door = new THREE.Vector3(A.x, 0, A.z + A.r * 0.7);
   return {
     pos: () => (st === 'fight' && e ? e.pos : p),
     update(dt) {
@@ -402,7 +420,9 @@ function boss(r: Run, o: BossObj, i: number): ObjRt {
         void (async () => {
           if (o.intro && !r.s.d[key]) { r.s.d[key] = 1; await cine(o.intro()); }
           if ((st as string) !== 'intro') return;
-          const lv = Math.max(o.lv, Math.min(o.lv + 4, ctx.player.playerLevel()));
+          // enemies grow faster than Kenji does, so being ahead must not make the boss much bigger
+          const lv = o.lv + Math.max(0, Math.min(2, ctx.player.playerLevel() - o.lv - 3));
+          door.copy(ctx.player.pos);
           e = startBoss(o.kind, o.arena, lv);
           st = 'fight';
         })();

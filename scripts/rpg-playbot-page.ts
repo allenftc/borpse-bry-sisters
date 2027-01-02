@@ -1,11 +1,11 @@
 /** The player half of the honest-play bot. Runs inside the game page as plain JavaScript. */
 export const BOT = String.raw`
 window.__botInit = async () => {
-  const g = window.__game;
+  const g = window.__game; let b0;
   const m = {};
   for (const k of ['engine', 'core', 'events', 'explore', 'kebab', 'npcs', 'bounties', 'index']) m[k] = await import('/src/rpg/quests/' + k + '.ts');
   const L = await import('/src/rpg/core/layout.ts');
-  g.gfx.render = () => {};
+  b0 = g.gfx.render.bind(g.gfx); g.gfx.render = () => {};
   const P = g.player;
   const DT = 1 / 30;
   const S = { sim: 0, deaths: [], fights: [], travel: 0, walked: 0, fightT: 0, talkT: 0, chars: 0, lines: 0, stuck: [], falls: [], unreachable: [], dodges: 0, perfect: 0, hitsTaken: 0, dmgTaken: 0, potions: 0, notes: [], toldWalk: 0 };
@@ -66,7 +66,7 @@ window.__botInit = async () => {
   const hold = (code, frames = 1) => { if (!held.has(code)) ev('keydown', code); held.set(code, Math.max(frames, held.get(code) || 0)); };
   const release = (code) => { if (held.has(code)) { held.delete(code); ev('keyup', code); } };
   let tapCool = 0;
-  const tap = (code) => { if (!held.has(code)) hold(code, 2); };
+  const tap = (code) => { if (!held.has(code)) hold(code, 1); };
   let moveX = 0, moveZ = 0;
   const move = (dx, dz, k = 1) => { const l = Math.hypot(dx, dz); if (l < 1e-4) { moveX = moveZ = 0; return; } moveX = dx / l * k; moveZ = dz / l * k; };
   let lookYaw = null, lookPitch = null;
@@ -101,11 +101,22 @@ window.__botInit = async () => {
       if (t.k === 'shot') { if (t.mode === 'dodge' && now >= t.at) { move(t.dx, t.dz); tap('ShiftLeft'); S.dodges++; t.mode = 'done'; busy = true; } continue; }
       const sh = t.shape;
       if (t.mode === 'miss' || now < t.react || !inside(sh, P.pos.x, P.pos.z, P.radius + 0.1)) continue;
+      // a wide spray is answered by getting behind whoever is holding it
+      if (sh.kind === 'cone' && sh.arc > 2 && sh.radius > 6) {
+        const a = Math.atan2(P.pos.x - sh.x, P.pos.z - sh.z), s = wrap(a - sh.yaw) >= 0 ? 1 : -1, d = Math.max(3.5, Math.hypot(P.pos.x - sh.x, P.pos.z - sh.z));
+        const back = sh.yaw + Math.PI, b2 = a + s * Math.min(0.5, Math.abs(wrap(back - a)));
+        move(sh.x + Math.sin(b2) * Math.min(d, 5) - P.pos.x, sh.z + Math.cos(b2) * Math.min(d, 5) - P.pos.z); busy = true;
+        if (now >= t.at && t.mode !== 'done') { tap('ShiftLeft'); S.dodges++; t.mode = 'done'; }
+        t.end = Math.max(t.end, t.t0 + 1.9);
+        continue;
+      }
       const e = escape(sh);
       if (t.mode === 'parry' && sh.radius < 4) { if (now >= t.end - 0.22) { hold('KeyB', 12); move(0, 0); busy = true; } continue; }
       // big zones: walk out first, roll at the last moment
       if (sh.radius > 2.4 || sh.kind !== 'cone') { move(e[0], e[1]); busy = true; }
       if (now >= t.at && t.mode !== 'done') { move(e[0], e[1]); tap('ShiftLeft'); S.dodges++; t.mode = 'done'; busy = true; }
+      // caught mid-swing: mash it until the roll comes out
+      else if (t.mode === 'done' && P.mode !== 'roll' && now < t.at + 0.15) { move(e[0], e[1]); tap('ShiftLeft'); busy = true; }
     }
     return busy;
   };
@@ -141,7 +152,7 @@ window.__botInit = async () => {
     const k = key(ix, iz);
     let c = cells.get(k);
     if (c !== undefined) return c;
-    const x = ix * CELL, z = iz * CELL, y = g.world.heightAt(x, z);
+    const x = ix * CELL, z = iz * CELL, y = x > 2000 ? g.world.heightAt(x, z) : g.physics.floorAt(x, z, g.world.heightAt(x, z) + 1.1, 0).y;
     const w = g.world.waterAt(x, z);
     c = { y, cost: w !== null && w !== undefined && w > y + 0.9 ? 3 : 1, ok: true };
     for (const col of g.physics.near(x, z, 2)) {
@@ -187,7 +198,9 @@ window.__botInit = async () => {
   };
 
   /* ── fighting ── */
-  const hostiles = (pred) => g.enemies.list.filter((e) => e.alive && !e.invulnerableForever && g.combat.isHostile(P, e) && pred(e));
+  const hostiles = (pred) => g.enemies.list.filter((e) => e.alive && g.combat.isHostile(P, e) && pred(e));
+  /** Breakable things that fight back by existing: sauce jars, snack carts. */
+  const things = () => g.combat.combatants.filter((c) => c !== P && c.alive && !c.kind && g.combat.isHostile(P, c) && Math.hypot(c.pos.x - P.pos.x, c.pos.z - P.pos.z) < 60);
   const dist = (e) => Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) - e.radius - P.radius;
   const threat = (r = 11) => hostiles((e) => e.alerted && dist(e) < r && Math.abs(e.pos.y - P.pos.y) < 8);
   let atkAt = 0, abilAt = 0, target = null, strafe = 1, strafeAt = 0, healAt = 0, dmgSeen = 0;
@@ -229,7 +242,7 @@ window.__botInit = async () => {
     if (now > strafeAt) { strafeAt = now + rnd(1, 2.5); strafe = -strafe; }
     if (low) move(-dx, -dz);
     else if (d > 1.5 + (e.isBoss ? 0.4 : 0)) {
-      if (d > 6 && nav) nav(e); else move(dx, dz);
+      if (nav && (d > 6 || !g.physics.los(g.camera.position.clone().copy(P.pos).setY(P.pos.y + 0.8), g.camera.position.clone().copy(e.pos).setY(e.pos.y + e.height * 0.5)))) nav(e); else move(dx, dz);
       if (d < 7 && now >= atkAt && d < 3) { tap('Mouse0'); atkAt = now + 0.3; }
     } else {
       move(Math.cos(yaw) * strafe, -Math.sin(yaw) * strafe, 0.25);
@@ -263,7 +276,7 @@ window.__botInit = async () => {
     };
     let stall = 0, lastHp = 0, jumps = 0;
     while (now - t0 < limit) {
-      if (frames % 3 === 0) { list = hostiles(pred); if (roam) list = list.concat(threat(9).filter((e) => !list.includes(e))); }
+      if (frames % 3 === 0) { list = hostiles(pred).concat(things()); if (roam) list = list.concat(threat(9).filter((e) => !list.includes(e))); }
       if (!list.length || (until && until())) break;
       for (const e of list) { names[e.kind] = 1; if (e.isBoss) boss = e; }
       intent = () => fightFrame(list, nav);
@@ -374,11 +387,23 @@ window.__botInit = async () => {
   const tidy = () => {
     const a = g.arsenal;
     while (a.count('potion') < 5 && a.count('truffle') >= 12 + 30) { a.takeItem('truffle', 12); a.addItem('potion', 1, true); }
-    // take the newest weapon or suit that has been handed over
-    for (const slot of ['melee', 'ranged']) { const own = a.ownedGear.filter((o) => a.gear[o.id].slot === slot); if (own.length > 1) { const best = own[own.length - 1].id; if (a.equipped[slot] !== best && !a.ownedGear.find((o) => o.id === best).xp) a.equip(slot, best); } }
-    // fill mod slots: damage, health and shields first
+    for (const slot of ['suit', 'melee', 'ranged']) fill(slot);
+    // take a newly handed weapon only when it hits harder than the one already built up
+    for (const slot of ['melee', 'ranged']) {
+      const power = (id) => { a.equip(slot, id); fill(slot); return Object.values(a.weaponDamage(slot)).reduce((x, y) => x + y, 0) * (a.stat(slot, 'attackSpeed') || 1); };
+      const own = a.ownedGear.filter((o) => a.gear[o.id].slot === slot);
+      if (own.length < 2) continue;
+      let best = a.equipped[slot], bv = power(best);
+      for (const o of own) { const v = power(o.id); if (v > bv * 1.05) { bv = v; best = o.id; } }
+      a.equip(slot, best);
+    }
+    for (const slot of ['melee', 'ranged']) fill(slot);
+  };
+  // fill mod slots: damage, health and shields first, then spend slop on what is in use
+  const fill = (slot) => {
+    const a = g.arsenal;
     const score = (md) => { const s = md.stats; return (s.damage || 0) * 5 + (s.health || 0) * 3 + (s.shield || 0) * 2 + (s.armor || 0) * 2 + (s.critChance || 0) + (s.critMult || 0) + (s.attackSpeed || 0) * 3 + (s.heat || s.cold || s.shock || s.toxin || 0) * 2 + 0.1; };
-    for (const slot of ['suit', 'melee', 'ranged']) {
+    {
       const gid = a.equipped[slot];
       const owned = a.ownedMods.filter((o) => a.mods[o.id].slot === slot).sort((x, y) => score(a.mods[y.id]) * (1 + y.rank) - score(a.mods[x.id]) * (1 + x.rank));
       const og = a.ownedGear.find((o) => o.id === gid);
@@ -407,7 +432,7 @@ window.__botInit = async () => {
     if (reset) for (const k in S) S[k] = Array.isArray(S[k]) ? [] : k === 'by' ? {} : 0;
     return out;
   };
-  window.__bot = { g, m, L, reg, S, frame, wait, idle, walk, go, useId, fight, hostiles, threat, dist, move, tap, hold, release, tidy, snapshot, stats, astar, cell, setIntent: (f) => (intent = f), look: (y, p) => { lookYaw = y; lookPitch = p ?? -0.2; } };
+  window.__bot = { render: (dt) => b0(dt), g, m, L, reg, S, frame, wait, idle, walk, go, useId, fight, hostiles, threat, dist, move, tap, hold, release, tidy, snapshot, stats, astar, cell, setIntent: (f) => (intent = f), look: (y, p) => { lookYaw = y; lookPitch = p ?? -0.2; } };
   return true;
 };
 `;

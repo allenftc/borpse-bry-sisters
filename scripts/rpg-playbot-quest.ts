@@ -125,7 +125,7 @@ window.__questInit = () => {
           for (const c of o.seqs[run.have(i)] ?? '') {
             if (c === 'L') { b.tap('Mouse0'); await b.wait(0.5); }
             else if (c === 'H') { b.tap('KeyV'); await b.wait(0.9); }
-            else if (c === 'R') { if (P.weaponMode !== 'ranged') { b.tap('KeyF'); await b.wait(0.4); } b.tap('Mouse0'); await b.wait(0.5); b.tap('KeyF'); }
+            else if (c === 'R') { if (P.weaponMode !== 'ranged') { b.tap('KeyF'); await b.wait(0.4); } b.tap('Mouse0'); await b.wait(0.35); b.tap('KeyF'); await b.wait(0.2); }
             else if (c === 'D') { b.tap('ShiftLeft'); await b.wait(0.55); }
             else if (c === 'J') { b.tap('Space'); await b.wait(0.25); }
             else if (c === 'S') { b.tap('KeyV'); await b.wait(1.2); }
@@ -160,26 +160,37 @@ window.__questInit = () => {
           if (reg.has(id)) {
             await b.useId(id);
             let last = null, cool = 0;
-            for (let k = 0; k < 1500 && !done(); k++) {
+            for (let k = 0; k < 2400 && !done(); k++) {
+              if (S.died || g.player.pos.distanceTo(reg.get(id).pos) > 6) { S.notes.push('left the minigame ' + JSON.stringify([S.died, m.core.G.event, P.pos.x | 0, P.pos.z | 0])); S.died = false; break; }
               const v = bars.get(id);
               if (!v) { if (k > 30) break; }
               else {
                 const mm = /\((\d+)–(\d+)\)/.exec(v.label);
                 // a person reads the needle and presses a touch early or late
-                if (mm && cool <= 0 && last !== null) { const next = v.value + (v.value - last) * 2 + (Math.random() - 0.5) * 8; if (next > +mm[1] && next < +mm[2]) { b.tap('KeyE'); cool = 20; } }
+                if (mm && cool <= 0 && last !== null) { const next = v.value + (Math.random() - 0.5) * 8; if (next > +mm[1] && next < +mm[2]) { b.tap('KeyE'); cool = 20; } }
                 last = v.value;
               }
               cool--;
               await b.frame();
             }
           } else {
-            // tail: stay a dozen metres behind him and wait
-            let spotted = 0;
-            for (let k = 0; k < 240 && !done(); k++) {
-              if (g.quests.wanted > 0) { spotted++; m.kebab.setWanted(0); }
-              const q = m.kebab.king.pos(), at = q ?? p ?? P.pos, d = Math.hypot(at.x - P.pos.x, at.z - P.pos.z);
-              if (d > 20 || d < 6) { const a = Math.atan2(P.pos.x - at.x, P.pos.z - at.z); await b.walk(at.x + Math.sin(a) * 13, at.z + Math.cos(a) * 13, 3, { label, fightOnWay: false, limit: 5 }); }
-              await b.wait(0.7);
+            // tail: crouch behind him; if seen, get out of sight and let it cool, no cheating
+            let spotted = 0, prev = null, hx = 0, hz = 1;
+            for (let k = 0; k < 500 && !done(); k++) {
+              const q = m.kebab.king.pos();
+              if (q && prev) { const dx = q.x - prev[0], dz = q.z - prev[1], l = Math.hypot(dx, dz); if (l > 0.3) { hx = dx / l; hz = dz / l; } }
+              if (q) prev = [q.x, q.z];
+              if (g.quests.wanted > 0) {
+                spotted++;
+                await b.walk(20, -369, 3, { label: 'hide', fightOnWay: false, limit: 30 });
+                for (let i = 0; i < 60 && g.quests.wanted > 0 && !S.died; i++) await b.wait(1);
+                continue;
+              }
+              if (!q) { if (p) await b.walk(p.x, p.z, 6, { label, fightOnWay: false, limit: 10 }); await b.wait(1); continue; }
+              const tx = q.x - hx * 15, tz = q.z - hz * 15;
+              if (Math.hypot(tx - P.pos.x, tz - P.pos.z) > 5) await b.walk(tx, tz, 3, { label, fightOnWay: false, limit: 3 });
+              b.hold('KeyC', 20);
+              await b.wait(0.6);
             }
             if (spotted) S.notes.push('spotted ' + spotted + 'x while tailing the King');
           }
@@ -222,6 +233,7 @@ window.__questInit = () => {
       if (!run?.objs.length) { await b.wait(1); continue; }
       const stage = s.stage;
       b.tidy();
+      console.log('PROGRESS ' + id + ' stage ' + stage + ' t ' + (S.sim | 0) + ' deaths ' + S.deaths.length + ' at ' + [P.pos.x | 0, P.pos.z | 0]);
       if (onStage) await onStage(run);
       for (let i = 0; s.st === 'active' && s.stage === stage && i < run.stage.o.length; i++) await doObjective(run, i);
       await b.wait(0.5);

@@ -22,5 +22,5 @@
 
 ## Balance
 Model and assertions: `node scripts/run-ts.mjs scripts/rpg-combat-test.ts` (levels 1, 10, 20, 30 with plausible builds).
-Grillbot 2-5 light hits; Kebab Guard takes Kenji down in 10-13 blows, a Tenderizer in 6-7, bosses in 6-9; boss fights 3.5-5 minutes
+Grillbot 2-5 light hits; Kebab Guard takes Kenji down in 6-8 blows, a Tenderizer in 6-7, bosses in 6-9; boss fights 3-6 minutes for an honest story build (measured with scripts/rpg-playbot.ts)
 (assumes attacking 45% of the time, abilities adding 25%).

@@ -28,9 +28,9 @@ function* rain(f: Foe, n: number, gap: number, mult = 0.75): Script {
   }
 }
 function summon(f: Foe, n: number) {
-  const kinds = f.level < 8 ? ['grillbot'] as const : f.mem.phase > 2 ? ['grillbot', 'bomber', 'skewerhound'] as const : ['grillbot', 'spitter', 'bomber'] as const;
+  const kinds = f.level < 8 ? ['grillbot'] as const : f.mem.phase > 2 ? ['grillbot', 'bomber', 'skewerhound'] as const : ['grillbot', 'bomber', 'grillbot'] as const;
   const have = f.host.list.filter((o) => o.alive && o.tag === ADD).length;
-  ringSpots(f, Math.max(0, Math.min(n, 4 - have)), f.arena!.r * 0.7).forEach((p, i) => { const a = f.host.spawn(kinds[i % kinds.length], p, { level: f.level, tag: ADD, alerted: true, leash: 99 }); a.maxHp *= 0.6; a.hp = a.maxHp; f.ctx.vfx.ring(p, 1.6, 0xff8a3a, 0.5); });
+  ringSpots(f, Math.max(0, Math.min(n, 3 - have)), f.arena!.r * 0.7).forEach((p, i) => { const a = f.host.spawn(kinds[i % kinds.length], p, { level: f.level, tag: ADD, alerted: true, leash: 99 }); a.maxHp *= 0.6; a.hp = a.maxHp; a.power *= 0.6; f.ctx.vfx.ring(p, 1.6, 0xff8a3a, 0.5); });
 }
 /** Invincible and hovering until every glowing jar is smashed. */
 function* sauceShield(f: Foe, n: number): Script {
@@ -145,7 +145,7 @@ function* phone(f: Foe): Script {
   yield* wait(f, 1.5); if (f.alive) f.say('EARWHEN! …Fine. I will eat you MYSELF!', 3);
 }
 export const boss_allen: KindDef = {
-  name: 'Allen B. Hwang', faction: 'kitchen', hc: 'flesh', hp: 5200, armor: 90, dmg: 19, poise: 210, mass: 0.93, walk: 2, run: 5.2, range: 2.6, sight: 99, cone: 7, hearing: 99, scale: 1.9, stance: 'combat2H',
+  name: 'Allen B. Hwang', faction: 'kitchen', hc: 'flesh', hp: 5200, armor: 90, dmg: 12, poise: 210, mass: 0.93, walk: 2, run: 5.2, range: 2.6, sight: 99, cone: 7, hearing: 99, scale: 1.9, stance: 'combat2H',
   view: (c: Ctx): ActorView => { const v = c.chars.create('allen'); v.attach('handR', P.giantFork()); v.attach('handL', P.chopsticks()); return v; },
   moves: [], brain,
   preHit(f, h) {
