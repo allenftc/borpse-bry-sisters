@@ -10,8 +10,10 @@ with up to 8 players) is still here as the **Classic Arena**, at `#classic`.
 ## The open world
 
 - **Rickley** hands out the main quests and bounties. **Kingger** explains how everything works and runs the lab.
-- Nine main quests and 27 side quests across the farm, haunted Folk Valley, Trout Lake, Crossroads (a public market
-  with a stage, a food court and a giant chess set), the Gen Ed Campus and the Backrooms, Kebab Kingdom, and Puyallup.
+- Ten main quests and 29 side quests across the farm, haunted Folk Valley, Trout Lake, Crossroads (a public market
+  with a stage, a food court, a giant chess set and Uncle's Games), the Gen Ed Campus, and Puyallup, down I-5.
+  Kebab Kingdom is in another universe, through the Backrooms.
+- People have news after every chapter, visit each other, come along when asked, and sit down to supper at the farm.
 - Six bosses, seven melee and six ranged weapons, and seven suits with four abilities each, all customised with mods.
 - Things to keep doing afterwards: bounties, farm raids, boss rematches, endless waves, Backrooms floors,
   and tougher world tiers.

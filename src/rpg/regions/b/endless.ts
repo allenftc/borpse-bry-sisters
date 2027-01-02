@@ -313,6 +313,8 @@ export class Endless {
     this.build(best);
     this.shifts++;
     best.box.getCenter(this.lastShift);
+    // now and then you hear it: something heavy sliding, where you just were
+    if (bd < 14 && this.shifts % 5 === 0) this.ctx.audio.sfx('gate', { pos: this.lastShift, pitch: 0.45, volume: 0.22 });
   }
   /** Everything around a point, now: for when somebody arrives. */
   settle(x: number, z: number) {

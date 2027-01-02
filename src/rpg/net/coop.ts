@@ -18,6 +18,7 @@ import { AFFIX, type Affix, type Foe } from '../enemies/foe';
 import type { HazardSpec } from '../enemies/hazards';
 import { KINDS } from '../enemies/kinds';
 import * as P from '../enemies/props';
+import { rooms } from '../regions/b/endless';
 import { Pal, playSent, Puppet, STANCES } from './bodies';
 import { advertise, bestWay, cleanName, connect, normCode, type Link, type Way } from './link';
 import { arr, has, Inbox, num, obj, Outbox, r1, r2, str } from './wire';
@@ -50,7 +51,7 @@ export class Coop implements CoopApi {
   private list: Pal[] = [];
   private main = new Outbox(1, 160);
   private show = new Outbox(0.45, 90);
-  private sendT = 0; private seq = 0; private descAt = 0; private t = 0; private joined = 0; private retry = 0;
+  private sendT = 0; private wallT = 0; private seq = 0; private descAt = 0; private t = 0; private joined = 0; private retry = 0;
   private owed = new Map<Puppet, Owed>();
   private loco: number[] = [0, 0, 0, 1, 0];
   private watched = new WeakSet<object>();
@@ -370,7 +371,8 @@ export class Coop implements CoopApi {
       // quests may want to send the fallen elsewhere; being picked up means staying put
       setTimeout(() => { if (p.alive && Math.hypot(p.pos.x - x, p.pos.z - z) > 4) p.teleport(x, z, yaw); }, 250);
       c.ui.toast(`${o.pal.name} helped you up`, undefined, 'heart');
-    } else if (k === 'm') {
+    } else if (k === 'w') rooms.now?.hear(Math.round(num(e[2], -500, 500)), Math.round(num(e[3], -500, 500)), Math.round(num(e[4], 0, 1e6)));
+    else if (k === 'm') {
       const i = num(e[2], 0, LINES.length - 1), q = o.pal.pos;
       c.vfx.text(new THREE.Vector3(q.x, q.y + o.pal.height + 0.5, q.z), LINES[i], '#ffe9b8');
       c.ui.subtitle(o.pal.name, LINES[i], 2.6);
@@ -452,6 +454,12 @@ export class Coop implements CoopApi {
     const d = Math.abs(g.hour - k.hour);
     if (Math.min(d, 24 - d) > 0.1 && this.link) { k.ep++; k.by = this.link.me; }
     k.hour = g.hour;
+    // the Backrooms move behind everybody's back: agree on which walls are where
+    if ((this.wallT -= raw) <= 0) {
+      this.wallT = 0.6;
+      const p = c.player.pos;
+      if (rooms.now && realmAt(p.x, p.z) === 'backrooms' && this.others.size) for (const q of rooms.now.share()) this.main.push(this.t, 'w', q[0], q[1], q[2]);
+    }
     if (this.safe() && c.player.alive) this.kenji.shielded(0.25);
     if (c.ui.menu === 'none' && c.input.pressed('ping')) this.ping();
     if ((this.sendT += raw) >= TICK) { this.sendT = Math.min(this.sendT - TICK, TICK); this.send(false); }
