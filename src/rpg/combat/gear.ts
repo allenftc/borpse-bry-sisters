@@ -28,6 +28,9 @@ const LIST: GearDef[] = [
   g('suit', 'suit_kebabking', 'kebabking', 'Royal Regalia', '👑', 't-rc---tt', 'The Kebab throne',
     { health: 150, shield: 90, armor: 110, energy: 110, stamina: 90, speed: 0.96 },
     'Taken in for a smaller king. Passive, Divine Right: every kill adds 3% damage for 12 seconds, up to +30%. Peasants tip better.'),
+  g('suit', 'suit_silicone', 'silicone', 'The Mold Suit', '🫠', 's-rc--t-', "Theodore's back room",
+    { health: 110, shield: 100, armor: 70, energy: 130, stamina: 110, speed: 1.02 },
+    'Food-grade, oven-safe to 230°. Passive, Flexible: one hit in five bounces off, and anything stuck to the floor takes 20% more damage from you.'),
   /* melee */
   g('melee', 'tusks', 'tusks', 'Twin Tusks', '🦷', 't-s-----', 'Grew them yourself',
     { blunt: 8, pierce: 10, slash: 10, critChance: 0.18, critMult: 2, statusChance: 0.12, attackSpeed: 1.1, reach: 2.1, comboDuration: 5, heavyDamage: 1, stagger: 10 },

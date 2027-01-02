@@ -10,6 +10,8 @@ interface Saved {
   /** Highest rank ever reached per gear: survives polarizing, feeds mastery. */
   best: Record<string, number>;
   quick: string;
+  /** What the silicone in your trotters is shaped like, while the Mold Suit is on. */
+  mold?: string;
 }
 /** Extras beyond ArsenalApi: `ctx.arsenal as ArsenalX`. */
 export interface ArsenalX extends ArsenalApi {
@@ -25,6 +27,12 @@ export interface ArsenalX extends ArsenalApi {
   rankProgress(gearId: string): number;
   stats(slot: GearSlot): Stats;
   saved: Saved;
+  /** The melee weapon as it behaves right now: what you carry, or what the silicone has been molded into. */
+  melee(): string;
+  /** The same for drawing it: '~' on the end means made of silicone. */
+  meleeModel(): string;
+  /** Re-mold: pass an id, or nothing for the next shape along. Returns the new shape. */
+  remold(id?: string): string;
 }
 const emptyBuild = (s: GearSlot): (number | null)[] => Array<number | null>(slotCount(s)).fill(null);
 const newGear = (id: string): OwnedGear => {
@@ -57,8 +65,9 @@ export function createArsenal(): ArsenalApi {
   /** What's worn, optionally with one piece swapped in (for stat sheets of gear in the cupboard). */
   const worn = (swap?: OwnedGear): Part[] => SLOTS.flatMap((k) => {
     const g = swap && GEAR[swap.id].slot === k ? swap : own(s.equipped[k]);
-    return g ? [part(g)] : [];
+    return g ? [k === 'melee' && !swap ? { ...part(g), def: GEAR[form()] } : part(g)] : [];
   });
+  const form = () => (s.equipped.suit === 'suit_silicone' && s.mold && GEAR[s.mold]?.slot === 'melee' ? s.mold : s.equipped.melee);
   const live = () => {
     const lv = level();
     if (cache && cache.v === api.version && cache.lv === lv) return cache;
@@ -284,6 +293,14 @@ export function createArsenal(): ArsenalApi {
       else if (r.kind === 'mod') api.addMod(r.out);
       else api.addItem(r.out, r.n);
       return null;
+    },
+    melee: form,
+    meleeModel: () => form() + (s.equipped.suit === 'suit_silicone' && s.mold ? '~' : ''),
+    remold(id) {
+      const l = Object.values(GEAR).filter((g) => g.slot === 'melee').map((g) => g.id);
+      s.mold = id ?? l[(l.indexOf(form()) + 1) % l.length];
+      bump();
+      return s.mold;
     },
     special: (name) => live().specials.get(name) ?? 0,
     stance: () => live().stance,

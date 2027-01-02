@@ -7,6 +7,7 @@ import { realmAt } from '../core/layout';
 import * as THREE from 'three';
 import type { Combat } from '../combat/combat';
 import { mainType, TYPE_INFO } from '../combat/damage';
+import type { ArsenalX } from '../combat/arsenal';
 import type { Kenji } from '../combat/player';
 import { makeShot } from '../combat/weapons';
 import type { AnimName, CharId, Combatant, CoopApi, Ctx, DamageMap, DamageType, Enemy, EnemyKind, HitInfo, NetHooks, ProjectileSpec } from '../core/types';
@@ -164,6 +165,7 @@ export class Coop implements CoopApi {
       },
       status: (t, type, dps, n) => this.main.push(this.t, 's', puppet(t).peer, puppet(t).far, TYPES.indexOf(type), r1(dps), n),
       stun: (t, sec) => this.main.push(this.t, 'u', puppet(t).peer, puppet(t).far, 0, r2(sec)),
+      stick: (t, sec) => this.main.push(this.t, 'u', puppet(t).peer, puppet(t).far, 2, r2(sec)),
       open: (t, sec) => this.main.push(this.t, 'u', puppet(t).peer, puppet(t).far, 1, r2(sec)),
       // friends share the credit when they are around for it
       credit: (t, hit, mine) => mine || (!!hit.source?.relay && this.ctx.player.pos.distanceTo(t.pos) < 75),
@@ -203,7 +205,7 @@ export class Coop implements CoopApi {
       v: 1, q: ++this.seq, n: cleanName(this.me.name), c: this.me.look, a: hidden ? 1 : 0,
       p: [r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.yaw), ...this.loco, p.sneaking ? 1 : 0, p.alive ? 1 : 0, this.safe() ? 1 : 0],
       h: [Math.round(p.hp), Math.round(p.maxHp), Math.round(p.shield), Math.round(p.maxShield), p.level],
-      w: [ctx.arsenal.equipped.melee, ctx.arsenal.equipped.ranged, p.weaponMode === 'ranged' || p.aiming ? 1 : 0],
+      w: [(ctx.arsenal as ArsenalX).meleeModel(), ctx.arsenal.equipped.ranged, p.weaponMode === 'ranged' || p.aiming ? 1 : 0],
       k: [this.clock.ep, r2(ctx.gfx.hour), WEATHER.indexOf(ctx.gfx.weather), this.clock.by === l.me ? 1 : 0], f: [], d: [], e: [], x: [],
     };
     if (!hidden) {
@@ -342,7 +344,7 @@ export class Coop implements CoopApi {
     } else if (k === 'u' && e[2] === me) {
       const f = this.mine(e[3]), s = num(e[5], 0, 6);
       if (!f?.alive) return;
-      if (e[4] === 1) { if (!f.isBoss) X.open(f, s); } else X.stun(f, s);
+      if (e[4] === 1) { if (!f.isBoss) X.open(f, s); } else if (e[4] === 2) X.stick(f, s); else X.stun(f, s);
     } else if (k === 'h' && e[2] === me) {
       if (this.safe() || !c.player.alive) return;
       const src = o.foes.get(num(e[3], 0, 1e12)) ?? null, damage: DamageMap = {};

@@ -74,6 +74,36 @@ function diner(b: Builder) {
   for (const x of [-3, 3]) b.light(x, 3.1, 0, { color: 0xffd9a0, intensity: 12, dist: 9, always: true });
 }
 
+/** One sesame bun after another out front; behind the counter, everything in the building is made of silicone. */
+function theodores(b: Builder) {
+  const f = 0.07, G1 = 0x5fd0bd, MOLD = [0x5fd0bd, 0xff8ab0, 0xf2c84a, 0x8a7ae8, 0xe8e4d8];
+  b.box('tile', 0, f, 0, 11.4, 0.012, 8.4, { tint: 0xe8dcc0 });
+  b.near(40, () => { for (let i = 0; i < 8; i++) for (let k = 0; k < 6; k++) if ((i + k) % 2) b.box('tile', -4.9 + i * 1.4, f + 0.01, -3.5 + k * 1.4, 1.38, 0.006, 1.38, { tint: 0x5f7a3a }); });
+  const burger = (x: number, y: number, z: number, s = 1) => b.local(x, y, z, 0, () => {
+    b.cyl('ceramic', 0, 0, 0, 0.2 * s, 0.015, { tint: 0xf0ece0 }); b.cyl('plaster', 0, 0.02, 0, 0.11 * s, 0.035 * s, { tint: 0xc8863e }); b.cyl('leather', 0, 0.055 * s, 0, 0.118 * s, 0.03 * s, { tint: 0x5a3220 });
+    b.box('plain', 0, 0.088 * s, 0, 0.2 * s, 0.008, 0.2 * s, { tint: 0xf0b030, yaw: 0.4 }); b.cyl('plain', 0, 0.096 * s, 0, 0.125 * s, 0.012 * s, { tint: 0x7ab84a });
+    b.ball('plaster', 0, 0.108 * s, 0, 0.118 * s, { tint: 0xd08a3a, sy: 0.62 }); for (let i = 0; i < 9; i++) b.ball('plain', Math.sin(i * 2.4) * 0.07 * s, 0.168 * s, Math.cos(i * 2.4) * 0.07 * s, 0.007 * s, { tint: 0xfff0cc, seg: 6 });
+  });
+  for (const x of [-3.9, 3.9]) { b.prop('table', x, f, 1.9, { scale: 0.75 }); for (const s of [-1, 1]) b.prop('bench', x, f, 1.9 + s * 0.85, { yaw: s > 0 ? PI : 0, scale: 0.75, tint: 0x5f7a3a }); b.near(25, () => burger(x + 0.2, f + 0.58, 1.9)); }
+  // the counter, and the grill behind it
+  b.box('planks', 0, f, -1, 6.6, 1.02, 0.7, { tint: 0x6a5030, solid: true }); b.box(CHROME, 0, f + 1.02, -1, 6.8, 0.06, 0.85, { tint: 0xd6dadd });
+  b.near(28, () => { for (const x of [-2.4, -1.7, 1.9]) burger(x, f + 1.08, -1, 1.1); });
+  b.prop('stove', -3.9, f, -3.6);
+  // molds: a wall of them, a vat, and the things he has poured "to see"
+  b.box('planks', 1.4, f, -3.9, 6.6, 0.95, 0.7, { tint: 0x8a6a4a, solid: true });
+  b.near(30, () => {
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const x = -1.5 + i * 0.72, y = f + 1.35 + r * 0.55, t = MOLD[(i * 2 + r) % 5]; b.box('plaster', x, y, -4.28, 0.58, 0.42, 0.06, { tint: t, bevel: 0.03 }); for (const q of [-0.15, 0, 0.15]) b.cyl('plaster', x + q, y + 0.2, -4.24, 0.055, 0.02, { rx: PI / 2, tint: 0x3a3a3a, seg: [3, 4, 5, 6, 18][(i + r) % 5] }); }
+    // silicone hammer, silicone bust of himself, silicone hammer again
+    b.cyl('plaster', -0.9, f + 0.95, -3.85, 0.035, 0.5, { tint: G1 }); b.box('plaster', -0.9, f + 1.4, -3.85, 0.3, 0.14, 0.14, { tint: G1, bevel: 0.04 });
+    b.ball('plaster', 0.3, f + 1.15, -3.85, 0.17, { tint: 0xff8ab0, sx: 1.25 }); for (const s of [-1, 1]) b.ball('plaster', 0.3 + s * 0.13, f + 1.31, -3.85, 0.055, { tint: 0xff8ab0, seg: 10 }); b.cyl('plaster', 0.3, f + 0.95, -3.85, 0.1, 0.1, { tint: 0xff8ab0 });
+    b.ball('plaster', 1.3, f + 1.02, -3.8, 0.13, { tint: 0xf2c84a, sx: 1.6, sy: 0.7 }); b.poly('plaster', [[1.5, f + 1.04, -3.8], [1.66, f + 1.16, -3.8], [1.66, f + 0.95, -3.8]], { tint: 0xf2c84a, back: true });
+  });
+  b.cyl('metal', 4.3, f, -2.6, 0.62, 1.1, { tint: 0xb8bcc0, solid: true }); b.cyl('plaster', 4.3, f + 1.06, -2.6, 0.56, 0.06, { tint: G1 }); b.beam('wood', [4.3, f + 1, -2.6], [4.65, f + 2, -2.4], 0.05, 0.05, { tint: 0x9a744f });
+  b.sign({ x: -3.6, y: f + 2.5, z: -4.33, w: 2.6, h: 1, text: 'BURGER', sub: 'that is the menu', bg: '#3f5a2c', fg: '#ffe9b0' });
+  b.sign({ x: 4.6, y: f + 2.3, z: -4.33, w: 1.7, h: 0.9, text: 'WET', sub: 'do not touch. you touched it', bg: '#1f6a5c', fg: '#e8fff8' });
+  for (const x of [-3, 3]) b.light(x, 3.1, 0, { color: 0xffd9a0, intensity: 12, dist: 9, always: true });
+}
+
 function downtown(b: Builder, ctx: Ctx) {
   ctx.world.clear(420, 112, 66);
   // pavements follow the street
@@ -112,7 +142,7 @@ function downtown(b: Builder, ctx: Ctx) {
     b.prop('allenStone', 7, 0, 7);
     b.sign({ x: 7, y: 0.5, z: 7.6, w: 1.4, h: 0.35, text: 'OUR BELOVED', sub: '(carved by court order)' });
   });
-  put(447, false, 16, () => storefront(b, { name: 'FEED & SEED & SNACK', sub: 'the feed is for animals. please', w: 12, h: 5.8, mat: 'brickRed', door: 0x4a5a2a, awning: [0x5f7a3a, 0xe8e0d0] }));
+  put(447, false, 16, () => { storefront(b, { name: "THEODORE'S", sub: 'burgers in the front · molds in the back', w: 12, h: 5.8, mat: 'brickRed', door: 0x4a5a2a, awning: [0x5f7a3a, 0xe8e0d0], open: true, bg: '#3f5a2c' }); theodores(b); });
   put(464, false, 16, () => storefront(b, { name: 'PICTURE HOUSE', sub: 'now showing: HE EATS 3', w: 13, h: 7, mat: 'plaster', tint: 0xd8b89a, door: 0x4a1a1a, bg: '#4a1a1a' }));
 
   // street furniture
@@ -129,10 +159,11 @@ function downtown(b: Builder, ctx: Ctx) {
       const z = roadZ(x) + s * 3.1;
       b.prop(t === 0xe8e0d0 ? 'sedan' : 'pickup', x, b.gy(x, z), z, { yaw: x <= 420 ? PI / 2 - 0.124 : PI / 2 + 0.185, tint: t });
     }
-    for (const [n, x, s] of [['hydrant', 372, 1], ['meter', 396, -1], ['meter', 443, -1], ['trash', 411, -1], ['trash', 455, 1], ['parkBench', 402, -1], ['parkBench', 470, -1], ['planter', 389, -1], ['planter', 441, 1], ['bikeRack', 449, -1]] as const) {
+    for (const [n, x, s] of [['hydrant', 372, 1], ['meter', 396, -1], ['meter', 443, -1], ['trash', 411, -1], ['trash', 455, 1], ['parkBench', 402, -1], ['parkBench', 470, -1], ['planter', 389, -1], ['planter', 434.6, 1], ['bikeRack', 449, -1]] as const) {
       const z = roadZ(x) + s * 9.6;
       b.prop(n, x, b.gy(x, z), z, { yaw: s > 0 ? PI : 0 });
     }
+    b.prop('parkBench', 440.35, b.gy(440.35, 119.72), 119.72, { yaw: PI + 0.185 });
     for (const x of [366, 395, 428, 462]) { const z = roadZ(x) - 10.4; b.prop('telegraph', x, b.gy(x, z) , z, { yaw: PI / 2 }); }
     b.bunting([398, 21.4, roadZ(398) - 10], [398, 21.4, roadZ(398) + 10], 0.9, [0xe07a1e, 0xf2ead8]);
     b.bunting([450, 21.4, roadZ(450) - 10], [450, 21.4, roadZ(450) + 10], 0.9, [0xe07a1e, 0xf2ead8]);

@@ -14,6 +14,8 @@ export interface NpcDef {
   at: Pos | (() => Pos | null);
   yaw?: number;
   anim?: AnimName;
+  /** Sits on a bench built for them: how far the clip has to come down, and they don't swivel. */
+  seat?: number;
   scale?: number;
   seed?: number;
   /** Stroll radius for townsfolk. */
@@ -53,7 +55,9 @@ export function resetNpcs() {
   order.length = 0;
   current = null;
 }
-const where = (n: Npc): Pos | null => (typeof n.def.at === 'function' ? n.def.at() : n.def.at);
+/** Somebody is out visiting: where, or null when they are at home. Filled in by bonds.ts. */
+export const visits = { of: (_id: string): Pos | null => null, fresh: (_id: string): boolean => false };
+const where = (n: Npc): Pos | null => visits.of(n.def.id) ?? (typeof n.def.at === 'function' ? n.def.at() : n.def.at);
 function goHome(n: Npc) {
   const w = where(n);
   if (!w) return;
@@ -70,6 +74,13 @@ export const npcName = (n: NpcDef) => n.name ?? (n.id in WHO ? WHO[n.id as Who][
 export const npcPos = (id: string): THREE.Vector3 | null => { const n = npcs.get(id); return n && shown(n) ? n.pos : null; };
 export const npcView = (id: string) => npcs.get(id)?.view ?? null;
 export const npcDefs = () => order.map((n) => n.def);
+/** Turn two people towards each other for a chat. */
+export function faceEach(a: string, b: string) {
+  const p = npcs.get(a), q = npcs.get(b);
+  if (!p || !q) return;
+  p.homeYaw = Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z);
+  q.homeYaw = Math.atan2(p.pos.x - q.pos.x, p.pos.z - q.pos.z);
+}
 /** Key people near enough to matter on the map. */
 export function npcPins(): { id: string; name: string; pos: THREE.Vector3; shop: boolean }[] {
   return order.filter((n) => n.def.hi && shown(n)).map((n) => ({ id: n.def.id, name: npcName(n.def), pos: n.pos, shop: !!n.def.shop }));
@@ -84,7 +95,7 @@ function makeView(n: Npc) {
 function loop(n: Npc) {
   if (n.looping || !n.view || n.talking) return;
   n.looping = true;
-  if (n.def.anim && !n.goal) n.view.play(n.def.anim, { loop: true, fade: 0.25 });
+  if (n.def.anim && !n.goal && !(n.def.anim === 'sit' && visits.of(n.def.id))) n.view.play(n.def.anim, { loop: true, fade: 0.25 });
   else n.view.stop(0.25);
 }
 function setNear(n: Npc, on: boolean) {
@@ -95,7 +106,7 @@ function setNear(n: Npc, on: boolean) {
     if (n.released) { n.released = false; goHome(n); }
     n.off = G.ctx.interact.add({
       id: `npc:${n.def.id}`, pos: n.pos, radius: 3.1,
-      prompt: () => (G.busy || !shown(n) || G.event.startsWith('boss') ? null : `Talk to ${npcName(n.def)}`),
+      prompt: () => (G.busy || !shown(n) || G.event.startsWith('boss') ? null : `Talk to ${npcName(n.def)}${visits.fresh(n.def.id) ? ' (something new to say)' : ''}`),
       onUse: () => void talk(n.def.id),
     });
   } else { n.off?.(); n.off = null; }
@@ -120,7 +131,7 @@ export function updateNpcs(dt: number, raw: number) {
   sortT -= raw;
   if (sortT <= 0) {
     sortT = 0.4;
-    for (const n of order) if (!n.puppet && !n.near) { const w = where(n); if (w && typeof n.def.at === 'function') { const a = xz(w); if (Math.hypot(a.x - n.home.x, a.z - n.home.z) > 17) goHome(n); } }
+    for (const n of order) if (!n.puppet && !n.near) { const w = where(n); if (w) { const a = xz(w); if (Math.hypot(a.x - n.home.x, a.z - n.home.z) > 17) goHome(n); } }
     order.sort((a, b) => playerDist(a.pos) - playerDist(b.pos));
     const range = ctx.quality === 'low' ? 55 : RANGE;
     let c = 0;
@@ -143,7 +154,8 @@ export function updateNpcs(dt: number, raw: number) {
     const h = Math.min(0.1, n.acc);
     n.acc = 0;
     if (!n.puppet) {
-      const face = d < 5 || n.talking;
+      const sat = n.def.seat !== undefined && !visits.of(n.def.id);
+      const face = (d < 5 || n.talking) && !sat;
       if (n.def.roam && !n.talking) roam(n, h, face);
       if (face) n.yaw = turn(n.yaw, Math.atan2(ctx.player.pos.x - n.pos.x, ctx.player.pos.z - n.pos.z), h * 4);
       else if (!n.goal) n.yaw = turn(n.yaw, n.homeYaw, h * 2);
@@ -156,6 +168,7 @@ export function updateNpcs(dt: number, raw: number) {
       }
     }
     v.root.position.copy(n.pos);
+    if (n.def.seat && n.looping && !n.puppet && !visits.of(n.def.id)) v.root.position.y -= n.def.seat;
     v.root.rotation.y = n.yaw;
     v.update(h);
   }

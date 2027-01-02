@@ -1,6 +1,6 @@
 /** Thirty side quests, region by region. */
 import type { RegionId } from '../core/types';
-import { G, xpFor, type Say, type Script, type Who } from './core';
+import { G, setFlag, xpFor, type Say, type Script, type Who } from './core';
 import type { Obj, QuestDef, Reward, Stage } from './defs';
 import { timing } from './minigames';
 
@@ -9,7 +9,7 @@ interface Side {
   offer: string[]; yes?: string; steps: (Obj | Obj[] | Stage)[]; ready: string[]; reward?: Reward; flags?: string[]; hint?: string; turnIn?: string;
 }
 const side = (d: Side): QuestDef => {
-  const say = (l: string[]): Script => l.map((t): Say => (t.startsWith('*K ') ? ['kenji', t.slice(3)] : [d.giver, t]));
+  const say = (l: string[]): Script => l.map((t): Say => (t.startsWith('*K ') ? ['kenji', t.slice(3)] : t.startsWith('*He holds') ? ['sign', t.slice(1, -1)] : [d.giver, t]));
   return {
     id: d.id, title: d.title, giver: d.giver, region: d.region, kind: 'side', level: d.level, desc: d.desc, req: d.after ? { done: [d.after] } : undefined,
     offer: say(d.offer), yes: d.yes, hint: d.hint, turnIn: d.turnIn,
@@ -87,7 +87,7 @@ export const SIDE: QuestDef[] = [
     ready: ['Frame perfect! Mostly! I have notes! Seventeen pages!'], reward: { mods: ['stance_windmill'], items: { pixel: 8 } } }),
   side({ id: 's_noodles', title: 'Delivery for Player One', giver: 'charig', region: 'arcade', level: 13, after: 'q5_lag', desc: 'Noodles, hot, across the strip. The phone wants to know why you are not there yet.',
     offer: ["My order's at the noodle bar. I'd go, but, tongue.", "Don't get hit. It's in a thin bag."],
-    steps: [{ t: 'race', text: 'Deliver the noodles unspilled', verb: 'Grab the noodles', secs: 40, hits: 1, pts: [['noodleBar', 0, 0], [112, 474], [130, 466], ['charig', 2, 4]], lose: ['charig', 'Soup everywhere! GG!'] }],
+    steps: [{ t: 'race', text: 'Deliver the noodles unspilled', verb: 'Grab the noodles', secs: 48, hits: 1, pts: [['noodleBar', 0, 0], [110, 482], [122, 493], [126, 505], ['gameStore', -2, 0]], lose: ['charig', 'Soup everywhere! GG!'] }],
     ready: ['Still warm. You absolute speedrunner.'], reward: { mods: ['slip_n_slice'] } }),
 
   /* ─────────── Gen Ed ─────────── */
@@ -144,6 +144,31 @@ export const SIDE: QuestDef[] = [
     offer: ['The ballots blew away in the, ah, weather.', 'The weather was Earwhen sneezing. Fetch them, discreetly.'],
     steps: [{ t: 'use', text: 'Recover the ballot sheets', verb: 'Snatch the ballot', prop: 'page', spots: [['mayorapple', 16, 14], ['mayorapple', -12, 22], [440, 150], [400, 90], [452, 104]] }, [talk('granny', "Collect Granny's vote", [['granny', 'Put me down for the goose.']]), talk('pete', "Collect Pete's vote", [['pete', 'I vote hic.']])]],
     ready: ['A landslide! Two votes to goose, one to hic, and I am declaring victory.', '*K Congratulations.'], reward: { mods: ['truffle_sense'] } }),
+
+  side({ id: 's_silicone', title: 'Anything, Ahh', giver: 'theodore', region: 'puyallup', level: 24, after: 'q7b_paradox', desc: "A chipmunk on Main Street can mold silicone into anything. He will teach you. He would just like you to fetch the silicone.",
+    offer: ["You're the pig, right. The one with the teeth.", "*K Kenji.", 'I do burgers. And I do this.', '*He holds up a mint-green hammer. It wobbles. He taps the counter with it and the counter cracks.*', "It can be anything. Ahh. You just have to believe in the hole.", "I'm out of base, though. Earwhen's tanks are sealed with the good stuff, food grade. He gums up his own pipes with it. Three tubs. I'd go, but. *gestures at self*"],
+    hint: "Three tubs off the creamery's pipes. Then we pour.",
+    steps: [
+      { t: 'use', text: "Peel the sealant off Earwhen's pipes", verb: 'Scrape it into the tub', hold: 2, prop: 'barrel', guard: [['grillbot', 2], ['bomber', 1]], spots: [['earwhenCreamery', -16, 4], ['earwhenCreamery', 16, 6], ['earwhenCreamery', 6, 20]], say: [['kenji', "It's stuck to my trotter. It's stuck to my OTHER trotter."], ['theodore', '*crackle* Is it warm? Warm is good. Warm means it likes you.'], ['theodore', "*crackle* That's three. Don't sneeze on the way back."]] },
+      talk('theodore', 'Bring the tubs to Theodore', [['theodore', 'Oh, nice. Oh, that is nice. Look at it not moving.'], ['theodore', "Okay. So. Two parts. Part A and Part B. Alone they're just goo. Together they can't go back."], ['kenji', 'Like friends.'], ['theodore', '…I was going to say glue. But sure.'], ['theodore', "You're going to stand in the mold. Breathe in. No, like you're a teapot."]]),
+      { t: 'custom', n: 4, text: 'Get molded', at: ['theodore', -2.6, 4.2], make: timing({ at: ['theodore', -2.6, 4.2], verb: 'Stand in the mold', steps: ['Mix', 'Pour', 'Do NOT touch it', 'Demold'], zone: 0.24, speed: 0.55, hit: 'splash', onHit: (i) => G.ctx.ui.subtitle('Theodore', ['Slow. Slower. You are not in a hurry. Silicone can smell a hurry.', 'Top of the head too. …You have a lot of head.', "You touched it. That's okay. Everybody touches it.", 'And… *schlorp* …there he is.'][i], 4) }) },
+      { in: () => { G.ctx.arsenal.grantGear('suit_silicone'); G.ctx.arsenal.equip('suit', 'suit_silicone'); setFlag('silicone.taught'); G.ctx.ui.toast('The Mold Suit', 'You are wearing it. Your other suits are in the Arsenal', '🫠', 'legendary'); },
+        say: [['theodore', "First one's the glob. Throw it at their feet. Then they live there."], ['theodore', "Second one's the good one. Whatever's in your hand? It's silicone now. Squash it. Pull it out as something else. Anything. Ahh."]],
+        o: [{ t: 'do', ev: 'ability', n: 4, text: 'Try the abilities: glob, re-mold, mitt, pour' }, { t: 'kill', text: 'Stick some robots to Main Street', camps: [{ at: [428, 112], g: [['grillbot', 4], ['bomber', 1]], r: 8, say: ['grillbot', 'HALT. WHY ARE YOU WOBBLING.'] }] }] },
+    ],
+    ready: ["That one's still stuck out there. He's asking about his rights.", "Keep it. It's yours now. It's legally more you than me.", "I'm not really a fighting chipmunk. But if you're ever up at that manor and you need a floor to be sticky… I've got a van. It's silicone. It gets there."], reward: { items: { potion: 3, pie: 2 }, mods: ['gravy_slide'] }, flags: ['theodore.in'] }),
+  side({ id: 's_quincy', title: 'Table Four', giver: 'quincy', region: 'puyallup', level: 25, after: 'q7b_paradox', desc: 'Quincy used to sit with Allen and Earwhen. They would not stop laughing about what his brother did. Nobody will say what his brother did.',
+    offer: ["You're going up there. To the house.", '*K We have to.', "I left something at the creamery. Earwhen's locker. Three of us had the same tray, painted our names on it. I want mine back. I don't want to SEE him. I just want my tray.", "And do me a favour. People in this town are gonna hear you're asking for me, and they're gonna make a face. Don't ask them about it."],
+    hint: 'The tray. That is all. Not the other thing.',
+    steps: [
+      [talk('pete', "Ask Cider Pete how to reach the lockers", [['kenji', "Quincy sent me. He wants his tray."], ['pete', "Quincy? Good lad. Shame about what his brother—"], ['pete', '*looks at barrel nine. barrel nine goes quiet.*'], ['kenji', 'What did his brother do?'], ['pete', "…Lockers are round the side. Third door. Mind how you go."]]),
+        talk('mayor', 'Ask the Mayor if there is a key', [['mayor', 'Quincy! A wonderful citizen! His BROTHER, on the other h—'], ['mayor', '*The smile does not move. The Mayor backs slowly into a plant.*'], ['kenji', 'Is it bad?'], ['mayor', "It was in the PAPER! Both papers! We had to get a THIRD paper to apologise! Here is the key. We never spoke."]]),
+        talk('granny', 'Ask Granny Smith, who knows everything', [['granny', "Quincy's brother? Oh, I know all about that, dear. Sit down."], ['granny', '…'], ['granny', "Do you know, I don't think I will."], ['kenji', "You told me about your hip for FORTY MINUTES."], ['granny', "That was a hip."]])],
+      { t: 'use', text: "Get Quincy's tray out of the locker", verb: 'Open the locker', hold: 2, prop: 'crate', spots: [['earwhenCreamery', -18, 10]], guard: [['tenderizer', 1], ['bomber', 2]], say: [['kenji', "Three trays. ALLEN. EARWHEN. QUINCY. They kept his. They kept it CLEAN."]] },
+      { t: 'defend', text: "Hwang's robots have brought the song. Keep them off Quincy", at: ['quincy', -5, -6], r: 22, secs: 60, hp: 100, label: 'Quincy', waves: [[['grillbot', 5]], [['skewerhound', 3], ['spitter', 2]], [['tenderizer', 1], ['grillbot', 4]]] },
+      talk('quincy', 'Give Quincy his tray', [['quincy', "They had robots sing it. The whole song. With the clapping."], ['kenji', "I don't even know what it's ABOUT and I'm mad."], ['quincy', '*turns the tray over* …He drew the line on it. Look. Three pieces. He measured.'], ['quincy', 'He was eleven. He measured it so nobody got the small bit.'], ['quincy', "I had enough of them, Kenji. I did. I'd have enough again tomorrow."], ['quincy', "But nobody else is gonna walk up to that table and tell him it wasn't funny. So I'd better."]]),
+    ],
+    ready: ["When you go through that gate, I'm going through it. I throw a tray pretty good.", "*K So… your brother…", 'Kenji.', '*K Right. Sorry. Nice out.', "It is, isn't it."], reward: { mods: ['first_bite'], items: { supercharger: 1, pie: 3 } }, flags: ['quincy.in'] }),
 
   /* ─────────── after the feast ─────────── */
   side({ id: 's_seconds', title: 'Seconds, Please', giver: 'rickley', region: 'farm', level: 30, after: 'q9_feast', desc: "Allen has asked for the recipe. Rickley says he can have it when he's earned it.",

@@ -147,7 +147,7 @@ export const PEOPLE: NpcDef[] = [
 
   /* ─────────── Smash Battles Strip ─────────── */
   {
-    id: 'charig', char: 'charig', region: 'arcade', at: 'charig', anim: 'idle',
+    id: 'charig', char: 'charig', region: 'arcade', at: 'gameStore', anim: 'idle',
     hi: () => {
       if (beaten()) return say('charig', "Allen texts me now. It's all pictures of lunch. It's the best thing that's ever happened to me.");
       if (flag('charig.cured')) return say('charig', "Kenji! Eyes are still red, tongue's still… this. But it's MY tongue now. What's up?");
@@ -276,6 +276,37 @@ export const PEOPLE: NpcDef[] = [
     shop: SHOPS.pete,
     topics: [{ t: "What's in barrel nine?", r: [['pete', "Nobody knows. It was here when I got the mill. I put an apple in once and it gave me change."]] }],
     bye: 'Mind the step. It moves.',
+  },
+  {
+    id: 'theodore', char: 'theodore', region: 'puyallup', at: 'theodore', anim: 'idle',
+    hi: () => (beaten() ? say('theodore', 'Hwang came in. Ordered one burger. Ate one burger. …I had to sit down.') : flag('silicone.taught') ? say('theodore', 'Oh. Hey. Did it set?', "You're still wearing it. Good. It doesn't really come off.") : say('theodore', '…Hey. Burger?', "Welcome to Theodore's. I'm Theodore. It's… yeah.")),
+    barks: () => (flag('silicone.taught') ? ['You can pour anything. Ahh.', "I made a silicone spoon. To stir the silicone.", 'Somebody asked for fries. I poured them some fries.'] : ["That's not a burger. That's a mold of a burger. That one's a burger. I think.", '*chews*', 'Do not lean on the counter. The counter is new. The counter is always new.']),
+    shop: SHOPS.theodore,
+    topics: [
+      { t: 'Why silicone?', r: [['theodore', "I'm a chipmunk. Nature gave me two cheeks and no plan. You can only carry what fits."], ['theodore', "Then one day I poured a cup of it over an acorn. Next morning I had the acorn, and a hole shaped like an acorn. And I thought: a hole shaped like a thing is every thing."], ['kenji', '…Huh.'], ['theodore', 'Yeah. I had to close early.']] },
+      { t: 'What can you make out of it?', r: [['theodore', "Anything. Ahh. Spatula. Ladder. Other spatula. I made a door once and it just sort of let people in."], ['theodore', 'The fryer is silicone. The till is silicone. The health inspector left very happy and about forty percent lighter. I think I gave him back the wrong hat.']] },
+      { t: 'Does Hwang eat here?', if: () => !beaten(), r: [['theodore', "Every Sunday. All of it. I started making the chairs out of silicone because he kept finishing the chairs."], ['theodore', "He chewed one for four hours. He said it was the best meal he'd had in years because it was still there after."], ['kenji', "That's… kind of sad."], ['theodore', 'Yeah. I gave it to him to take home.']] },
+      { t: 'The guy on the bench outside.', if: () => !flag('quincy.in'), r: [['theodore', "Quincy. Comes every day, buys one burger, cuts it in three. Eats one piece."], ['theodore', "I don't ask. You could ask. Don't ask about the brother, though."], ['kenji', 'What about the brother?'], ['theodore', '*stops chewing* …']] },
+    ],
+    bye: 'Mm. Later.',
+  },
+  {
+    id: 'quincy', char: 'quincy', region: 'puyallup', at: 'quincy', anim: 'sit', seat: 0.37,
+    hi: () => (beaten() ? say('quincy', "Allen came to the bench. Sat on the end. Didn't say anything funny. That was the whole thing. It was good.") : flag('quincy.in') ? say('quincy', "Kenji. Still on. Say when.", "I've been practising what I'm gonna say to him. It's mostly quiet.") : say('quincy', "Seat's taken. …Both of 'em. It's a whole thing. Sit, I guess.", 'You lookin\' at the manor too? Everybody looks at the manor.')),
+    barks: () => (flag('quincy.in') ? ["They were funny, you know. That was the worst of it.", 'One burger, three pieces. Habit.'] : ["That's three chairs up there on that porch. They never moved mine.", "Don't ask about my brother.", 'I used to know that laugh. Before it got so big.']),
+    topics: [
+      { t: 'You knew Allen and Earwhen?', r: [['quincy', "Three of us. Table four. Allen cut the lunch, Earwhen did the voices, I drove, when there was something to drive."], ['quincy', "You ever have friends where you laugh so hard you can't breathe, and then one day it's about you?"], ['quincy', "Not me, even. My brother. They wouldn't leave it alone."]] },
+      { t: 'What did your brother do?', back: true, r: () => pick([
+        [['quincy', '…No.'], ['kenji', 'Was it b—'], ['quincy', 'No.']],
+        [['quincy', "You've got a kind face, so I'm going to pretend you asked about the weather."], ['quincy', "It's nice out."]],
+        [['quincy', 'How tall are you?'], ['kenji', 'Uh. This tall?'], ['quincy', "Then you're too short to know."]],
+        [['quincy', "There's three people alive who know the whole thing, and one of them is a dentist."], ['kenji', 'A DENTIST?'], ['quincy', "I've said too much."]],
+      ] as Say[][]) },
+      { t: 'Is your brother okay?', r: [['quincy', "He's good. He's real good, actually. He's got a boat now."], ['kenji', 'Is the boat part of—'], ['quincy', 'The boat is how we got past it.']] },
+      { t: 'When did you walk away?', r: [['quincy', "Day four hundred and something. Allen had a hat made. Earwhen had the song. They did it at his BIRTHDAY."], ['quincy', "I put my tray down. Said, that's enough. They laughed, 'cause they thought it was a bit."], ['quincy', "I've been at this bench since. They never came down to see if it was a bit."]] },
+      { t: 'Does he know you\'re out here?', if: () => flag('quincy.in') > 0 && !beaten(), r: [['quincy', 'Allen? He waved once. With a drumstick. I nearly waved back.']] },
+    ],
+    bye: 'Yeah. See you.',
   },
   // just visiting, after it all
   {

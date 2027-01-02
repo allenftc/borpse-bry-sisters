@@ -190,8 +190,12 @@ const MAKE: Record<string, (g: GfxApi) => Omit<WeaponModel, 'dispose'>> = {
     return { r: k.build(g), base: new THREE.Vector3(), tip: new THREE.Vector3(0, 0, 0.48), muzzle: new THREE.Vector3(0, 0.03, 0.52) };
   },
 };
+/** Food-grade, platinum-cured, slightly see-through at the edges. */
+export const silicone = (gfx: GfxApi) => gfx.mat('plaster', { repeat: 1, color: 0x5fd0bd, roughness: 0.34, metalness: 0, emissive: 0x1c6a5c, emissiveIntensity: 0.35 });
 export function makeWeapon(gfx: GfxApi, id: string): WeaponModel {
-  const m = (MAKE[id] ?? MAKE.tusks)(gfx);
+  const m = (MAKE[id.replace('~', '')] ?? MAKE.tusks)(gfx);
+  // the same shape, poured: one soft colour all over and nothing sharp about it
+  if (id.endsWith('~')) { const s = silicone(gfx); for (const o of [m.r, m.l]) o?.traverse((x) => { if ((x as THREE.Mesh).isMesh) (x as THREE.Mesh).material = s; }); }
   return { ...m, dispose() { for (const o of [m.r, m.l]) o?.traverse((x) => (x as THREE.Mesh).geometry?.dispose()); } };
 }
 

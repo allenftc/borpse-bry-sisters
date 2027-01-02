@@ -109,6 +109,8 @@ export const ANCHORS = {
   rickley: a('farm', -14, -10, 0.5),
   kingger: a('farm', 27, 14, -PI / 2),
   kinggerLab: a('farm', 34, 14, -PI / 2),
+  /** The long table, for whoever turns up. */
+  supper: a('farm', 26, -18, 0),
   farmhouse: a('farm', 16, -30, 0),
   barn: a('farm', -36, -34, 0.4),
   bountyBoard: a('farm', -6, -10, 0),
@@ -152,6 +154,8 @@ export const ANCHORS = {
   marketChess: a('arcade', 107, 512, 0),
   marketTables: a('arcade', 124, 518, 0),
   marketStall: a('arcade', 122, 531, PI),
+  /** Uncle's Games: where Charig spends his life. World x = 122 - local x. */
+  gameStore: a('arcade', 134.1, 507.6, -PI / 2),
   shrine_arcade: a('arcade', 118, 480, 0),
   /** The on-ramp east of the farm, and the exit at the other end. */
   i5South: a('wilds', 184, 30, PI / 2),
@@ -187,6 +191,9 @@ export const ANCHORS = {
   // ── Puyallup ──
   mayorapple: a('puyallup', 408, 122, PI / 2),
   shrine_puyallup: a('puyallup', 385, 110, 0),
+  /** Behind his counter, and the bench outside his window. Facing the street. */
+  theodore: a('puyallup', 447.5, 127.6, PI + 0.185),
+  quincy: a('puyallup', 440.2, 118.9, PI + 0.185),
   grannysmith: a('puyallup', 545, 62, 0.8),
   ciderpete: a('puyallup', 578, 38, -PI / 2),
   ciderMill: a('puyallup', 586, 36, -PI / 2),

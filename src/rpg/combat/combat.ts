@@ -12,6 +12,8 @@ interface Extra {
   stunResist: number;
   open: number;
   frozen: number;
+  /** Seconds left with their feet in something that has set. */
+  stuck: number;
   tick: number;
   tinted: boolean;
   freezeImmune: number;
@@ -33,6 +35,9 @@ const ZERO: HitResult = { total: 0, crit: 0, killed: false, blocked: false, proc
 export interface CombatX extends CombatApi {
   /** Stop a combatant acting. Bosses resist, and repeated stuns shrink. Returns the real duration. */
   stun(c: Combatant, seconds: number): number;
+  /** Glue them to the spot: they can still swing, but not walk, jump or fly. Bosses pull free sooner. Returns the real duration. */
+  stick(c: Combatant, seconds: number): number;
+  isStuck(c: Combatant): boolean;
   isStunned(c: Combatant): boolean;
   isFrozen(c: Combatant): boolean;
   /** Multiply an enemy's move/attack dt by this: 0 stunned or frozen, <1 chilled. */
@@ -70,7 +75,7 @@ export class Combat implements CombatX {
   private get net() { return this.ctx.coop?.hooks ?? null; }
   private ex(c: Combatant): Extra {
     let e = this.extra.get(c);
-    if (!e) this.extra.set(c, (e = { stun: 0, stunResist: 1, open: 0, frozen: 0, tick: 0, tinted: false, freezeImmune: 0, lastHitByPlayer: -99, deadSent: false }));
+    if (!e) this.extra.set(c, (e = { stun: 0, stunResist: 1, open: 0, frozen: 0, stuck: 0, tick: 0, tinted: false, freezeImmune: 0, lastHitByPlayer: -99, deadSent: false }));
     return e;
   }
   register(c: Combatant) { if (!this.combatants.includes(c)) this.combatants.push(c); }
@@ -98,10 +103,18 @@ export class Combat implements CombatX {
     if (c.echo) this.net?.stun(c, seconds);
     return s;
   }
+  stick(c: Combatant, seconds: number): number {
+    if (c.isPlayer || !c.alive) return 0;
+    const s = seconds * (c.isBoss ? 0.35 : 1), e = this.ex(c);
+    e.stuck = Math.max(e.stuck, s);
+    if (c.echo) this.net?.stick(c, seconds);
+    return s;
+  }
+  isStuck(c: Combatant) { return (this.extra.get(c)?.stuck ?? 0) > 0; }
   cleanse(c: Combatant) {
     c.statuses.length = 0;
     const e = this.ex(c);
-    e.stun = e.frozen = e.open = 0;
+    e.stun = e.frozen = e.open = e.stuck = 0;
   }
 
   deal(target: Combatant, hit0: HitInfo): HitResult {
@@ -327,6 +340,7 @@ export class Combat implements CombatX {
       if (e.stun > 0) e.stun -= dt;
       else e.stunResist = Math.min(1, e.stunResist + dt / (c.isBoss ? 30 : 14));
       if (e.open > 0) e.open -= dt;
+      if (e.stuck > 0) e.stuck -= dt;
       if (e.freezeImmune > 0) e.freezeImmune -= dt;
       if (e.frozen > 0 && (e.frozen -= dt) <= 0) {
         const s = getStatus(c, 'cold');

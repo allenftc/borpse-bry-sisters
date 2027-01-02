@@ -1,7 +1,9 @@
-/** 6 suits × 4 abilities. Order is the key order 1-4; the fourth is the big one. */
+/** 7 suits × 4 abilities. Order is the key order 1-4; the fourth is the big one. */
 import * as THREE from 'three';
-import type { Combatant, Enemy } from '../../core/types';
+import type { Combatant, DamageMap, Enemy } from '../../core/types';
 import type { Kenji } from '../player';
+import { GEAR } from '../gear';
+import { silicone } from '../weapons';
 import { aimSpot, around, blast, chest, dash, facing, ground, pulse, status, strike } from './kit';
 import type { Ability } from './types';
 
@@ -460,6 +462,117 @@ const spitRoast = (k: Kenji) => k.channel('castLong', 0.8, () => {
   });
 }, 0.5);
 
+/* ───────── The Mold Suit: whatever you need, poured ───────── */
+const blobGeo = new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+/** A puddle with lumps in it that grabs whoever is standing there, sets, and peels off when the time is up. */
+function splat(k: Kenji, at: THREE.Vector3, r: number, sec: number, who: Combatant[]) {
+  const g = new THREE.Group(), m = silicone(k.ctx.gfx);
+  const lump = (x: number, z: number, s: number, h: number) => { const o = new THREE.Mesh(blobGeo, m); o.position.set(x, 0.01, z); o.scale.set(s, h, s * (0.8 + Math.random() * 0.4)); o.rotation.y = Math.random() * 6; o.receiveShadow = true; g.add(o); };
+  lump(0, 0, r * 0.72, 0.1);
+  for (let i = 0; i < 9; i++) { const q = (i / 9) * 6.28 + Math.random() * 0.5, d = r * (0.55 + Math.random() * 0.4); lump(Math.cos(q) * d, Math.sin(q) * d, r * (0.1 + Math.random() * 0.2), 0.05 + Math.random() * 0.07); }
+  g.position.copy(at);
+  k.ctx.scene.add(g);
+  // a boot of silicone round everybody's feet
+  const boots = who.map((c) => { const o = new THREE.Mesh(blobGeo, m); o.position.copy(c.pos); o.scale.set(c.radius * 1.45, Math.min(0.75, c.height * 0.3), c.radius * 1.45); k.ctx.scene.add(o); return { o, c }; });
+  let t = 0;
+  k.tasks.run((dt) => {
+    t += dt;
+    const grow = Math.min(1, t / 0.18), pop = grow < 1 ? 1 + Math.sin(grow * 3.1) * 0.25 : 1, out = Math.max(0, Math.min(1, (sec - t) / 0.35));
+    g.scale.set(grow * pop, out, grow * pop);
+    for (const b of boots) { const on = b.c.alive && k.combat.isStuck(b.c); b.o.visible = on; if (on) b.o.position.set(b.c.pos.x, b.c.pos.y, b.c.pos.z); }
+    if (t < sec) return true;
+    for (const o of [g, ...boots.map((b) => b.o)]) o.removeFromParent();
+    return false;
+  });
+}
+const glue = (k: Kenji, at: THREE.Vector3, r: number, sec: number, damage: DamageMap, stagger: number) => {
+  const l = around(k, r, at);
+  for (const c of l) { strike(k, c, damage, { stagger, kb: 0, status: 0.2 }); k.combat.stick(c, sec); k.vfx.text(chest(c).setY(c.pos.y + c.height + 0.2), 'STUCK', '#8ff0dc'); }
+  splat(k, at, r, sec, l);
+  k.vfx.emit(at.clone().setY(at.y + 0.3), { tile: 6, count: 26, color: 0x5fd0bd, color2: 0xa8f0e0, size: [0.08, 0.2], speed: [2, 6], life: [0.3, 0.6], gravity: 14, dir: up, spread: 0.8 });
+  k.ctx.audio.sfx('splash', { pos: at, volume: 0.8, pitch: 0.7 });
+};
+const glob = (k: Kenji) => k.channel('throw', 0.42, () => {
+  const to = aimSpot(k, 24 * k.range()), from = k.chest(new THREE.Vector3()).addScaledVector(facing(k), 0.5), T = Math.max(0.16, from.distanceTo(to) / 34);
+  const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 3), silicone(k.ctx.gfx));
+  k.ctx.scene.add(o);
+  k.ctx.audio.sfx('throw', { pos: k.pos });
+  k.tasks.run((_, t) => {
+    const f = Math.min(1, t / T);
+    o.position.lerpVectors(from, to, f); o.position.y += Math.sin(f * Math.PI) * 1.3;
+    const w = Math.sin(t * 40) * 0.2; o.scale.set(1 + w, 1 - w, 1 + w * 0.5);
+    if (f < 1) return true;
+    o.removeFromParent(); o.geometry.dispose();
+    glue(k, to, 2.9 * k.range(), 5 * k.duration(), { blunt: 34 }, 30);
+    return false;
+  });
+}, 0.4);
+/** Squash what you are holding and pull it out as something else. Never interrupts a fight: the combo carries on and the first swing counts. */
+const remold = (k: Kenji) => {
+  const id = k.ars.remold(), p = k.gear.point('base', new THREE.Vector3());
+  if (k.weaponMode === 'ranged') k.setMode('melee');
+  k.critNext = 4;
+  k.melee.addCombo(1);
+  k.anim.play('atkDual_slice', 0.3, 'upper');
+  k.vfx.ring(k.pos, 2.6 * k.range(), 0x8ff0dc, 0.3);
+  k.vfx.emit(p, { tile: 6, count: 22, color: 0x5fd0bd, color2: 0xa8f0e0, size: [0.06, 0.16], speed: [1, 4], life: [0.25, 0.5], gravity: 9 });
+  k.vfx.text(k.chest(new THREE.Vector3()).setY(k.pos.y + 1.8), GEAR[id].name.toUpperCase(), '#8ff0dc');
+  k.ctx.audio.sfx('splash', { pos: k.pos, volume: 0.5, pitch: 1.5 });
+  for (const c of around(k, 2.6 * k.range())) strike(k, c, { blunt: 26 }, { stagger: 24, kb: 3, status: 0.2 });
+};
+/** An oven mitt on a very long arm. */
+const longMitt = (k: Kenji) => {
+  const c = k.rig.target ?? k.rig.best(k.ctx, 0.5, 20 * k.range()) ?? k.nearest(10 * k.range());
+  if (!c) return false;
+  k.channel('punch', 0.55, () => {
+    const from = k.chest(new THREE.Vector3()).addScaledVector(facing(k), 0.3), m = silicone(k.ctx.gfx);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 1, 12).translate(0, 0.5, 0), m), mitt = new THREE.Group();
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14).scale(0.8, 1.15, 0.5), m), thumb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10).scale(0.8, 1.4, 0.8), m);
+    thumb.position.set(0.3, -0.05, 0); thumb.rotation.z = -0.6; mitt.add(palm, thumb);
+    k.ctx.scene.add(arm, mitt);
+    k.ctx.audio.sfx('throw', { pos: k.pos, pitch: 0.7 });
+    let hit = false;
+    const at = new THREE.Vector3(), d = new THREE.Vector3(), goal = c.pos.clone();
+    k.tasks.run((dt, t) => {
+      const f = t < 0.16 ? t / 0.16 : Math.max(0, 1 - (t - 0.16) / 0.3);
+      if (!hit) goal.copy(chest(c)); else if (!c.isBoss && c.alive) {
+        // heavy things come slower; bosses are where you go to them
+        d.set(k.pos.x - c.pos.x, 0, k.pos.z - c.pos.z);
+        const l = d.length(), stop = c.radius + 1.3;
+        if (l > stop) { const q = Math.min(l - stop, dt * 42); c.pos.addScaledVector(d.divideScalar(l), q); }
+      }
+      at.lerpVectors(from, goal, f);
+      arm.position.copy(from); d.copy(at).sub(from); arm.scale.set(1, Math.max(0.01, d.length()), 1); arm.quaternion.setFromUnitVectors(up, d.normalize());
+      mitt.position.copy(at); mitt.quaternion.copy(arm.quaternion);
+      if (!hit && t >= 0.16) {
+        hit = true;
+        strike(k, c, { blunt: 70 }, { stagger: 70, kb: 0, status: 0.3 });
+        k.combat.stun(c, 1.4 * k.duration());
+        k.vfx.ring(chest(c), 1.2, 0x8ff0dc, 0.25);
+        k.ctx.audio.sfx('slam', { pos: c.pos, volume: 0.5, pitch: 1.5 });
+        k.ctx.hitStop(0.06, 0.1);
+        if (c.isBoss) { const q = new THREE.Vector3(c.pos.x - k.pos.x, 0, c.pos.z - k.pos.z), l = q.length(); dash(k, q.normalize(), Math.max(0, l - c.radius - 1.6), 0.26); }
+      }
+      if (t < 0.46) return true;
+      arm.removeFromParent(); mitt.removeFromParent(); arm.geometry.dispose(); palm.geometry.dispose(); thumb.geometry.dispose();
+      return false;
+    });
+  }, 0.3);
+};
+/** Fill the mold: a wave of it, everybody set solid to the knees, then crack the lot. */
+const fullPour = (k: Kenji) => k.channel('castLong', 0.85, () => {
+  const at = k.pos.clone(), r = 10 * k.range(), sec = 5 * k.duration();
+  k.combat.telegraph({ kind: 'circle', pos: at, radius: r }, 0.5, 0x5fd0bd);
+  k.vfx.ring(at, r, 0x8ff0dc, 0.7);
+  glue(k, at, r, sec, { blunt: 60 }, 60);
+  k.vfx.shake(0.35, 0.4);
+  k.tasks.after(Math.min(2.4, sec * 0.6), () => {
+    const l = around(k, r, at).filter((c) => k.combat.isStuck(c));
+    for (const c of l) { strike(k, c, { blunt: 190, blast: 40 }, { stagger: 90, kb: 1, status: 0.5 }); k.vfx.burst(chest(c), { count: 18, color: 0x5fd0bd, speed: 6, size: 0.12, life: 0.5, gravity: 12 }); k.melee.addCombo(1); }
+    if (l.length) { k.ctx.audio.sfx('slam', { pos: at, volume: 1 }); k.vfx.shake(0.5, 0.4); k.ctx.hitStop(0.1, 0.1); }
+  });
+}, 0.5);
+
 export const ABILITIES: Record<string, Ability[]> = {
   suit_classic: [
     a('tusk_charge', 'Tusk Charge', '🐗', 25, 3, 'Rush forwards, flattening everyone in the way.', tuskCharge),
@@ -496,6 +609,12 @@ export const ABILITIES: Record<string, Ability[]> = {
     a('royal_decree', 'Royal Decree', '📜', 35, 12, '"Kneel." They do, and their armour dissolves.', decree),
     a('royal_feast', 'Royal Feast', '🍗', 45, 16, 'Heal, refill your marinade and hit harder.', royalFeast),
     a('spit_roast', 'Spit Roast', '🔥', 85, 24, 'A rotisserie of fire circles you, roasting everything it reaches.', spitRoast),
+  ],
+  suit_silicone: [
+    a('silicone_glob', 'Silicone Glob', '🫠', 22, 2, 'Throw a glob that splats and sticks everyone in it to the ground.', glob),
+    a('remold', 'Re-Mold', '🔄', 8, 0.5, 'Squash your weapon and pull it out as the next one. Any melee weapon there is, owned or not.', remold),
+    a('long_mitt', 'The Long Mitt', '🧤', 30, 5, 'Reach out with an oven mitt, grab somebody and bring them here.', longMitt),
+    a('full_pour', 'Full Pour', '🫗', 80, 22, 'Flood the floor, set everybody solid, then crack the mold.', fullPour),
   ],
 };
 export const abilitiesOf = (suit: string): Ability[] => ABILITIES[suit] ?? [];

@@ -51,6 +51,9 @@ export const SHOPS = {
     item('potion', 11), item('energydrink', 15), ...shelf(5, 4, (m) => slot('ranged')(m) || has('critChance', 'critMult')(m)),
     ...gear('slingshot', 180), ...gear('suit_speedrunner', 1500, after('q5_lag', 'After Lag Spike')), item('pixel', 12),
   ] },
+  theodore: { title: "Theodore's", verb: 'Burger, please. And whatever is in the back.', items: (): ShopItem[] => [
+    item('pie', 18), item('potion', 12), ...shelf(23, 4, has('abilityDuration', 'abilityRange', 'abilityStrength')), item('cream', 14), item('spice', 12),
+  ] },
   kioff: { title: "Kioff's Render Farm", verb: 'Show me the glitch gear.', items: (): ShopItem[] => [
     ...shelf(6, 4, has('abilityRange', 'abilityStrength', 'multishot', 'punch', 'speed')), ...gear('zapper', 620), ...gear('suit_wireframe', 2200, after('q6_office', 'After Office Hours')),
     item('polygon', 14), item('almondwater', 30), item('pixel', 14),

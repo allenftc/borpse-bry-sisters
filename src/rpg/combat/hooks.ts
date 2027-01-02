@@ -20,6 +20,7 @@ export function playerHooks(k: Kenji): PlayerHooks {
       let m = 1 + k.buffs.sum('damage') + (melee ? k.buffs.sum('melee') : gun ? k.buffs.sum('ranged') : 0);
       const suit = k.ars.equipped.suit;
       if (suit === 'suit_speedrunner') m += Math.min(0.4, Math.hypot(k.vel.x, k.vel.z) * 0.033);
+      if (suit === 'suit_silicone' && k.combat.isStuck(target)) m += 0.2;
       if (k.critNext > 0 && hit.kind !== 'ability' && !tags?.includes('beam')) { o.crit += 1; k.critNext = 0; }
       if (melee) {
         const step = k.comboMult - 1;

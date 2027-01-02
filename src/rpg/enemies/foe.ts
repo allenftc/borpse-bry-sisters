@@ -495,6 +495,14 @@ export class Foe implements Enemy {
   }
   private motion(dt: number, ts: number) {
     const v = this.vel, w = this.want;
+    // feet in silicone: swing all you like, you are staying here
+    if (this.alive && !this.noGravity && !this.ghostWalk && this.cx.isStuck(this)) {
+      const x = this.pos.x, z = this.pos.z;
+      v.set(0, -9, 0);
+      this.grounded = this.ctx.physics.move(this.pos, v, Math.min(this.radius, 1.1), this.height, dt, true).grounded;
+      this.pos.x = x; this.pos.z = z; v.x = v.z = 0;
+      return;
+    }
     // keep out of each other's pockets
     if (this.alive && !this.ghostWalk) for (const o of this.host.list) {
       if (o === this || !o.alive) continue;

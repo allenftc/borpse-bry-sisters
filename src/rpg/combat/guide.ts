@@ -72,4 +72,8 @@ export const ABILITY_GUIDE: Record<string, { does: string; use: string }> = {
   royal_decree: { does: 'Everyone within 11 metres is stunned for 3 seconds and their armour starts to dissolve.', use: 'Armoured guards. Follow it with your hardest hit.' },
   royal_feast: { does: 'Heals 30% of your health, fills your shield, and you do 30% more damage for 14 seconds.', use: 'Half way through a fight, when you need the health and the damage.' },
   spit_roast: { does: 'A ring of fire follows you for 7 seconds, burning everyone within 8 metres twice a second. Your hits gain fire damage and you take 15% less.', use: 'Stay close to people.' },
+  silicone_glob: { does: 'A glob lands up to 24 metres away and spreads 3 metres. Everyone in it is stuck to the floor for 5 seconds: they can still swing, but not walk, jump or fly. Bosses pull free in under 2.', use: 'Stick them, step back out of reach, and do what you like. Flying things come down and stay down.' },
+  remold: { does: 'Your melee weapon becomes the next of the seven, whether you own it or not, with its own moves and combos. It keeps your mods and rank. Your combo carries on, and the next hit is a critical.', use: 'In the middle of a string: quick blades to build the combo, then the Tenderizer to cash it in.' },
+  long_mitt: { does: 'Grabs the enemy you are looking at, up to 20 metres off, hurts it, stuns it for 1.4 seconds and drags it to you. Bosses are too heavy, so you go to them.', use: 'Archers, turrets, anything hiding at the back.' },
+  full_pour: { does: 'Floods 10 metres all round. Everyone in it is stuck for 5 seconds, and two and a half seconds later the mold cracks for heavy damage.', use: 'When they are all round you. Hit the stuck ones while it sets: you do 20% more to them.' },
 };

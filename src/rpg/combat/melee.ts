@@ -52,7 +52,7 @@ export class Melee {
   airSwings = 0;
   constructor(private p: Kenji) {}
 
-  get moves(): MoveSet { return MOVES[GEAR[this.p.ars.equipped.melee]?.kind] ?? MOVES.tusks; }
+  get moves(): MoveSet { return MOVES[GEAR[this.p.ars.melee()]?.kind] ?? MOVES.tusks; }
   get busy() { return this.cur !== null; }
   /** Far enough in that something else may interrupt. */
   get cancellable() { return !this.cur || (this.kind !== 'finisher' && this.t > this.impact + 0.05); }
@@ -337,7 +337,7 @@ export class Melee {
       const dir = new THREE.Vector3(c.pos.x - p.pos.x, 0, c.pos.z - p.pos.z).normalize();
       const hit: HitInfo = {
         damage: scale(wd, mult, {}), critChance: p.ars.stat('melee', 'critChance') * (1 + (cm - 1) * 0.06) + (this.kind === 'slide' ? 0.15 + p.ars.stat('melee', 'slideCrit') : 0), critMult: p.ars.stat('melee', 'critMult'),
-        statusChance: p.ars.stat('melee', 'statusChance') * (1 + (cm - 1) * 0.06), stagger: (GEAR[p.ars.equipped.melee]?.base.stagger ?? 10) * (s.s ?? 1), knockback: s.k ?? 1.5, dir, point, source: p, kind: 'melee', tags: [this.kind],
+        statusChance: p.ars.stat('melee', 'statusChance') * (1 + (cm - 1) * 0.06), stagger: (GEAR[p.ars.melee()]?.base.stagger ?? 10) * (s.s ?? 1), knockback: s.k ?? 1.5, dir, point, source: p, kind: 'melee', tags: [this.kind],
       };
       const res = p.combat.deal(c, hit);
       if (res.total <= 0) continue;

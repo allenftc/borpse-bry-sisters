@@ -26,7 +26,7 @@ export class GearView {
     h.add(obj);
   }
   refresh() {
-    const a = this.p.ars.equipped, gun = this.p.weaponMode === 'ranged' || this.p.aiming, mode = gun ? 'r' : 'm';
+    const q = this.p.ars.equipped, a = { melee: this.p.ars.meleeModel(), ranged: q.ranged }, gun = this.p.weaponMode === 'ranged' || this.p.aiming, mode = gun ? 'r' : 'm';
     if (a.melee === this.melee && a.ranged === this.ranged && mode === this.mode) return;
     this.melee = a.melee;
     this.ranged = a.ranged;
@@ -49,7 +49,7 @@ export class GearView {
     }
   }
   point(which: 'base' | 'tip' | 'muzzle', out: THREE.Vector3): THREE.Vector3 {
-    const m = this.model(which === 'muzzle' ? this.p.ars.equipped.ranged : this.p.ars.equipped.melee);
+    const m = this.model(which === 'muzzle' ? this.p.ars.equipped.ranged : this.p.ars.meleeModel());
     if (!m.r.parent) return this.p.chest(out);
     m.r.updateWorldMatrix(true, false);
     return out.copy(m[which]).applyMatrix4(m.r.matrixWorld);

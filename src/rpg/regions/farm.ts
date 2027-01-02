@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Ctx } from '../core/types';
 import { paintPath } from '../world/field';
+import { ANCHORS } from '../core/layout';
 import { Builder, buildShrine, glow, type V3 } from './kit/build';
 
 const WHITE = 0xf4f0e6, RED = 0xb5402f, TRIM = 0xf1ece0, OLD = 0xb79d80;
@@ -475,6 +476,20 @@ function pens(b: Builder) {
     for (const [x, t] of [[-0.9, 0xb3261e], [0.1, 0x9fb13c]]) b.ball('ceramic', 3.6 + x * 0.5, 0.36, -3.3, 0.06, { tint: t });
   });
   // mud pit
+  // the long table: nineteen places, whoever turns up
+  b.at(ANCHORS.supper.x, ANCHORS.supper.z, 0, () => {
+    b.box('planks', 0, 0.7, 0, 5.4, 0.07, 1.15, { tint: 0x9a744f }); b.solidBox(0, 0, 0, 5.4, 0.77, 1.15);
+    for (const x of [-2.3, 0, 2.3]) for (const z of [-0.42, 0.42]) b.box('wood', x, -0.2, z, 0.12, 0.9, 0.12, { tint: 0x6f4d33 });
+    for (const z of [-1.1, 1.1]) { b.box('planks', 0, 0.4, z, 5.2, 0.06, 0.34, { tint: 0x8a6446 }); for (const x of [-2.2, 2.2]) b.box('wood', x, -0.2, z, 0.1, 0.6, 0.28, { tint: 0x6f4d33 }); }
+    b.near(45, () => {
+      b.box('fabric', 0, 0.772, 0, 4.9, 0.008, 0.44, { tint: 0xa8322a });
+      for (const x of [-1.9, -0.65, 0.65, 1.9]) for (const s of [-1, 1]) b.prop('plate', x, 0.775, s * 0.38, { solid: false });
+      for (const [n, x, z] of [['pie', -1.3, 0], ['pie', 1.3, 0.04], ['lantern', 0, 0], ['mug', -2.3, 0.2], ['mug', 0.3, 0.32], ['mug', 2.3, -0.2]] as const) b.prop(n, x, 0.78, z, { solid: false });
+    });
+    for (const x of [-3.3, 3.3]) { b.cyl('wood', x, -0.4, -1.8, 0.07, 3.3, { tint: 0x6f4d33, solid: true }); b.cyl('wood', x, -0.4, 1.8, 0.07, 3.3, { tint: 0x6f4d33, solid: true }); }
+    for (const z of [-1.8, 1.8]) for (let i = 0; i <= 14; i++) { const u = i / 14, x = -3.3 + u * 6.6; b.ball(glow(b.ctx, 0xffd890, 5, 2.4), x, 2.85 - Math.sin(u * Math.PI) * 0.4, z, 0.045, { seg: 8 }); }
+    b.light(0, 2.4, 0, { color: 0xffcf8a, intensity: 16, dist: 9 });
+  });
   b.at(18, 34, 0, () => {
     b.ctx.world.clear(18, 34, 5.5);
     b.patch(0, 0, 12, 10, { tint: 0x7a5c44, edge: 0.4 }); b.patch(0, 0, 8.4, 6.8, { mat: 'mud', tint: 0x4c3626, lift: 0.07, edge: 0.25 });

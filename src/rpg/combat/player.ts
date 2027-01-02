@@ -315,6 +315,7 @@ export class Kenji implements PlayerApi {
       return null;
     }
     if (this.ars.equipped.suit === 'suit_wireframe' && hit.kind !== 'status' && Math.random() < 1 / 6) { this.vfx.text(this.chest(this.tmp).setY(this.pos.y + 1.7), 'NOCLIP', '#9fe8ff'); return null; }
+    if (this.ars.equipped.suit === 'suit_silicone' && hit.kind !== 'status' && Math.random() < 1 / 5) { this.vfx.text(this.chest(this.tmp).setY(this.pos.y + 1.7), 'BOING', '#8ff0dc'); return null; }
     if (this.autoParry > 0 && hit.source && hit.kind !== 'status' && hit.kind !== 'hazard') {
       const was = this.melee.blocking;
       this.melee.blocking = true;

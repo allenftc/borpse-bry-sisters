@@ -109,7 +109,7 @@ export function Journal({ c }: { c: Ctx }) {
   );
 }
 
-type Kit = { equipped: Record<string, string>; gear: Record<string, { name: string; icon: string; desc: string; kind: string; slot: string } | undefined>; ownedGear: { id: string }[]; stance(): string | null };
+type Kit = { equipped: Record<string, string>; gear: Record<string, { name: string; icon: string; desc: string; kind: string; slot: string } | undefined>; ownedGear: { id: string }[]; stance(): string | null; melee(): string };
 const FORMS: [string, Parameters<Ctx['input']['label']>[0][], string][] = [
   ['The Falling Ham', ['light', 'light', 'heavy'], ''], ['The Slippery Customer', ['light', 'dodge', 'light'], ''], ['Belly of the Beast', ['jump', 'heavy'], 'Press heavy while you are still high up.'],
 ];
@@ -128,10 +128,10 @@ function Combo({ c, l }: { c: Ctx; l: Line }) {
 function Moves({ c }: { c: Ctx }) {
   const a = c.arsenal as unknown as Kit, now = a.equipped.suit;
   const suits = Object.keys(ABILITIES).sort((x, y) => Number(y === now) - Number(x === now));
-  const pages = [{ id: 'combos', icon: '', t: 'Combos', s: a.gear[a.equipped.melee]?.name ?? '' }, { id: 'fu', icon: '', t: 'Trout-Fu', s: 'Five moves for any weapon' }, { id: 'counter', icon: '', t: 'The combo counter', s: 'And when to spend it' },
+  const pages = [{ id: 'combos', icon: '', t: 'Combos', s: a.gear[a.melee()]?.name ?? '' }, { id: 'fu', icon: '', t: 'Trout-Fu', s: 'Five moves for any weapon' }, { id: 'counter', icon: '', t: 'The combo counter', s: 'And when to spend it' },
     ...suits.map((s) => ({ id: s, icon: a.gear[s]?.icon ?? '', t: a.gear[s]?.name ?? s, s: s === now ? 'Abilities, wearing it now' : a.ownedGear.some((o) => o.id === s) ? 'Abilities' : 'Abilities, not yours yet' }))];
   const [sel, setSel] = useState('combos');
-  const w = a.gear[a.equipped.melee], st = a.stance(), passive = a.gear[sel]?.desc.match(/Passive, ([^:]+): (.*)$/);
+  const w = a.gear[a.melee()], st = a.stance(), passive = a.gear[sel]?.desc.match(/Passive, ([^:]+): (.*)$/);
   return (
     <div className="split wide">
       <div className="rows scroll">{pages.map((p) => (

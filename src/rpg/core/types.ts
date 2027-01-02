@@ -476,6 +476,7 @@ export interface NetHooks {
   hurt(t: Combatant, shield: number, health: number, hit: HitInfo): void;
   status(t: Combatant, type: DamageType, dps: number, stacks: number): void;
   stun(t: Combatant, seconds: number): void;
+  stick(t: Combatant, seconds: number): void;
   open(t: Combatant, seconds: number): void;
   /** Does this kill count for the player here? */
   credit(t: Combatant, hit: HitInfo, mine: boolean): boolean;

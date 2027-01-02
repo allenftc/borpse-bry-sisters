@@ -9,6 +9,8 @@ export interface PlotSave { planted: boolean; g: number; wet: number; gold: bool
 export interface BountySave { id: string; seed: number; kind: string; tier: number; mod: string; st: 'available' | 'active' | 'done'; have: number }
 export interface QSave {
   v: number;
+  /** Who is walking with Kenji. */
+  pal?: string;
   quests: Record<string, QuestSave>;
   tracked: string;
   flags: Record<string, number>;
@@ -276,6 +278,19 @@ export function actor(id: CharId, at: Pos, yaw = xz(at).yaw, anim?: AnimName): A
   if (anim) v.play(anim, { loop: true });
   G.ctx.scene.add(v.root);
   return v;
+}
+const HIP = new THREE.Vector3();
+/** The sitting clip sits on nothing in particular: put somebody's hips on a seat `h` above the ground. Small creatures perch on it. */
+export function sitOn(v: ActorView, x: number, z: number, yaw: number, h: number) {
+  const r = v.root.position, y = groundY(x, z);
+  let hips: THREE.Object3D | undefined;
+  v.root.traverse((n) => { if (n.name === 'hips') hips ??= n; });
+  v.root.rotation.y = yaw;
+  r.set(x, y + h, z);
+  if (!hips) return;
+  v.root.updateMatrixWorld(true);
+  hips.getWorldPosition(HIP).sub(r);
+  r.set(x - HIP.x, y + h + 0.12 - HIP.y, z - HIP.z);
 }
 export const inCine = () => cam !== null;
 /**

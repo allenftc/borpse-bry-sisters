@@ -1,8 +1,9 @@
 /** The nine main quests, all from Rickley. */
+import * as THREE from 'three';
 import { ANCHORS } from '../core/layout';
 import { alliesOn } from './allies';
 import { enterBackrooms, leaveBackrooms } from './backrooms';
-import { G, actor, cine, flag, later, questDone, setFlag, sfx, xpFor, type Shot } from './core';
+import { G, actor, cine, flag, later, questDone, setFlag, sfx, sitOn, xpFor, type Shot } from './core';
 import type { QuestDef } from './defs';
 import { king } from './kebab';
 import { PARADOX, WAY_IN } from './paradox';
@@ -320,14 +321,14 @@ export const MAIN: QuestDef[] = [
     desc: "Charig was Allen's best friend, once. The full recipe is in his notes app. The notes app is in the cursed phone. The cursed phone is at 3%.",
     offer: [
       ['rickley', "Charig. Good kid. Curly hair. Used to come by with Allen, back before Allen… y'know. Before."],
-      ['rickley', "He's down at Crossroads. The mall, due south. Good food court. Folks say things FREEZE down there, though. Birds just stop. Then they're somewhere else."],
+      ['rickley', "He's down at Crossroads. The mall, due south. There's a game store in the front corner of the food court, Uncle's. He don't work there. He's just never not there. Folks say things FREEZE down there, though. Birds just stop. Then they're somewhere else."],
       ['kingger', 'That is lag. I have treated lag. Do not let it treat you.'],
     ],
-    hint: "Crossroads mall, due south. Charig. If a bird stops in the air, walk round it.",
+    hint: "Crossroads mall, due south. Uncle's Games, by the food court. If a bird stops in the air, walk round it.",
     stages: [
-      { o: [{ t: 'talk', npc: 'charig', text: 'Find Charig outside the arcade', s: [
+      { o: [{ t: 'talk', npc: 'charig', text: "Find Charig at Uncle's Games, in the market hall", s: [
         ['charig', 'Kenji! Oh man! It is SO good to s'],
-        ['sign', 'Charig stops. Completely. A leaf stops next to him.'],
+        ['sign', 'Charig stops. Completely. The dice he just threw stop too, in the air, on a six.'],
         ['charig', 's'], ['charig', 'see you! Sorry. Did I lag? How long was I out?'],
         { ask: ['charig', "It's been happening more. The phone's been leaking."], o: [
           { t: 'Like four seconds.', r: [['charig', 'Oh, good. Last week was a Tuesday. All of it.']] },
@@ -690,16 +691,23 @@ export const MAIN: QuestDef[] = [
           { t: 'talk', npc: 'charig', text: 'Ask Charig', s: [['charig', "I've been practising what to say. I've got it down to four seconds. It's just 'hi'."], ['charig', "I'll be there. I'll bring the phone. It's at NINE percent, Kenji. It's been trying."]] },
           { t: 'talk', npc: 'kioff', text: 'Ask Kioff', s: [['kioff', "I made the card smaller. It just says 'sorry' now. I left the lighting in, though."], ['kioff', "Yeah. I'm coming. I'm going OUTSIDE."]] },
           { t: 'talk', npc: 'phil', text: 'Ask Falafel Phil', s: [['phil', 'We put it to a vote! Nine hundred for, one against! The one was Gerald. We do not know who Gerald is.'], ['phil', 'The republic marches! With SNACKS!']] },
+          { t: 'talk', npc: 'kian', text: 'Ask Kian', s: [['kian', 'He ate my sky, Kenji. Then you showed me why, and now I cannot even be angry properly. It is very annoying.'], ['kian', 'I will come. Somebody should hold the gate, and I am good at doors.']] },
+          { t: 'talk', npc: 'theodore', opt: true, text: 'Ask Theodore', s: () => (flag('theodore.in') ? [['theodore', 'Is it today? Okay. Let me turn the grill off.'], ['theodore', '…The grill is silicone. It was never on. Okay, let\'s go.']] : [['theodore', "I don't really know you that well. …You could fetch me some silicone. That's how I get to know people."]]) },
+          { t: 'talk', npc: 'quincy', opt: true, text: 'Ask Quincy', s: () => (flag('quincy.in') ? [['quincy', "Said I would."], ['quincy', "You want to know something? I'm not even gonna hit him hard. I'm just gonna stand where he can see me."]] : [['quincy', "Up there? With them? …I don't know you well enough for that. Ask me for something smaller. Or I'll ask you."]]) },
         ] },
       { o: [{ t: 'goto', text: 'Meet everyone at the gates of Hwang Manor', at: 'hwangGate', r: 12 }] },
       { in: async () => {
         const g = (x: number, z: number): [typeof gate, number, number] => [gate, x, z];
         const gate = 'hwangGate' as const;
-        const cast = [actor('rickley', g(-3, -4), PI / 2), actor('kingger', g(-4, -1.6), PI / 2), actor('trout', g(-3, 3), PI / 2), actor('charig', g(-4.5, 1), PI / 2), actor('kioff', g(-5.5, -3), PI / 2), actor('falafelphil', g(-5, 4.4), PI / 2), actor('hog', g(-2, 5.4), PI / 2), actor('hog', g(-3.4, 6.8), PI / 2)];
+        const cast = [actor('rickley', g(-3, -4), PI / 2), actor('kingger', g(-4, -1.6), PI / 2), actor('trout', g(-3, 3), PI / 2), actor('charig', g(-4.5, 1), PI / 2), actor('kioff', g(-5.5, -3), PI / 2), actor('falafelphil', g(-5, 4.4), PI / 2), actor('hog', g(-5, -6), PI / 2), actor('hog', g(-6.4, -7.2), PI / 2), actor('kian', g(-6.6, 0.6), PI / 2)];
+        const late: Shot[] = [];
+        if (flag('quincy.in')) { cast.push(actor('quincy', g(-1, 1), PI / 2), actor('allen', 'hwangCourt', PI)); late.push({ at: g(-1, 1), yaw: PI / 2, from: [0.9, 1.6, 2], to: [0.7, 1.6, 1.7], look: [0, 1.5, 0], sec: 4.6, fov: 40, say: ['quincy', "Hey, Allen! It's Quincy! …It wasn't funny. It was never funny. My brother's got a BOAT now!"] }, { at: 'hwangCourt', yaw: PI, from: [-0.9, 1.3, 2.2], to: [-0.7, 1.3, 1.8], look: [0, 1.15, 0], sec: 3, fov: 36, say: ['allen', '…Quincy?'] }); }
+        if (flag('theodore.in')) { cast.push(actor('theodore', g(-1.2, -6), PI / 2)); late.push({ at: g(-1.2, -6), yaw: PI / 2, from: [0.9, 1.1, 2], to: [0.7, 1.1, 1.7], look: [0, 0.95, 0], sec: 3.6, fov: 38, say: ['theodore', "I brought forty gallons. Nobody's leaving. Ahh."] }); }
         await cine([
-          { at: gate, yaw: PI / 2, from: [10, 2, -2], to: [5, 1.8, 2], look: [0, 1.2, -5], look2: [-2, 1.2, -4], sec: 5.5, say: ['rickley', "That's… Herb? ERIC? You're… y'all are ALIVE?"] },
-          { at: gate, yaw: PI / 2, from: [-5, 1.4, 3], to: [-4.2, 1.3, 1.5], look: [-5.6, 1, -3], sec: 4.2, say: ['herb', "We were gonna write, boss. It got awkward."] },
-          { at: gate, yaw: PI / 2, from: [3.4, 1.7, 0], to: [3, 1.7, -1], look: [3.8, 1.55, -3.2], sec: 4.6, say: ['rickley', "…Nineteen pigs. Nineteen— I ain't cryin'. It's the APPLES. Everybody shut up and get the gate."] },
+          { at: gate, yaw: PI / 2, from: [0.2, 2.5, 1.4], to: [0.2, 2.1, 0.5], look: [0.6, 0.9, -5], sec: 5.5, fov: 64, say: ['rickley', "That's… Herb? ERIC? You're… y'all are ALIVE?"] },
+          { at: g(-5, -6), yaw: PI / 2, from: [-0.9, 1.05, 2.3], to: [-0.7, 1, 2], look: [0, 0.75, 0], sec: 4.2, fov: 42, say: ['herb', "We were gonna write, boss. It got awkward."] },
+          { at: g(-3, -4), yaw: PI / 2, from: [0.9, 1.5, 1.9], to: [0.6, 1.45, 1.6], look: [0, 1.25, 0], sec: 4.6, fov: 38, say: ['rickley', "…Nineteen pigs. Nineteen— I ain't cryin'. It's the APPLES. Everybody shut up and get the gate."] },
+          ...late,
         ], cast);
         alliesOn('hwangGate');
       },
@@ -739,21 +747,47 @@ async function ending(): Promise<void> {
   const at = (x: number, z: number): [typeof gate, number, number] => [gate, x, z];
   const allen = actor('allen', at(0, 0), PI, 'sit');
   const charig = actor('charig', at(0, -6), 0, 'idle');
-  const rest = [actor('rickley', at(-3.5, -5), 0.4), actor('kingger', at(-4.6, -3.4), 0.7), actor('kioff', at(3.6, -5), -0.4), actor('trout', at(4.6, -3), -0.8), actor('falafelphil', at(5.2, -1), -1.2), actor('hog', at(-5.4, -1.2), 1.1), actor('earwhen', at(6.5, 3), -1.9, 'sit')];
+  // his table: one plate, one chair, and the one Charig brings
+  const set = new THREE.Group(), C = ANCHORS[gate], wood = G.ctx.gfx.mat('planks', { color: 0x8a6446 }), cloth = G.ctx.gfx.mat('fabric', { color: 0xf0e8da });
+  const box = (m: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number, p: THREE.Object3D = set) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y + h / 2, z); q.castShadow = q.receiveShadow = true; p.add(q); };
+  const chair = (x: number, z: number, yaw: number) => { const c = new THREE.Group(); box(wood, 0, 0.4, 0, 0.46, 0.05, 0.44, c); box(wood, 0, 0.45, -0.2, 0.44, 0.5, 0.04, c); for (const i of [-0.19, 0.19]) for (const k of [-0.18, 0.18]) box(wood, i, 0, k, 0.045, 0.4, 0.045, c); c.position.set(x, 0, z); c.rotation.y = yaw; set.add(c); return c; };
+  box(cloth, 0, 0.66, -0.78, 1.15, 0.035, 0.85); for (const i of [-0.5, 0.5]) for (const k of [-1.12, -0.44]) box(wood, i, 0, k, 0.06, 0.66, 0.06);
+  for (const [x, z, r] of [[0, -0.55, 0.15], [0.36, -0.78, 0.13]]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.7, 0.02, 24), G.ctx.gfx.mat('marble', { color: 0xffffff })); q.position.set(x, 0.706, z); set.add(q); }
+  box(G.ctx.gfx.mat('plaster', { color: 0xfaf3df }), 0, 0.715, -0.55, 0.11, 0.05, 0.08);
+  chair(0, 0.02, PI);
+  const second = chair(1.02, -0.78, -PI / 2);
+  second.visible = false;
+  set.position.copy(G.ctx.world.ground(C.x, C.z));
+  G.ctx.scene.add(set);
+  let joined = false;
+  const settle = () => { sitOn(allen, C.x, C.z, PI, 0.45); if (joined) sitOn(charig, C.x + 1.02, C.z - 0.78, -PI / 2, 0.45); };
+  const rest = [actor('rickley', at(-3.5, -5), 0.4), actor('kingger', at(-4.6, -3.4), 0.7), actor('kioff', at(3.6, -5), -0.4), actor('trout', at(4.6, -3), -0.8), actor('falafelphil', at(5.2, -1), -1.2), actor('hog', at(-5.4, -1.2), 1.1), actor('earwhen', at(6.5, 3), -1.9, 'sit'), actor('kian', at(-2.2, -6.4), 0.2)];
+  const quincy = flag('quincy.in') ? actor('quincy', at(2.4, -6.2), -0.2) : null;
+  if (quincy) rest.push(quincy);
+  if (flag('theodore.in')) rest.push(actor('theodore', at(6.4, -4.4), -1));
   const M = PI; // look from the guests towards Allen
-  await cine([
+  const shots: Shot[] = [
     { at: gate, yaw: M, from: [2.2, 1.3, 4.6], to: [1.6, 1.3, 3.6], look: [0, 1, 0], sec: 4.5, say: ['allen', "Fine… FINE! I'll… I'll try the tofu."] },
-    { at: gate, yaw: M, from: [-0.9, 1.2, 1.9], to: [-0.7, 1.2, 1.6], look: [0, 1.15, 0], sec: 4.2, fov: 34, say: ['allen', '*chews* …Oh.'], on: () => { allen.play('eat', { loop: true }); } },
+    { at: gate, yaw: M, from: [-0.9, 1.2, 1.9], to: [-0.7, 1.2, 1.6], look: [0, 1.15, 0], sec: 4.2, fov: 34, say: ['allen', '*chews* …Oh.'], on: () => sfx('eat') },
     { at: gate, yaw: M, from: [0.9, 1.2, 1.8], to: [0.6, 1.2, 1.45], look: [0, 1.15, 0], sec: 4.6, fov: 32, say: ['allen', "It's good. It's really… it's the best thing I've ever…"] },
     { at: gate, yaw: M, from: [0, 1.25, 2], to: [0, 1.2, 1.5], look: [0, 1.15, 0], sec: 4.2, fov: 30, say: ['allen', "…I'm still hungry."] },
     { at: gate, yaw: 0, from: [3, 1.6, 1.5], to: [2.4, 1.6, 0.5], look: [-3, 1.3, -5], sec: 4.2, say: ['rickley', "Well, hell. We got the recipe wrong."] },
     { at: at(0, -6), yaw: 0, from: [-1, 1.5, 2.2], to: [-0.7, 1.5, 1.8], look: [0, 1.45, 0], sec: 5, fov: 38, say: ['phone', '…ten percent. IMAGE LOADED.'], on: () => sfx('success') },
     { at: at(0, -6), yaw: 0, from: [0.9, 1.5, 2], to: [0.6, 1.5, 1.7], look: [0, 1.45, 0], sec: 6, fov: 34, say: ['charig', "It's us. It's just a picture of us. At the lunch table. That's step four. That's… oh, it was never an *ingredient*."] },
-    { at: gate, yaw: M, from: [-4, 1.6, 2.4], to: [-3, 1.5, 1.8], look: [0, 0.9, 0.6], sec: 5.2, say: ['charig', '*drags over a second chair* Hi, Allen. …You saving me half?'], on: () => { charig.root.position.copy(G.ctx.world.ground(ANCHORS[gate].x + 1.5, ANCHORS[gate].z - 0.5)); charig.root.rotation.y = -PI / 2; charig.play('sit', { loop: true }); } },
+    { at: gate, yaw: M, from: [-4, 1.6, 2.4], to: [-3, 1.5, 1.8], look: [0, 0.9, 0.6], sec: 5.2, say: ['charig', '*drags over a second chair* Hi, Allen. …You saving me half?'], on: () => { joined = second.visible = true; G.ctx.gfx.setHour(18.7); charig.play('sit', { loop: true, fade: 0 }); charig.update(0.05); } },
     { at: gate, yaw: M, from: [-0.8, 1.2, 1.7], to: [-0.6, 1.2, 1.4], look: [0, 1.15, 0], sec: 5, fov: 32, say: ['allen', '…I waited. At twelve. I waited every day.'] },
     { at: at(3.6, -5), yaw: 0, from: [-1, 1.5, 2], look: [0, 1.5, 0], sec: 3.4, fov: 38, say: ['kioff', "I'm sorry. I'm really sorry, man."] },
-    { at: gate, yaw: M, from: [1, 1.15, 1.9], to: [0.7, 1.15, 1.5], look: [-0.5, 1, 0], sec: 5.5, fov: 36, say: ['sign', 'Allen looks at the plate. He picks up the knife. Very carefully, he cuts it down the middle.'] },
+    ...(quincy ? [
+      { at: gate, yaw: M, from: [-0.9, 1.2, 1.8], to: [-0.7, 1.2, 1.5], look: [0, 1.15, 0], sec: 5, fov: 34, say: ['allen', "Quincy. What we said about your brother. …That was a rotten thing to do. I had a HAT made."] },
+      { at: at(2.4, -6.2), yaw: 0, from: [-0.9, 1.55, 2], to: [-0.6, 1.55, 1.7], look: [0, 1.5, 0], sec: 4.4, fov: 36, say: ['quincy', "Yeah. It was. …He liked the hat, actually. Don't push it."] },
+      { at: at(2.4, -6.2), yaw: 0, from: [0.9, 1.5, 3.4], to: [0.7, 1.5, 3], look: [0, 1.3, 0], sec: 3.8, say: ['kenji', 'But what did he actually DO—'] },
+      { at: gate, yaw: 0, from: [0, 2, 3], look: [0, 1.4, -6], sec: 2.4, say: ['crowd', 'NO.'] },
+    ] as Shot[] : []),
+    { at: gate, yaw: M, from: [-1, 1.35, 1.9], to: [-0.7, 1.3, 1.6], look: [0, 0.95, 0.2], sec: 5.5, fov: 36, say: ['sign', 'Allen looks at the plate. He picks up the knife. Very carefully, he cuts it down the middle.'] },
     { at: gate, yaw: M, from: [0.4, 1.2, 1.6], to: [0.2, 1.2, 1.3], look: [0, 1.15, 0], sec: 4.5, fov: 30, say: ['allen', "…Huh. I'm *full*."] },
     { at: gate, yaw: M, from: [-7, 2.4, 8], to: [-12, 9, 17], look: [0, 1, 0], sec: 8, say: ['rickley', 'Table for one, my foot. Kingger! Get more chairs!'], on: () => { for (const r of rest) r.play('cheer', { loop: true }); } },
-  ], [allen, charig, ...rest]);
+  ];
+  for (const s of shots) { const f = s.on; s.on = () => { f?.(); settle(); }; }
+  settle();
+  try { await cine(shots, [allen, charig, ...rest]); } finally { set.removeFromParent(); }
 }

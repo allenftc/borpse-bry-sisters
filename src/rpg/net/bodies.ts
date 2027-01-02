@@ -69,7 +69,7 @@ export class Pal implements Combatant {
     if (id === this.held) return;
     this.held = id;
     this.view.attach('handR', null); this.view.attach('handL', null);
-    if (!has(this.ctx.arsenal.gear, id)) return;
+    if (!has(this.ctx.arsenal.gear, id.replace('~', ''))) return;
     let m = this.made.get(id);
     if (!m) this.made.set(id, (m = makeWeapon(this.ctx.gfx, id)));
     this.view.attach('handR', m.r);

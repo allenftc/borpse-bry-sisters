@@ -1,4 +1,5 @@
 import { ABILITY_GUIDE } from '../../combat/guide';
+import type { ArsenalX } from '../../combat/arsenal';
 import type { GfxExtra } from '../../world/gfx';
 import * as THREE from 'three';
 import { REGIONS, realmAt } from '../../core/layout';
@@ -357,7 +358,7 @@ export class HudDriver {
     }
     // weapon block
     const ar = c.arsenal;
-    const id = p.weaponMode === 'ranged' ? ar.equipped.ranged : ar.equipped.melee;
+    const id = p.weaponMode === 'ranged' ? ar.equipped.ranged : (ar as ArsenalX).melee();
     const g = ar.gear[id];
     const ranged = p.weaponMode === 'ranged';
     h.weap.cls('ranged', ranged);

@@ -47,7 +47,7 @@ export function marketHall(b: Builder, ctx: Ctx): void {
       // B Line stop
       b.at(122 - 15, 498 - 7.4, 0, () => { for (const x of [-1.6, 1.6]) b.cyl('metal', x, 0, -0.5, 0.05, 2.5, { tint: 0x3a3e42 }); b.box('metal', 0, 2.5, 0, 3.8, 0.1, 1.6, { tint: 0xb3241c }); b.prop('parkBench', 0, 0, -0.2, {}); b.sign({ x: 2.3, y: 1.7, z: 0, w: 0.7, h: 0.8, res: 220, text: 'B LINE', sub: 'every 10 min.\nallegedly', bg: '#b3241c', fg: '#fff', double: true }); b.cyl('metal', 2.3, 0, -0.05, 0.035, 2.6, { tint: 0x8a8e92 }); });
     });
-    stalls(b, ctx); tables(b, ctx); stage(b, ctx); chess(b, ctx);
+    stalls(b, ctx); tables(b, ctx); stage(b, ctx); chess(b, ctx); uncles(b);
     // the newspaper man, the vending corner, bins
     b.local(8.6, 0, D / 2 - 3.2, PI, () => { b.box('paint', 0, F, 0, 4.4, 1, 0.9, { tint: 0x2a4a6a, solid: true }); for (let i = 0; i < 12; i++) b.box('paint', -2 + i * 0.36, F + 1, 0.1, 0.3, 0.02, 0.42, { tint: b.pick([0xf4f0e4, 0xe8e0c8, 0xf2d8c0]) }); b.sign({ x: 0, y: 2.5, z: 0.3, w: 4, h: 0.6, text: 'NEWS & GUM', sub: 'the headline is always him', bg: '#2a4a6a', fg: '#f4e8c8' }); for (const x of [-2.1, 2.1]) b.cyl('metal', x, F + 1, 0.3, 0.03, 1.9, { tint: 0x8a8e92 }); });
     for (const [x, z] of [[-6, 15], [14, 3], [-14, -7]]) b.prop('trash', x, F, z);
@@ -134,4 +134,76 @@ function chess(b: Builder, ctx: Ctx) {
     b.sign({ x: 0, y: 3, z: -7, w: 5, h: 0.9, text: 'GIANT CHESS', sub: 'loser carries the pieces back', bg: '#2a5a44', fg: '#f4e8c8' });
   });
   void ctx; void DARKGLASS; void screen;
+}
+/** Uncle's Games, in the front corner by the food court, with the Game Lane tables spilling out of the door. Charig more or less lives here. */
+function uncles(b: Builder) {
+  const X0 = -W / 2 + 0.3, X1 = -10.4, Z0 = 6.4, Z1 = D / 2 - 0.3, w = X1 - X0, d = Z1 - Z0, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, h = 3.5;
+  const BOX = [0xc8402f, 0x2a6a9a, 0xe0b040, 0x3a8a5a, 0x6a3a8a, 0xe07a3a, 0x2c2e38, 0xe8e0d0, 0x3aa0a0];
+  const glass = (at: number, k: number): Opening => ({ kind: 'hole', at, w: k, h: 2, y: 0.7 });
+  // real glass: you can see who is in there
+  const pane = (x: number, z: number, yaw: number, k: number) => b.local(x, F + 0.7, z, yaw, () => {
+    b.box({ id: 'glass' } as never, 0, 0, 0, k, 2, 0.02);
+    for (const y of [0, 1.94]) b.box('wood', 0, y, 0, k, 0.06, 0.14, { tint: 0x3a2a5a });
+    for (let i = 0; i <= 3; i++) b.box('wood', -k / 2 + (i / 3) * k, 0, 0, 0.06, 2, 0.12, { tint: 0x3a2a5a });
+    b.solidBox(0, 0, 0, k, 2, 0.1);
+  });
+  // shopfront on two sides; the other two are the hall's own walls
+  b.wall('paint', X1, Z1, X1, Z0, h, { tint: 0x5a3f86, inner: 'paint', innerTint: 0xe8dcc4, openings: [{ kind: 'open', at: 0, w: 2.6, h: 2.6, frame: 'wood', frameTint: 0x3a2a5a }, glass(-3.7, 3.2), glass(3.7, 3.2)] });
+  b.wall('paint', X1, Z0, X0, Z0, h, { tint: 0x5a3f86, inner: 'paint', innerTint: 0xe8dcc4, openings: [glass(-2.6, 4.2), glass(2.9, 4.2)] });
+  for (const s of [-1, 1]) pane(X1, cz + s * 3.7, PI / 2, 3.2);
+  for (const s of [-2.6, 2.9]) pane(cx - s, Z0, 0, 4.2);
+  b.box('paint', cx, F + h, cz, w + 0.4, 0.14, d + 0.2, { tint: 0xe8e0d4, solid: true });
+  b.box('carpet', cx, F, cz, w - 0.2, 0.02, d - 0.2, { tint: 0x3c5a52 });
+  b.local(X1 + 0.16, 0, cz, PI / 2, () => b.sign({ x: 0, y: h + 0.5, z: 0, w: 7.6, h: 1.25, res: 100, text: "UNCLE'S GAMES", sub: 'board games · puzzles · nobody knows whose uncle', bg: '#4a2f78', fg: '#ffd95a', board: 'wood', lit: true, double: true }));
+  b.local(cx, 0, Z0 - 0.16, PI, () => b.sign({ x: 0, y: h + 0.35, z: 0, w: 5.4, h: 0.9, res: 100, text: 'PLAY BEFORE YOU PAY', sub: 'eating the pieces counts as paying', bg: '#4a2f78', fg: '#ffd95a', board: 'wood', lit: true, double: true }));
+  // shelves of boxes: two along the walls, two islands
+  const shelf = (x: number, z: number, yaw: number, len: number, rows: number, both: boolean) => b.local(x, F, z, yaw, () => {
+    const t = both ? 0.9 : 0.45, H2 = rows * 0.48 + 0.1;
+    b.box('planks', 0, 0, 0, len, 0.1, t, { tint: 0x8a6444 }); b.box('planks', 0, 0.1, 0, len, H2, 0.06, { tint: 0x7a5638 }); b.solidBox(0, 0, 0, len, H2, t);
+    for (const s of [-1, 1]) b.box('planks', s * (len / 2 - 0.03), 0, 0, 0.06, H2 + 0.1, t, { tint: 0x8a6444 });
+    for (let r = 1; r <= rows; r++) b.box('planks', 0, r * 0.48 + 0.06, 0, len, 0.04, t, { tint: 0x8a6444 });
+    b.near(34, () => {
+      for (let r = 0; r < rows; r++) for (const s of both ? [-1, 1] : [1]) for (let k = -len / 2 + 0.1; k < len / 2 - 0.3;) {
+        const bw = b.rnd(0.22, 0.42), flat = b.rnd() < 0.3, z2 = s * (both ? 0.24 : 0.06);
+        if (flat) for (let n = 0; n < 4; n++) b.box('paint', k + bw / 2 + b.rnd(-0.01, 0.01), 0.11 + r * 0.48 + n * 0.085, z2, bw, 0.08, 0.3, { tint: b.pick(BOX) });
+        else b.box('paint', k + bw / 2, 0.11 + r * 0.48, z2, bw - 0.02, b.rnd(0.28, 0.38), 0.3, { tint: b.pick(BOX) });
+        k += bw;
+      }
+    });
+  });
+  shelf(X0 + 0.35, cz, PI / 2, d - 1.2, 5, false);
+  shelf(cx - 1.4, Z1 - 0.35, PI, 7.2, 2, false);
+  shelf(cx - 2.6, cz + 1.4, 0, 4.4, 3, true);
+  shelf(cx - 2.6, cz - 2, 0, 4.4, 3, true);
+  // the counter: dice by the scoop, a till, a dragon somebody spent a year painting
+  b.local(X1 - 2.2, F, Z1 - 1.9, PI, () => {
+    b.box('planks', 0, 0, 0, 3, 0.95, 0.7, { tint: 0x6a4a8a, solid: true }); b.box('wood', 0, 0.95, 0, 3.1, 0.06, 0.8, { tint: 0x9a6a44 });
+    b.box('plain', 1, 1.01, 0, 0.4, 0.28, 0.35, { tint: 0x2a2c30 });
+    b.near(25, () => {
+      for (let n = 0; n < 5; n++) { const x = -1.2 + n * 0.3; b.lathe('ceramic', x, 1.01, 0.1, [[0, 0], [0.08, 0], [0.12, 0.1], [0.125, 0.11]], { tint: 0xf0ece0, seg: 14 }); for (let k = 0; k < 9; k++) b.box('ceramic', x + b.rnd(-0.06, 0.06), 1.05 + b.rnd(0, 0.06), 0.1 + b.rnd(-0.06, 0.06), 0.035, 0.035, 0.035, { tint: BOX[n], yaw: b.rnd(0, 3), rx: b.rnd(0, 1), bevel: 0.006 }); }
+      b.tube('paint', [[0.35, 1.02, 0], [0.45, 1.16, 0.06], [0.4, 1.28, 0], [0.5, 1.36, 0.08]], (q) => 0.045 - q * 0.02, { tint: 0xb3241c, smooth: 12, seg: 8 });
+      for (const s of [-1, 1]) b.poly('paint', [[0.42, 1.2, s * 0.02], [0.3, 1.42, s * 0.24], [0.44, 1.26, s * 0.2]], { tint: 0xd8503a, back: true });
+    });
+    b.sign({ x: 0, y: 2.55, z: 0.9, w: 2.8, h: 0.7, res: 130, text: 'GAME NIGHT', sub: 'tonight. and tomorrow. and now', bg: '#2a1c3a', fg: '#ffd95a' });
+  });
+  // tables: one in the shop, three down the Game Lane
+  const play = (x: number, z: number, yaw: number, kind: number) => b.local(x, F, z, yaw, () => {
+    b.box('wood', 0, 0.7, 0, 1.7, 0.06, 1, { tint: 0x9a6a44 }); b.solidBox(0, 0, 0, 1.7, 0.76, 1);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.cyl('metal', sx * 0.75, 0, sz * 0.4, 0.03, 0.7, { tint: 0x2c2e32 });
+    for (const sx of [-0.45, 0.45]) for (const sz of [-1, 1]) { b.cyl('metal', sx, 0, sz * 0.95, 0.025, 0.44, { tint: 0x2c2e32 }); b.cyl('paint', sx, 0.44, sz * 0.95, 0.2, 0.05, { tint: 0x5a3f86 }); }
+    b.near(28, () => {
+      if (kind === 0) { // a campaign that has gone on for years
+        b.box('plain', 0, 0.765, 0, 1.1, 0.012, 0.7, { tint: 0xd8c8a0 });
+        for (let i = 0; i < 9; i++) { const x1 = b.rnd(-0.45, 0.45), z1 = b.rnd(-0.28, 0.28), t = b.pick(BOX); b.cyl('plain', x1, 0.777, z1, 0.035, 0.012, { tint: 0x202224 }); b.cyl('paint', x1, 0.79, z1, 0.022, 0.07, { tint: t, r2: 0.01 }); b.ball('paint', x1, 0.875, z1, 0.018, { tint: 0xe8c8a8, seg: 8 }); }
+        for (const q of [-0.16, 0, 0.16]) b.box('plain', q, 0.76, -0.44, 0.17, 0.24, 0.01, { tint: 0x6a2430, rx: 0.1 });
+      } else if (kind === 1) { // little islands, hexes, arguments about sheep
+        for (let q = -2; q <= 2; q++) for (let r = Math.max(-2, -q - 2); r <= Math.min(2, -q + 2); r++) b.cyl('paint', (q + r / 2) * 0.155, 0.762, r * 0.134, 0.086, 0.014, { seg: 6, tint: b.pick([0x3a8a4a, 0xe0b040, 0xa8643a, 0x8a9098, 0x7ab84a]) });
+        for (let i = 0; i < 7; i++) b.box('paint', b.rnd(-0.28, 0.28), 0.778, b.rnd(-0.26, 0.26), 0.02, 0.03, 0.03, { tint: b.pick([0xc8402f, 0x2a6a9a, 0xe8e0d0]) });
+      } else for (let i = 0; i < 30; i++) b.box('wood', ((i % 3) - 1) * 0.06, 0.762 + Math.floor(i / 3) * 0.034, 0, 0.055, 0.032, 0.18, { tint: 0xd8b078, yaw: Math.floor(i / 3) % 2 ? PI / 2 : 0, bevel: 0.004 });
+      for (const q of [-0.68, 0.66]) b.cyl('ceramic', q, 0.76, 0.3, 0.04, 0.1, { tint: 0xf2ead8 });
+    });
+  });
+  play(X1 - 3, cz - 3.3, 0, 0); play(X1 + 1.9, cz + 4.2, PI / 2, 1); play(X1 + 1.9, cz - 3.9, PI / 2, 2);
+  b.sign({ x: X1 + 1.3, y: 2.6, z: cz - 1.9, yaw: PI / 2, w: 1.6, h: 0.5, res: 140, text: 'GAME LANE', sub: 'sit anywhere. lose anywhere', bg: '#4a2f78', fg: '#ffd95a', posts: true });
+  for (const z of [cz - 3, cz + 3]) b.light(cx, 3.2, z, { color: 0xffe6c0, intensity: 16, dist: 9, always: true });
 }
