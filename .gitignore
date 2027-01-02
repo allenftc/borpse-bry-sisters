@@ -2,3 +2,4 @@ dist-server/
 dist/music/
 dist/rpg/
 __pycache__/
+dist-desktop/

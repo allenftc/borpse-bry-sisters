@@ -283,7 +283,7 @@ export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
       return g;
     },
     update(dt, ctx) {
-      if (!ctx.paused) {
+      if (!ctx.paused || ctx.coop?.active) {
         api.hour = (api.hour + (dt * 24) / (DAY_MINUTES * 60)) % 24;
         nextWeather -= dt;
         if (nextWeather <= 0) {

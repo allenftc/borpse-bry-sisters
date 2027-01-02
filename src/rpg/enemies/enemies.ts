@@ -8,7 +8,7 @@ import { Hazards } from './hazards';
 import { KINDS } from './kinds';
 
 const MAX_ACTIVE = 24, MELEE_TOKENS = 2, RANGED_TOKENS = 2;
-interface CampState { id: string; kinds: EnemyKind[]; x: number; z: number; r: number; n: number; out: boolean; killed: number; respawn: number; patrol: THREE.Vector3[] | null }
+interface CampState { id: string; kinds: EnemyKind[]; x: number; z: number; r: number; n: number; out: boolean; /** another player's game runs it right now */ theirs?: boolean; killed: number; respawn: number; patrol: THREE.Vector3[] | null }
 
 export class Enemies implements EnemiesApi, Host {
   readonly name = 'enemies';
@@ -66,6 +66,10 @@ export class Enemies implements EnemiesApi, Host {
     const f = new Foe(this, kind, def, p, view, seed, { level: o.level ?? this.levelAt(p.x, p.z) + Math.round(rand(-1, 1)), elite: o.elite, affix: o.affix });
     f.tag = o.tag ?? '';
     if (o.leash) f.leash = o.leash;
+    // company makes for tougher meat
+    const co = this.ctx.coop;
+    if (co?.active) { f.maxHp *= 1 + (f.isBoss ? 0.7 : 0.45) * co.near(p.x, p.z, 110); f.hp = f.maxHp; }
+    co?.watch(f);
     view.setOpacity(0);
     this.ctx.scene.add(view.root);
     this.list.push(f);
@@ -110,12 +114,22 @@ export class Enemies implements EnemiesApi, Host {
     this.hazards.update(dt);
     if (this.gone.length) this.sweep();
   }
+  lowerPeer: (peer?: string) => boolean = () => false;
   private camping(dt: number) {
     const p = this.ctx.player.pos;
+    const co = this.ctx.coop;
     for (const c of this.camps) {
+      if (co?.active || c.theirs) {
+        // whoever got there first runs the camp for everyone; if two did at once, the lower id keeps it
+        const t = this.list.filter((f) => f.tag === c.id && f.echo) as (Foe & { peer?: string })[];
+        if (t.length && !c.out) { c.theirs = true; continue; }
+        if (t.length && this.lowerPeer(t[0].peer)) { for (const f of this.list) if (f.tag === c.id) f.despawn(); c.out = false; c.theirs = true; c.killed = 0; continue; }
+        if (c.theirs && !t.length) { c.theirs = false; c.respawn = c.killed >= c.n ? 300 : c.killed ? 120 : 1.5; c.killed = 0; }
+      }
       if (c.respawn > 0) c.respawn -= dt;
       const d = Math.hypot(c.x - p.x, c.z - p.z);
       if (c.out) {
+        if (co?.active && co.near(c.x, c.z, 120) && this.countTag(c.id) > 0) continue;
         if (this.countTag(c.id) === 0) { c.out = false; c.respawn = c.killed >= c.n ? 300 : Math.max(c.respawn, c.killed ? 120 : 0); c.killed = 0; continue; }
         if (!this.ambient || (c.patrol ? this.list.every((f) => f.tag !== c.id || f.pos.distanceTo(p) > 130) : d > 130)) { const k = c.killed; this.clear(c.id); c.out = false; c.respawn = k ? 150 : 0; }
         continue;

@@ -6,15 +6,18 @@
  *
  * Serves the built game (dist/index.html) on http://host:PORT/, and runs rooms over WebSockets at
  * ws://host:PORT/ws?room=CODE&name=NAME. A room exists while someone is in it; an unknown code creates
- * a room with that code, and an empty code creates one with a fresh random code.
+ * a room with that code, and an empty code creates one with a fresh random code. Those are the classic arena;
+ * co-op in the open world goes through ws://host:PORT/rpg?farm=CODE (see relay.ts).
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
 import { acceptWebSocket } from './ws';
 import { Room } from './room';
 import { PROTOCOL_VERSION, ROOM_ALPHABET, normalizeRoom } from '../src/game/net/protocol';
 import { SERVER_LOCATION } from './location';
+import { closeFarms, farmStats, joinFarm } from './relay';
 
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -33,11 +36,20 @@ function freshCode(): string {
   }
 }
 
+const LOOPBACK = /^(::1|(::ffff:)?127\.)/;
+/** Where other computers in the house find this one. Only ever told to a page opened on this computer. */
+function lanAddress(req: IncomingMessage): string {
+  if (!LOOPBACK.test(req.socket.remoteAddress ?? '') || req.headers['x-forwarded-for'] || LOOPBACK.test(HOST) || HOST === 'localhost') return '';
+  const ip = Object.values(networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => n!.address);
+  const home = ip.find((a) => a.startsWith('192.168.')) ?? ip.find((a) => /^(10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a)) ?? ip[0];
+  return home ? `http://${home}:${PORT}` : '';
+}
+
 async function serveStatic(req: IncomingMessage, res: ServerResponse) {
   const url = new URL(req.url ?? '/', 'http://x');
   if (url.pathname === '/healthz') {
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, rooms: rooms.size, players: [...rooms.values()].reduce((a, r) => a + r.size, 0) }));
+    res.end(JSON.stringify({ ok: true, rooms: rooms.size, players: [...rooms.values()].reduce((a, r) => a + r.size, 0), ...farmStats() }));
     return;
   }
   const rel = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
@@ -49,7 +61,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse) {
   try {
     let body = await readFile(file);
     // tell the page it came from a game server, so it connects back here for online play
-    if (file.endsWith('.html')) body = Buffer.from(body.toString('utf8').replace('<head>', '<head><meta name="borpse-server" content="1">'));
+    if (file.endsWith('.html')) body = Buffer.from(body.toString('utf8').replace('<head>', `<head><meta name="borpse-server" content="1"><meta name="borpse-lan" content="${lanAddress(req)}">`));
     const type = TYPES[extname(file)] ?? 'application/octet-stream';
     // byte ranges, so the music can loop and seek
     const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
@@ -81,6 +93,11 @@ const server = createServer((req, res) => {
 
 server.on('upgrade', (req, socket) => {
   const url = new URL(req.url ?? '/', 'http://x');
+  if (url.pathname === '/rpg') {
+    const c = acceptWebSocket(req, socket);
+    if (c) joinFarm(c, url.searchParams.get('farm') ?? '', log);
+    return;
+  }
   if (url.pathname !== '/ws') {
     socket.end('HTTP/1.1 404 Not Found\r\n\r\n');
     return;
@@ -128,6 +145,7 @@ server.listen(PORT, HOST, () =>
 
 const shutdown = () => {
   for (const r of rooms.values()) r.stop();
+  closeFarms();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 2000).unref();
 };

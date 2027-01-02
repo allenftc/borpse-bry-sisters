@@ -11,7 +11,7 @@ const TABS: [Tab, string, IconName][] = [['video', 'Picture', 'screen'], ['sound
 const BINDS: [string, [Action, string][]][] = [
   ['Moving', [['forward', 'Forward'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right'], ['jump', 'Jump, double jump'], ['dodge', 'Dodge'], ['slide', 'Slide, crouch'], ['sprint', 'Sprint']]],
   ['Fighting', [['light', 'Light attack, fire'], ['heavy', 'Heavy attack'], ['aim', 'Aim'], ['block', 'Block, parry'], ['swap', 'Swap weapon'], ['reload', 'Reload'], ['lock', 'Lock on'], ['ability1', 'Ability 1'], ['ability2', 'Ability 2'], ['ability3', 'Ability 3'], ['ability4', 'Ability 4'], ['quick', 'Quick item']]],
-  ['Everything else', [['interact', 'Interact'], ['arsenal', 'Arsenal'], ['map', 'Map'], ['journal', 'Journal'], ['pause', 'Pause']]],
+  ['Everything else', [['interact', 'Interact'], ['arsenal', 'Arsenal'], ['map', 'Map'], ['journal', 'Journal'], ['pause', 'Pause'], ['ping', 'Ping for friends']]],
 ];
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -84,6 +84,7 @@ export function SettingsScreen({ c }: { c: Ctx }) {
           </>}
           {tab === 'game' && <>
             <Row label="Save now" hint="It also saves by itself every 20 seconds and whenever you rest."><button className="btn ghost sm" disabled={!c.save.enabled} onClick={() => { c.save.write(); c.ui.toast('Saved', 'Kingger wrote it down twice.', 'check'); c.audio.sfx('ui_confirm'); }}>Save</button></Row>
+            <Row label="Move your save" hint="Download it, copy it as a code, or load one from another computer."><button className="btn ghost sm" onClick={() => c.ui.open('saves', { from: 'settings' })}>Save files</button></Row>
             <Row label="Interface defaults" hint="Puts every setting on these pages back, except volume and keys."><button className="btn ghost sm" onClick={() => { for (const k of Object.keys(UI_DEFAULTS) as (keyof UiSettings)[]) setSetting(k, UI_DEFAULTS[k]); c.audio.sfx('ui_confirm'); }}>Restore</button></Row>
             <Row label="Delete save" hint="Everything you own, everyone you've met."><button className="btn red sm" onClick={() => setWipe(true)}>Delete…</button></Row>
           </>}

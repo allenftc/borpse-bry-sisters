@@ -1,5 +1,7 @@
 # Multiplayer architecture
 
+This page is about the classic arena. For playing the open world together see [COOP.md](COOP.md).
+
 Goal: up to 8 players team up against Allen, optionally with one player controlling Allen, on an
 authoritative game server.
 

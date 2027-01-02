@@ -1,0 +1,7 @@
+{
+  "name": "borpse-bry-sisters",
+  "productName": "Borpse Bry Sisters",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.cjs"
+}

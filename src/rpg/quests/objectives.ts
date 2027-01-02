@@ -378,6 +378,7 @@ function boss(r: Run, o: BossObj, i: number): ObjRt {
     if (o.outro) await cine(o.outro());
     r.add(i);
   };
+  const theirs = () => ctx.enemies.list.some((q) => q.echo && q.alive && q.kind === o.kind);
   const stop = () => {
     if (st !== 'fight') return;
     st = 'wait';
@@ -388,10 +389,15 @@ function boss(r: Run, o: BossObj, i: number): ObjRt {
   };
   const offs = [
     ctx.bus.on('boss:end', (q) => { if (q.kind === o.kind) { if (q.won) void win(); else if (st === 'fight') { st = 'wait'; cool = 4; G.event = ''; e = null; } } }),
-    ctx.bus.on('enemy:killed', (q) => { if (e && q.enemy === e) void win(); }),
+    ctx.bus.on('enemy:killed', (q) => {
+      if (e && q.enemy === e) void win();
+      else if (q.enemy.echo && q.enemy.kind === o.kind && q.byPlayer && st !== 'won') { e = null; st = 'fight'; void win(); }
+    }),
     // knocked out by the boss: wake at the edge of the arena, not a long walk away at some shrine
     ctx.bus.on('player:death', () => {
       const again = st === 'fight';
+      // friends still swinging keep the boss in the ring
+      if (again && ctx.coop?.near(A.x, A.z, A.r + 20)) { retry = true; return; }
       stop(); cool = 6;
       if (again) retry = true;
     }),
@@ -414,12 +420,15 @@ function boss(r: Run, o: BossObj, i: number): ObjRt {
     update(dt) {
       cool -= dt;
       const d = playerDist(p);
+      if (st === 'wait' && theirs()) cool = Math.max(cool, 1);
       if (st === 'wait' && cool <= 0 && d < A.r * 0.85 && ctx.player.alive && !G.event && !G.busy && !ctx.enemies.boss) {
         st = 'intro';
         G.event = `boss:${o.kind}`;
         void (async () => {
           if (o.intro && !r.s.d[key]) { r.s.d[key] = 1; await cine(o.intro()); }
           if ((st as string) !== 'intro') return;
+          // a friend's game brought the boss out while we were talking: fight that one
+          if (theirs()) { st = 'wait'; cool = 1; G.event = ''; return; }
           // enemies grow faster than Kenji does, so being ahead must not make the boss much bigger
           const lv = o.lv + Math.max(0, Math.min(2, ctx.player.playerLevel() - o.lv - 3));
           door.copy(ctx.player.pos);
@@ -427,7 +436,7 @@ function boss(r: Run, o: BossObj, i: number): ObjRt {
           st = 'fight';
         })();
       } else if (st === 'fight') {
-        if (d > A.r + 55) { stop(); ctx.ui.toast('You left the fight', 'They will be waiting', '🏃'); return; }
+        if (d > A.r + 55 && !retry && ctx.player.alive) { stop(); ctx.ui.toast('You left the fight', 'They will be waiting', '🏃'); return; }
         // the boss vanished without an event (despawned by something else)
         lost = e && !ctx.enemies.list.includes(e) && ctx.enemies.list.length >= 0 && !ctx.enemies.boss ? lost + dt : 0;
         if (lost > 6) { lost = 0; if (e && e.hp <= 0) void win(); else stop(); }

@@ -45,6 +45,8 @@ export interface CombatX extends CombatApi {
   cleanse(c: Combatant): void;
   hooks: PlayerHooks | null;
   projectiles: Projectiles;
+  /** Land a hit that another player's game already worked out. */
+  landed(t: Combatant, shield: number, health: number, hit: HitInfo): void;
 }
 
 export class Combat implements CombatX {
@@ -65,6 +67,7 @@ export class Combat implements CombatX {
     this.telegraphs.init(ctx);
     ctx.bus.on('enemy:killed', (e) => { this.ex(e.enemy).deadSent = true; });
   }
+  private get net() { return this.ctx.coop?.hooks ?? null; }
   private ex(c: Combatant): Extra {
     let e = this.extra.get(c);
     if (!e) this.extra.set(c, (e = { stun: 0, stunResist: 1, open: 0, frozen: 0, tick: 0, tinted: false, freezeImmune: 0, lastHitByPlayer: -99, deadSent: false }));
@@ -84,7 +87,7 @@ export class Combat implements CombatX {
   isStunned(c: Combatant) { const e = this.extra.get(c); return !!e && (e.stun > 0 || e.frozen > 0); }
   isFrozen(c: Combatant) { return (this.extra.get(c)?.frozen ?? 0) > 0; }
   isOpen(c: Combatant) { return c.alive && (this.extra.get(c)?.open ?? 0) > 0; }
-  open(c: Combatant, seconds: number) { const e = this.ex(c); e.open = Math.max(e.open, seconds); }
+  open(c: Combatant, seconds: number) { const e = this.ex(c); e.open = Math.max(e.open, seconds); if (c.echo) this.net?.open(c, seconds); }
   timeScaleOf(c: Combatant) { return this.isStunned(c) ? 0 : chillFactor(c); }
   stun(c: Combatant, seconds: number): number {
     if (c.isPlayer || !c.alive) return 0;
@@ -92,6 +95,7 @@ export class Combat implements CombatX {
     const s = seconds * e.stunResist * (c.isBoss ? 0.4 : 1);
     e.stunResist = Math.max(0.15, e.stunResist * (c.isBoss ? 0.5 : 0.75));
     e.stun = Math.max(e.stun, s);
+    if (c.echo) this.net?.stun(c, seconds);
     return s;
   }
   cleanse(c: Combatant) {
@@ -102,6 +106,7 @@ export class Combat implements CombatX {
 
   deal(target: Combatant, hit0: HitInfo): HitResult {
     if (!target.alive || target.invulnerable) return ZERO;
+    if (target.relay) return target.relay(hit0);
     let hit: HitInfo = hit0;
     if (target.preHit) {
       const h = target.preHit(hit);
@@ -160,6 +165,15 @@ export class Combat implements CombatX {
   }
   /** Take it off shields then health. Returns what was really lost. */
   private hurt(t: Combatant, sh: number, hp: number, hit: HitInfo): number {
+    if (t.echo) {
+      // its owner decides when it dies; until the answer comes back, show our guess
+      const broke = t.shield > 0 && sh >= t.shield;
+      t.shield = Math.max(0, t.shield - sh);
+      t.hp = Math.max(1, t.hp - hp);
+      if (broke) this.shieldBreak(t, hit);
+      this.net?.hurt(t, sh, hp, hit);
+      return sh + hp;
+    }
     const s0 = t.shield, h0 = t.hp;
     t.shield = Math.max(0, t.shield - sh);
     if (s0 > 0 && t.shield <= 0) this.shieldBreak(t, hit);
@@ -171,7 +185,7 @@ export class Combat implements CombatX {
     this.ctx.vfx.burst(this.v1, { count: 14, color: 0xffb36b, speed: 4, size: 0.1, life: 0.5, gravity: 9 });
     this.ctx.audio.sfx('shieldBreak', { pos: this.v1, volume: t.isPlayer ? 1 : 0.6 });
     const m = getStatus(t, 'magnetic');
-    if (m && !t.isPlayer) {
+    if (m && !t.echo && !t.isPlayer) {
       // the popped field arcs into the target's friends
       m.stacks = 0;
       m.time = 0;
@@ -189,7 +203,7 @@ export class Combat implements CombatX {
     t.onDeath?.(hit);
     const e = this.ex(t);
     if (!t.isPlayer && 'kind' in t && !e.deadSent) {
-      const byPlayer = !!hit.source?.isPlayer || this.ctx.time - e.lastHitByPlayer < 8;
+      const mine = !!hit.source?.isPlayer || this.ctx.time - e.lastHitByPlayer < 8, byPlayer = this.net?.credit(t, hit, mine) ?? mine;
       this.ctx.bus.emit('enemy:killed', { enemy: t as Enemy, byPlayer, hit });
     }
   }
@@ -216,7 +230,7 @@ export class Combat implements CombatX {
     this.depth--;
   }
   heal(t: Combatant, amount: number) {
-    if (!t.alive || amount <= 0) return;
+    if (!t.alive || amount <= 0 || t.relay || t.echo) return;
     const h = t.hp;
     t.hp = Math.min(t.maxHp, t.hp + amount);
     if (t.hp - h > 1 && t.isPlayer && amount > t.maxHp * 0.04) {
@@ -225,7 +239,8 @@ export class Combat implements CombatX {
     }
   }
   applyStatus(t: Combatant, type: DamageType, dps: number, src: Combatant | null, stacks = 1) {
-    if (!t.alive || t.invulnerable || type === 'true') return;
+    if (!t.alive || t.invulnerable || type === 'true' || t.relay) return;
+    if (t.echo) this.net?.status(t, type, dps, stacks);
     const e = this.ex(t);
     const s = addStatus(t, type, dps, stacks, src?.isPlayer && this.hooks ? this.hooks.statusTime() : t.isPlayer ? 0.6 : 1);
     if (!s) return;
@@ -246,10 +261,12 @@ export class Combat implements CombatX {
   }
   private sources = new WeakMap<object, Combatant | null>();
   /** Status damage: no crits, no procs, no dodging it. */
-  private dot(t: Combatant, type: DamageType, amount: number, src: Combatant | null) {
-    if (!t.alive || t.invulnerable || amount <= 0) return;
+  private dot(t: Combatant, type: DamageType, amount: number, src: Combatant | null, tick = false) {
+    if (!t.alive || t.invulnerable || amount <= 0 || t.relay) return;
     const d: DamageMap = type === 'slash' ? { true: amount } : { [type]: amount };
     const sp = resolve(d, t, src ? levelFactor(src.level, t.level) : 1);
+    // ticking happens in the owner's game; here it is only a number
+    if (tick && t.echo) { if (src?.isPlayer) this.number(t, sp.shield + sp.health, type, 0, false); return; }
     const hit: HitInfo = { damage: d, critChance: 0, critMult: 1, statusChance: 0, stagger: 0, knockback: 0, dir: new THREE.Vector3(0, 1, 0), point: t.pos.clone().setY(t.pos.y + t.height * 0.7), source: src, kind: 'status' };
     const dealt = this.hurt(t, sp.shield, sp.health, hit);
     const res: HitResult = { total: dealt, crit: 0, killed: t.hp <= 0, blocked: false, procs: NO_PROCS };
@@ -269,6 +286,7 @@ export class Combat implements CombatX {
   }
   explode(src: Combatant | null, center: THREE.Vector3, radius: number, hit: Omit<HitInfo, 'dir' | 'point' | 'source'>, falloff = 0.5) {
     if (!hit.tags?.includes('quiet')) this.ctx.vfx.explosion(center, radius, TYPE_INFO[mainType(hit.damage)].color);
+    if (!this.projectiles.landing) this.net?.boom(center, radius, mainType(hit.damage));
     const eye = new THREE.Vector3(center.x, center.y + 0.6, center.z);
     for (const c of [...this.combatants]) {
       if (!c.alive || c === src || (src && !this.isHostile(src, c))) continue;
@@ -285,8 +303,17 @@ export class Combat implements CombatX {
       this.deal(c, { ...hit, damage, dir: dir.normalize(), point, source: src, knockback: hit.knockback * k });
     }
   }
-  projectile(p: ProjectileSpec) { this.projectiles.fire(p); }
-  telegraph(shape: TelegraphShape, seconds: number, color = 0xff5a2a, onDone?: () => void) { return this.telegraphs.add(shape, seconds, color, onDone); }
+  landed(t: Combatant, shield: number, health: number, hit: HitInfo) {
+    if (!t.alive || t.invulnerable) return;
+    const dealt = this.hurt(t, shield, health, hit);
+    const res: HitResult = { total: dealt, crit: 0, killed: t.hp <= 0, blocked: false, procs: NO_PROCS };
+    if (hit.kind !== 'status') { this.ctx.vfx.hit(hit.point, mainType(hit.damage), 0); if (!res.killed) t.view?.flash?.(0xffffff, 0.07); }
+    t.onHit?.(hit, res);
+    this.ctx.bus.emit('combat:deal', { target: t, hit, res });
+    if (res.killed) this.kill(t, hit);
+  }
+  projectile(p: ProjectileSpec) { if (!p.ghost) this.net?.shot(p); this.projectiles.fire(p); }
+  telegraph(shape: TelegraphShape, seconds: number, color = 0xff5a2a, onDone?: () => void) { this.net?.telegraph(shape, seconds, color); return this.telegraphs.add(shape, seconds, color, onDone); }
 
   update(dt: number, ctx: Ctx) {
     if (dt <= 0) return;
@@ -323,14 +350,14 @@ export class Combat implements CombatX {
             const damage: DamageMap = { blast: s.dps };
             ctx.vfx.explosion(p, 1.2 + s.stacks * 0.18, TYPE_INFO.blast.color);
             ctx.audio.sfx('explosion', { pos: p, volume: 0.5, pitch: 1.3 });
-            for (const o of [...this.combatants]) if (o.alive && side(o.faction) === side(c.faction) && o.pos.distanceTo(c.pos) < 3.2) this.dot(o, 'blast', damage.blast! * (o === c ? 1 : 0.5), src);
+            for (const o of [...this.combatants]) if (o.alive && side(o.faction) === side(c.faction) && o.pos.distanceTo(c.pos) < 3.2) this.dot(o, 'blast', damage.blast! * (o === c ? 1 : 0.5), src, c.echo);
           }
           continue;
         }
         if (!tick) continue;
-        if (s.type === 'slash' || s.type === 'heat' || s.type === 'toxin' || s.type === 'shock') this.dot(c, s.type, s.dps * 0.5, src);
+        if (s.type === 'slash' || s.type === 'heat' || s.type === 'toxin' || s.type === 'shock') this.dot(c, s.type, s.dps * 0.5, src, true);
         else if (s.type === 'gas') {
-          for (const o of [...this.combatants]) if (o.alive && side(o.faction) === side(c.faction) && o.pos.distanceTo(c.pos) < GAS_RANGE) this.dot(o, 'gas', s.dps * 0.5, src);
+          for (const o of [...this.combatants]) if (o.alive && side(o.faction) === side(c.faction) && o.pos.distanceTo(c.pos) < GAS_RANGE) this.dot(o, 'gas', s.dps * 0.5, src, true);
         }
         this.ambience(c, s.type, s.stacks);
       }

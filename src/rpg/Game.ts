@@ -14,6 +14,7 @@ import { createPlayer } from './combat/player';
 import { createVfx } from './combat/vfx';
 import { createEnemies } from './enemies/enemies';
 import { createQuests } from './quests/quests';
+import { createCoop } from './net/coop';
 import { createUi } from './ui/ui';
 import { createGfx } from './world/gfx';
 import { createWorld } from './world/world';
@@ -58,10 +59,11 @@ export async function startGame(canvas: HTMLCanvasElement, onProgress: (f: numbe
   ctx.interact = createInteract();
   ctx.quests = createQuests();
   ctx.ui = createUi();
+  ctx.coop = createCoop();
   const order: [string, System][] = [
     ['Waking the renderer', ctx.gfx], ['Dressing the sisters', ctx.chars], ['Growing the valley', ctx.world], ['Lighting the grills', ctx.vfx],
     ['Tuning the banjo', ctx.audio], ['Sharpening tusks', ctx.arsenal], ['Measuring hitboxes', ctx.combat], ['Feeding Kenji', ctx.player],
-    ['Marinating enemies', ctx.enemies], ['Hanging signs', ctx.interact], ['Writing letters', ctx.quests], ['Setting the table', ctx.ui],
+    ['Marinating enemies', ctx.enemies], ['Hanging signs', ctx.interact], ['Writing letters', ctx.quests], ['Setting the table', ctx.ui], ['Counting pigs', ctx.coop],
   ];
   for (let i = 0; i < order.length; i++) {
     onProgress(i / order.length, order[i][0]);
@@ -86,8 +88,9 @@ export async function startGame(canvas: HTMLCanvasElement, onProgress: (f: numbe
     ctx.time += raw;
     ctx.input.begin();
     if (stop > 0) { stop -= raw; ctx.timeScale = stopScale; } else ctx.timeScale = 1;
-    const dt = ctx.paused ? 0 : raw * ctx.timeScale;
-    for (const s of systems) safe(s, 'update', s === ctx.ui || s === ctx.gfx || s === ctx.audio ? raw : dt);
+    // nobody can stop the clock on everybody else
+    const dt = ctx.paused && !ctx.coop!.active ? 0 : raw * ctx.timeScale;
+    for (const s of systems) safe(s, 'update', s === ctx.ui || s === ctx.gfx || s === ctx.audio || s === ctx.coop ? raw : dt);
     for (const s of systems) safe(s, 'lateUpdate', s === ctx.ui || s === ctx.gfx || s === ctx.audio ? raw : dt);
     ctx.save.update(raw);
     ctx.input.end();
@@ -108,7 +111,7 @@ export async function startGame(canvas: HTMLCanvasElement, onProgress: (f: numbe
   else ctx.ui.open('title');
   if (at && at in ANCHORS) { const a = ANCHORS[at as AnchorId]; ctx.player.teleport(a.x + Math.sin(a.yaw) * 5, a.z + Math.cos(a.yaw) * 5, a.yaw + Math.PI); }
   if (url.has('hour')) ctx.gfx.setHour(Number(url.get('hour')));
-  requestAnimationFrame((t) => { last = t; window.__game!.ready = true; frame(t); });
+  requestAnimationFrame((t) => { last = t; window.__game!.ready = true; frame(t); ctx.save.bootOk(); });
   return ctx;
 }
 export function saveQuality(q: Quality) { try { localStorage.setItem(QKEY, q); } catch { /* storage blocked */ } }

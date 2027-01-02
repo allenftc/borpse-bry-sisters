@@ -51,6 +51,8 @@ export interface Ctx {
   vfx: VfxApi;
   audio: AudioApi;
   ui: UiApi;
+  /** Absent in headless tests. */
+  coop?: CoopApi;
 }
 
 /* ───────────── graphics ───────────── */
@@ -227,6 +229,10 @@ export interface Combatant {
   /** Return a modified hit, or null to negate it (blocking, parries, i-frames). */
   preHit?(hit: HitInfo): HitInfo | null;
   onDeath?(hit: HitInfo): void;
+  /** Another player's pig: hits go to whoever steers it. */
+  relay?(hit: HitInfo): HitResult;
+  /** An enemy run by another player's game: damage is worked out here and sent there. */
+  echo?: true;
 }
 export interface CombatApi extends System {
   combatants: Combatant[];
@@ -252,6 +258,8 @@ export interface ProjectileSpec {
   /** Radius of an explosion where it lands. */
   blast?: number;
   mesh?: THREE.Object3D; trail?: number;
+  /** Only for show: somebody else's game does the hitting. */
+  ghost?: boolean;
   onLand?(p: THREE.Vector3, hit: Combatant | null): void;
 }
 
@@ -429,7 +437,7 @@ export interface AudioApi extends System {
 }
 
 /* ───────────── UI ───────────── */
-export type MenuId = 'none' | 'title' | 'pause' | 'arsenal' | 'map' | 'journal' | 'craft' | 'shop' | 'bounties' | 'settings' | 'dialogue' | 'death' | 'handbook' | 'victory' | 'travel';
+export type MenuId = 'none' | 'title' | 'pause' | 'arsenal' | 'map' | 'journal' | 'craft' | 'shop' | 'bounties' | 'settings' | 'dialogue' | 'death' | 'handbook' | 'victory' | 'travel' | 'saves' | 'coop';
 export interface DialogueChoice { text: string; /** small tag such as [Quest] or [Leave] */ tag?: string; onPick(): void }
 export interface DialogueLine { who: string; char?: CharId; text: string; choices?: DialogueChoice[] }
 export interface ShopItem { id: string; kind: 'item' | 'mod' | 'gear'; price: number; currency: string; stock?: number; locked?: string | null }
@@ -451,6 +459,36 @@ export interface UiApi extends System {
   cinematic(on: boolean): void;
   /** Extra HUD bar, e.g. raid: farm health. null removes. */
   bar(id: string, v: { label: string; value: number; max: number; color: string } | null): void;
+}
+
+/* ───────────── co-op ───────────── */
+export interface PalView { peer: string; name: string; char: CharId; pos: THREE.Vector3; yaw: number; hp: number; maxHp: number; level: number; height: number; alive: boolean; away: boolean }
+/** What combat and the enemies tell the other players' games about. Null hooks = playing alone. */
+export interface NetHooks {
+  shot(p: ProjectileSpec): void;
+  telegraph(s: { kind: 'circle' | 'cone' | 'line'; pos: THREE.Vector3; radius: number; yaw?: number; arc?: number; length?: number }, seconds: number, color: number): void;
+  boom(p: THREE.Vector3, r: number, type: DamageType): void;
+  zone(z: { kind: string; pos: THREE.Vector3; r: number; life: number }): void;
+  hurt(t: Combatant, shield: number, health: number, hit: HitInfo): void;
+  status(t: Combatant, type: DamageType, dps: number, stacks: number): void;
+  stun(t: Combatant, seconds: number): void;
+  open(t: Combatant, seconds: number): void;
+  /** Does this kill count for the player here? */
+  credit(t: Combatant, hit: HitInfo, mine: boolean): boolean;
+}
+export interface CoopApi extends System {
+  active: boolean;
+  code: string;
+  pals: PalView[];
+  hooks: NetHooks | null;
+  /** Other players up and about within `r` of a point. */
+  near(x: number, z: number, r: number): number;
+  /** Start telling the others about this enemy's animations. */
+  watch(e: Enemy): void;
+  join(code: string, host?: boolean): Promise<void>;
+  leave(why?: string): void;
+  ping(): void;
+  say(line: number): void;
 }
 
 /* ───────────── events ───────────── */

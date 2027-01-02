@@ -61,7 +61,7 @@ class StageCamera {
       this.from.set(p.x + Math.sin(a) * k, p.y + 1.15, p.z + Math.cos(a) * k);
       // stepping the look point sideways slides Kenji out from under the panels
       this.look.set(p.x + Math.cos(a) * this.shift, p.y + 0.78, p.z - Math.sin(a) * this.shift);
-      if (c.paused) { try { c.player.view?.update(dt); } catch { /* view not ready */ } }
+      if (c.paused && !c.coop?.active) { try { c.player.view?.update(dt); } catch { /* view not ready */ } }
     }
     // don't put the lens inside a wall or hill
     const pivot = this.p.set(p.x, p.y + 1.2, p.z);

@@ -12,15 +12,15 @@ export function Pause({ c }: { c: Ctx }) {
   const q = c.quests.tracked();
   const go = (m: MenuId) => () => { c.audio.sfx('ui_click'); c.ui.open(m, { from: 'pause' }); };
   const items: [string, IconName, () => void][] = [
-    ['Arsenal', 'melee', go('arsenal')], ['Map', 'map', go('map')], ['Journal', 'journal', go('journal')], ['Handbook', 'handbook', go('handbook')], ['Settings', 'settings', go('settings')],
+    ['Arsenal', 'melee', go('arsenal')], ['Map', 'map', go('map')], ['Journal', 'journal', go('journal')], ['Handbook', 'handbook', go('handbook')], ['Play together', 'hand', go('coop')], ['Save files', 'journal', go('saves')], ['Settings', 'settings', go('settings')],
   ];
   const quests = c.quests.list();
   const main = quests.filter((x) => x.kind === 'main');
   return (
     <div className="menu pause" data-menu-root ref={r} role="dialog" aria-label="Paused">
       <div className="pcol">
-        <h2>Paused</h2>
-        <p className="psub">{regionName(c.world.region)}, {clock(c.gfx.hour)}. Everyone is holding very still.</p>
+        <h2>{c.coop?.active ? 'Taking a break' : 'Paused'}</h2>
+        <p className="psub">{regionName(c.world.region)}, {clock(c.gfx.hour)}. {c.coop?.active ? `Farm ${c.coop.code} carries on without you.` : 'Everyone is holding very still.'}</p>
         <nav className="tnav">
           <button data-autofocus onClick={() => { c.audio.sfx('ui_close'); c.ui.close(); }}><b><Icon n="play" />Resume</b></button>
           {items.map(([t, i, f]) => <button key={t} onClick={f}><b><Icon n={i} />{t}</b></button>)}

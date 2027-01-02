@@ -4,8 +4,8 @@ import type { Enemies } from '../enemies';
 import { wait, type Foe, type Move, type Script } from '../foe';
 
 export type ArenaDef = { x: number; z: number; r: number };
-const MUSIC: Partial<Record<EnemyKind, Mood>> = { boss_earwhen: 'earwhen' };
-const REGION_MOOD: Partial<Record<RegionId, Mood>> = { farm: 'farm', folkvalley: 'forest', troutlake: 'lake', puyallup: 'puyallup', kebab: 'kebab', arcade: 'arcade', gened: 'gened', backrooms: 'backrooms', wilds: 'forest' };
+export const MUSIC: Partial<Record<EnemyKind, Mood>> = { boss_earwhen: 'earwhen' };
+export const REGION_MOOD: Partial<Record<RegionId, Mood>> = { farm: 'farm', folkvalley: 'forest', troutlake: 'lake', puyallup: 'puyallup', kebab: 'kebab', arcade: 'arcade', gened: 'gened', backrooms: 'backrooms', wilds: 'forest' };
 export const TITLES: Partial<Record<EnemyKind, [string, string]>> = {
   boss_allen: ['ALLEN B. HWANG', 'Always hungry. Never tofu.'], boss_earwhen: ['EARWHEN', 'Did somebody say… dinner?'], boss_kebabking: ['THE KEBAB KING', 'Definitely not anybody you know'],
   boss_pathguppy: ['PATH GUPPY', 'It is HIS path'], boss_glitchcharig: ['CHARIG, LAG INCARNATE', 'Ping: 9999'], boss_wireframe: ['THE WIREFRAME', 'Untextured. Unlit. Unimpressed.'],
@@ -46,7 +46,7 @@ export function finishBoss(ctx: Ctx, won: boolean) {
   const E = ctx.enemies as Enemies, b = E.boss as Foe | null;
   if (!b) return;
   E.boss = null;
-  for (const f of E.list) if (f.tag === ADD || (f.isBoss && f !== b)) { if (won && f.alive) { ctx.vfx.burst(f.at(0, 0.8), { count: 20, color: 0xffc070, speed: 5, size: 0.14, life: 0.6 }); } f.despawn(); }
+  for (const f of E.list) if (f.tag === ADD || (f.isBoss && f !== b && !f.echo)) { if (won && f.alive) { ctx.vfx.burst(f.at(0, 0.8), { count: 20, color: 0xffc070, speed: 5, size: 0.14, life: 0.6 }); } f.despawn(); }
   E.hazards.clear();
   ctx.audio.music(REGION_MOOD[ctx.world.region] ?? 'farm');
   ctx.bus.emit('boss:end', { kind: b.kind, won });

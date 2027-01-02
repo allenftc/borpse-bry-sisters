@@ -33,6 +33,10 @@ by itself in your browser. If it runs slowly, lower the graphics quality in Sett
 
 Design notes are in [docs/rpg](docs/rpg), and sources and licences in [docs/rpg/credits](docs/rpg/credits).
 
+**Together:** up to four players can share the valley. See [docs/COOP.md](docs/COOP.md).
+**Saves** can be downloaded, copied as a code and loaded elsewhere from the Save Files screen.
+**Windows app:** see [docs/DESKTOP.md](docs/DESKTOP.md).
+
 ## Classic Arena
 
 Open the game with `#classic` at the end of the address. Defend the farm through 8 courses, from the Appetizer to The Grand Feast and a finale boss. Between fights, spend truffles at

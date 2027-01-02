@@ -2,14 +2,14 @@
 export type Action =
   | 'forward' | 'back' | 'left' | 'right' | 'jump' | 'dodge' | 'slide' | 'sprint' | 'light' | 'heavy' | 'aim' | 'block' | 'swap' | 'reload'
   | 'interact' | 'ability1' | 'ability2' | 'ability3' | 'ability4' | 'quick' | 'lock'
-  | 'arsenal' | 'map' | 'journal' | 'pause';
+  | 'arsenal' | 'map' | 'journal' | 'pause' | 'ping';
 
 export const DEFAULT_KEYS: Record<Action, string[]> = {
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   jump: ['Space'], dodge: ['ShiftLeft'], slide: ['KeyC', 'KeyX'], sprint: ['ShiftRight', 'CapsLock'],
   light: ['Mouse0'], heavy: ['Mouse1', 'KeyV'], aim: ['Mouse2'], block: ['KeyB'], swap: ['KeyF'], reload: ['KeyR'], interact: ['KeyE'],
   ability1: ['Digit1'], ability2: ['Digit2'], ability3: ['Digit3'], ability4: ['Digit4'], quick: ['KeyQ'], lock: ['KeyT'],
-  arsenal: ['KeyI', 'Tab'], map: ['KeyM'], journal: ['KeyJ'], pause: ['Escape', 'KeyP'],
+  arsenal: ['KeyI', 'Tab'], map: ['KeyM'], journal: ['KeyJ'], pause: ['Escape', 'KeyP'], ping: ['KeyG'],
 };
 const KEYS_STORE = 'borpse-rpg-keys';
 

@@ -23,6 +23,9 @@ interface Shot {
 export class Projectiles {
   private shots: Shot[] = [];
   private ctx!: Ctx;
+  /** True while a shot is going off. */
+  landing = false;
+  private makers = new Map<string, () => THREE.Object3D>();
   private pools = new Map<string, THREE.Object3D[]>();
   private d = new THREE.Vector3();
   private p0 = new THREE.Vector3();
@@ -32,11 +35,14 @@ export class Projectiles {
 
   /** Take a reusable mesh. */
   mesh(key: string, make: () => THREE.Object3D): THREE.Object3D {
+    if (!this.makers.has(key)) this.makers.set(key, make);
     const o = this.pools.get(key)?.pop() ?? make();
     o.userData.pool = key;
     o.visible = true;
     return o;
   }
+  /** Same, for a mesh that was asked for by name before. */
+  known(key: string): THREE.Object3D | null { const m = this.makers.get(key); return m ? this.mesh(key, m) : null; }
   private giveBack(o: THREE.Object3D) {
     o.removeFromParent();
     const k = o.userData.pool as string | undefined;
@@ -92,6 +98,7 @@ export class Projectiles {
     if (best) {
       s.pos.addScaledVector(d, bt);
       s.hit.add(best.id);
+      if (sp.ghost) { this.land(s, best); return; }
       const tags = sp.source.isPlayer && s.pos.y > best.pos.y + best.height * 0.68 ? [...(sp.hit.tags ?? []), 'headshot'] : sp.hit.tags;
       const hit: HitInfo = { ...sp.hit, tags, dir: d.clone(), point: s.pos.clone(), source: sp.source };
       // explosives do all their damage in the blast
@@ -164,7 +171,8 @@ export class Projectiles {
     this.giveBack(s.mesh);
     const sp = s.spec;
     const p = s.pos.clone();
-    if (sp.blast) this.ctx.combat.explode(sp.source, p, sp.blast, sp.hit);
+    if (sp.ghost) { if (sp.blast) this.ctx.vfx.explosion(p, sp.blast, s.color); }
+    else if (sp.blast) { this.landing = true; try { this.ctx.combat.explode(sp.source, p, sp.blast, sp.hit); } finally { this.landing = false; } }
     else if (!c && s.life > 0) this.ctx.vfx.burst(p, { count: 5, color: 0xb8a890, speed: 2, size: 0.1, life: 0.35, gravity: 6 });
     sp.onLand?.(p, c);
   }

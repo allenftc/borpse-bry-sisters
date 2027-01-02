@@ -14,7 +14,8 @@ const LOOK: Record<Kind, { c: number; c2: number; wet: number }> = {
 export class Hazards {
   zones: Zone[] = [];
   constructor(private ctx: Ctx, private cx: CombatX) {}
-  add(s: HazardSpec): () => void {
+  add(s: HazardSpec, ghost = false): () => void {
+    if (!ghost) this.ctx.coop?.hooks?.zone(s);
     let z = this.zones.find((q) => !q.live);
     if (!z) { if (this.zones.length > 60) z = this.zones[0]; else this.zones.push((z = this.make(s))); }
     const g = z.mesh.geometry, p = g.attributes.position as THREE.BufferAttribute, N = 20;

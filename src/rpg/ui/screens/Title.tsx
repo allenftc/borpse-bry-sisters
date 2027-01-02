@@ -38,6 +38,8 @@ export function Title({ c }: { c: Ctx }) {
         <nav className="tnav">
           {has && <button data-autofocus onClick={click(() => uix.startGame())}><b>Continue</b><span>{s}</span></button>}
           <button data-autofocus={has ? undefined : true} onClick={click(() => (has ? setAsk(true) : uix.startGame()))}><b>New Game</b>{!has && <span>Wake up. Something smells like charcoal.</span>}</button>
+          <button onClick={click(() => c.ui.open('coop', { from: 'title' }))}><b>Play Together</b><span>up to four pigs, one valley</span></button>
+          <button onClick={click(() => c.ui.open('saves', { from: 'title' }))}><b>Save Files</b></button>
           <button onClick={click(() => c.ui.open('settings', { from: 'title' }))}><b>Settings</b></button>
           <button onClick={click(() => setCredits(true))}><b>Credits</b></button>
           <button className="alt" onClick={click(() => { location.hash = '#classic'; })}><b>Classic Arena</b><span>the original brawler, solo or online</span></button>

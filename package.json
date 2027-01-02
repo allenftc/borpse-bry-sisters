@@ -18,6 +18,9 @@
     "respawn:test": "node scripts/run-ts.mjs scripts/respawn-test.ts",
     "stun:test": "node scripts/run-ts.mjs scripts/stun-test.ts",
     "save:test": "node scripts/run-ts.mjs scripts/save-test.ts",
+    "rpg:save:test": "node scripts/run-ts.mjs scripts/rpg-save-test.ts",
+    "rpg:relay:test": "node scripts/run-ts.mjs scripts/rpg-relay-test.ts",
+    "desktop": "node desktop/build.mjs",
     "grind:test": "node scripts/run-ts.mjs scripts/grind-test.ts"
   },
   "dependencies": {

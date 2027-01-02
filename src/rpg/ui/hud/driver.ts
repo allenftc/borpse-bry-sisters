@@ -44,6 +44,7 @@ const SKELETON = `
   <div class="h-feed" data-h="feed"></div>
 </div>
 <div class="h-eye" data-h="eye"><div class="lid">${iconSvg('eye')}</div><div class="bar"><i data-h="eyebar"></i></div></div>
+<div class="h-party" data-h="party"></div>
 <div class="h-extra" data-h="extra"></div>
 <div class="h-vitals" data-h="vitals">
   <div class="status" data-h="status"></div>
@@ -266,6 +267,7 @@ export class HudDriver {
     this.compass(slow);
     this.waypoints();
     this.nameplates();
+    this.party();
     this.bossBars(dt);
     for (const d of this.dmg) {
       if (d.t <= 0) continue;
@@ -435,6 +437,7 @@ export class HudDriver {
       for (const s of this.shr) if (s.found) add(s.x, s.z, 'shr', 'shrine', 120);
       for (const k of this.mks) if (k.kind !== 'shrine') add(k.x, k.z, `mk ${k.kind}`, markIcon(k.kind), k.kind === 'npc' || k.kind === 'shop' || k.kind === 'garden' || k.kind === 'place' ? 45 : 200);
       for (const e of c.enemies.list) if (e.alive && e.alerted) add(e.pos.x, e.pos.z, e.isBoss ? 'foe boss' : 'foe', e.isBoss ? 'boss' : 'enemy', 70);
+      if (c.coop?.active) for (const o of c.coop.pals) if (!o.away) add(o.pos.x, o.pos.z, 'pal', 'player', 1e9, true);
       const q = c.quests.tracked();
       if (q) for (const o of q.objectives) if (!o.done && o.pos) add(o.pos.x, o.pos.z, 'quest', 'pin', 1e9, true);
       while (this.markPool.length < m.length && this.markPool.length < 40) {
@@ -513,6 +516,34 @@ export class HudDriver {
     }
   }
 
+  /** Friends: a bar each under the quest, and a name over each pig. */
+  private palEls = new Map<string, { row: HTMLElement; nm: Cell; hp: Cell; tag: HTMLElement; tc: Cell; at: Cell }>();
+  private party() {
+    const co = this.c.coop, pals = co?.active ? co.pals : [];
+    for (const [id, e] of this.palEls) if (!pals.some((p) => p.peer === id)) { e.row.remove(); e.tag.remove(); this.palEls.delete(id); }
+    for (const p of pals) {
+      let e = this.palEls.get(p.peer);
+      if (!e) {
+        const row = document.createElement('div'), tag = document.createElement('div');
+        row.className = 'mate'; tag.className = 'ptag';
+        row.innerHTML = '<b></b><em></em><div><i></i></div>'; tag.innerHTML = '<b></b><em></em>';
+        this.h.party.el.appendChild(row); this.h.plates.el.appendChild(tag);
+        e = { row, nm: new Cell(row.querySelector('b')!), hp: new Cell(row.querySelector('i')!), tag, tc: new Cell(tag), at: new Cell(row.querySelector('em')!) };
+        this.palEls.set(p.peer, e);
+      }
+      const d = p.pos.distanceTo(this.c.player.pos), far = p.away ? 'away' : !p.alive ? 'needs help' : dist(d);
+      e.nm.text(p.name); e.at.text(far);
+      e.row.classList.toggle('down', !p.alive);
+      e.hp.css('transform', `scaleX(${p.alive ? clamp(p.hp / p.maxHp, 0, 1).toFixed(3) : 0})`);
+      const on = !p.away && d < 160 && this.project(this.vT.set(p.pos.x, p.pos.y + p.height + 0.3, p.pos.z), this.v) && this.v.x > 0 && this.v.x < innerWidth && this.v.y > 0 && this.v.y < innerHeight;
+      e.tc.cls('on', on);
+      if (!on) continue;
+      e.tc.pos(this.v.x, this.v.y);
+      const [n, m] = [e.tag.firstElementChild!, e.tag.lastElementChild!], t = d > 25 || !p.alive ? far : '';
+      if (n.textContent !== p.name) n.textContent = p.name;
+      if (m.textContent !== t) m.textContent = t;
+    }
+  }
   private bossBars(dt: number) {
     const c = this.c;
     for (const e of c.enemies.list) if (e.isBoss && e.alive && (e.alerted || e === c.enemies.boss) && !this.bosses.has(e.id)) this.addBoss(e);
@@ -604,6 +635,7 @@ export class HudDriver {
     for (const s2 of this.shr) put(s2.x, s2.z, s2.found ? 'shr' : 'shr dim', 'shrine', false);
     for (const m of this.mks) put(m.x, m.z, `mk ${m.kind}`, markIcon(m.kind), false);
     for (const e of c.enemies.list) if (e.alive && n < 40) put(e.pos.x, e.pos.z, e.alerted ? 'foe' : 'foe calm', '', false);
+    if (c.coop?.active) for (const o of c.coop.pals) if (!o.away) put(o.pos.x, o.pos.z, o.alive ? 'pal' : 'pal down', o.alive ? 'player' : 'heart', true);
     const q = c.quests.tracked();
     if (q) for (const o of q.objectives) if (!o.done && o.pos) put(o.pos.x, o.pos.z, 'quest', 'pin', true);
     for (let i = n; i < this.miniPool.length; i++) this.miniPool[i].css('display', 'none');

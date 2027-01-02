@@ -11,6 +11,8 @@ import { Arsenal } from './screens/Arsenal';
 import { CraftScreen, ShopScreen } from './screens/Trade';
 import { Bounties, Handbook, Journal } from './screens/Books';
 import { MapScreen } from './screens/MapScreen';
+import { Saves } from './screens/Saves';
+import { Coop } from './screens/Coop';
 import { Touch } from './Touch';
 import { uix } from './ui';
 import { cx } from './util';
@@ -36,6 +38,8 @@ function Menus({ c }: { c: Ctx }) {
     case 'journal': return <Journal c={c} />;
     case 'handbook': return <Handbook c={c} />;
     case 'bounties': return <Bounties c={c} />;
+    case 'saves': return <Saves c={c} />;
+    case 'coop': return <Coop c={c} />;
     case 'map': case 'travel': return <MapScreen key={m} c={c} travel={m === 'travel'} />;
     case 'dialogue': return <Dialogue c={c} />;
     default: return null;

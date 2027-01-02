@@ -85,6 +85,8 @@ export class Foe implements Enemy {
   view: ActorView;
   isPlayer = false; isBoss: boolean;
   state = 'idle'; alerted = false; elite = false; tag = ''; home = new THREE.Vector3();
+  /** Run by another player's game (see net/bodies.ts). */
+  echo?: true;
   def: KindDef; ctx: Ctx; affix: Affix | null = null;
   /** Damage of a x1 attack. */
   power: number;
@@ -302,8 +304,13 @@ export class Foe implements Enemy {
     this.ctx.bus.emit('enemy:alert', { enemy: this });
     if (share) for (const o of this.host.list) if (o !== this && o.alive && !o.alerted && !o.passive && o.faction === this.faction && (o.tag === this.tag || o.def.guard) && o.pos.distanceToSquared(this.pos) < 20 * 20) { o.notice = 1; o.lastSeen.copy(this.lastSeen); setTimeout(() => { if (o.alive) o.alert(by, false); }, rand(150, 600)); }
   }
-  private sense(p: Ctx['player']) {
+  private sense(me: Ctx['player']) {
     this.sees = false;
+    let p: Combatant & { sneaking?: boolean } = me;
+    if (this.ctx.coop?.active) {
+      let bd = me.alive ? me.pos.distanceToSquared(this.pos) : 1e12;
+      for (const o of this.cx.combatants) if (o.relay && o.alive && !o.invulnerable) { const d = o.pos.distanceToSquared(this.pos); if (d < bd) { bd = d; p = o; } }
+    }
     if (!p.alive || this.passive) return;
     const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z, d = Math.hypot(dx, dz);
     const inv = (p as unknown as { invisible?: boolean }).invisible;
@@ -333,8 +340,9 @@ export class Foe implements Enemy {
       for (const o of this.cx.combatants) if (o !== this && o.alive && !o.isPlayer) { const d = o.pos.distanceTo(this.pos); if (d < bd) { bd = d; b = o; } }
       if (b) { this.target = b; return; }
     }
-    let best: Combatant | null = p.alive ? p : null, bd = best ? best.pos.distanceTo(this.pos) * 0.75 : 1e9;
-    for (const o of this.cx.combatants) if (!o.isPlayer && o.alive && o.faction === 'pig' && !o.invulnerable) { const d = o.pos.distanceTo(this.pos); if (d < bd && d < 22) { bd = d; best = o; } }
+    const was = this.target, pull = (c: Combatant) => c.pos.distanceTo(this.pos) * (c === was ? 0.75 : 1);
+    let best: Combatant | null = p.alive && !(this.ctx.coop?.active && p.invulnerable && this.ctx.ui.menu !== 'none') ? p : null, bd = best ? (this.ctx.coop?.active ? pull(p) : p.pos.distanceTo(this.pos) * 0.75) : 1e9;
+    for (const o of this.cx.combatants) if (!o.isPlayer && o.alive && o.faction === 'pig' && !o.invulnerable) { const d = pull(o); if (d < bd && d < (o.relay ? 70 : 22)) { bd = d; best = o; } }
     this.target = best;
   }
 
@@ -370,7 +378,7 @@ export class Foe implements Enemy {
     this.motion(dt, ts);
     this.sync(dt * (this.cx.isFrozen(this) ? 0 : Math.max(ts, this.react ? 1 : 0.25)));
   }
-  private dying(dt: number) {
+  protected dying(dt: number) {
     this.deadT += dt; this.halt();
     this.motion(dt, 1);
     if (this.isBoss) { if (this.deadT > 8) this.view.setOpacity(clamp(9 - this.deadT, 0, 1)); this.sync(dt); if (this.deadT > 9) this.host.release(this); return; }
@@ -513,7 +521,7 @@ export class Foe implements Enemy {
     if (wl !== null && wl !== undefined) { const surf = wl - this.height * 0.6; if (this.pos.y < surf && wl - this.ctx.world.heightAt(this.pos.x, this.pos.z) > this.height * 0.6) { this.pos.y = Math.min(surf, this.pos.y + 4 * dt); if (v.y < 0) v.y = 0; this.grounded = true; } }
     if (this.arena) { const A = this.arena, dx = this.pos.x - A.x, dz = this.pos.z - A.z, l = Math.hypot(dx, dz), m = A.r - this.radius; if (l > m) { this.pos.x = A.x + (dx / l) * m; this.pos.z = A.z + (dz / l) * m; } }
   }
-  private sync(dt: number) {
+  protected sync(dt: number) {
     const r = this.view.root;
     r.position.copy(this.pos); r.rotation.y = this.yaw;
     if (this.alive) {

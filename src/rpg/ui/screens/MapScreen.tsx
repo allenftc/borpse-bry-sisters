@@ -76,6 +76,7 @@ export function MapScreen({ c, travel }: { c: Ctx; travel: boolean }) {
             {REGIONS.filter((r) => Math.abs(r.x) < 900 && r.id !== 'wilds').map((r) => <span key={r.id} className="mname" style={pos(r.x, r.z - r.r * 0.55)}>{r.name}</span>)}
             {mks.map((m) => <span key={m.id} className={cx('mpin', m.kind, m.tracked && 'tracked')} style={pos(m.x, m.z)} title={m.label}><Icon n={markIcon(m.kind)} />{m.tracked && <em>{m.label}</em>}</span>)}
             {shr.map((s) => <button key={s.id} data-nonav="1" tabIndex={-1} className={cx('mpin shr', !s.found && 'dim')} style={pos(s.x, s.z)} title={s.found ? `Travel to ${s.name}` : `${s.name} (not lit yet)`} onClick={() => s.found && ready(s)}><Icon n="shrine" /></button>)}
+            {(c.coop?.active ? c.coop.pals : []).filter((p) => Math.abs(p.pos.x) < 900).map((p) => <span key={p.peer} className="mpin palpin" style={pos(p.pos.x, p.pos.z)}><Icon n="player" /><em>{p.name}</em></span>)}
             {!inside && <span className="mpin me" style={{ ...pos(me.x, me.z), '--a': `${Math.PI - c.player.yaw}rad` } as React.CSSProperties}><Icon n="player" /></span>}
           </div>
           <div className="mzoom"><button className="btn sm" data-nonav="1" aria-label="Zoom in" onClick={() => zoom(1.35)}>+</button><button className="btn sm" data-nonav="1" aria-label="Zoom out" onClick={() => zoom(0.74)}>−</button><button className="btn sm" data-nonav="1" aria-label="Centre on Kenji" onClick={() => centre(inside ? 0 : me.x, inside ? 0 : me.z)}><Icon n="player" /></button></div>
