@@ -1,4 +1,4 @@
-"""Measurements from the reference sheets (silhouettes and proportions only; no pixels reach the game)."""
+"""Measurements from the reference sheets (silhouettes and proportions; photo.py also takes face textures from them)."""
 import os, sys
 import cv2
 import numpy as np

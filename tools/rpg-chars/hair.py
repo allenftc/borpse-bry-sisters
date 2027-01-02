@@ -61,14 +61,15 @@ def ringlets(pts, nrm, dirs, length, rad, turns, width, W, r, seg=14, col=(.02, 
 
 
 LINE = [(0, .8), (25, .79), (45, .73), (58, .66), (68, .5), (80, .47), (88, .6), (100, .55), (112, .36), (135, .24), (180, .2)]
-def short(head, line=LINE, length=.03, top=None, width=.014, n=1500, col=(.012, .011, .011), spike=.6, seed=3, cap=.35, fringe=1.0, swirl=.35, curly=0., volume=0., part=0., sidelen=.6, sweep=0.):
+def short(head, line=LINE, length=.03, top=None, width=.014, n=1500, col=(.012, .011, .011), spike=.6, seed=3, cap=.35, fringe=1.0, swirl=.35, curly=0., volume=0., part=0., sidelen=.6, sweep=0., f=None, shell=True):
     """Short cut: cap + cards. Flow: crown outwards, front forwards, sides and back down. length/top in head heights."""
-    r = np.random.default_rng(seed); H = head.h; m = head.m; f = head.scalp(line); f[head.ear] = -1; tri = (f[m.t] > 0).all(1); up = np.clip((m.v[:, 1] - head.chin) / H, 0, 1); vol = np.zeros(len(m.v)); nn = m.n(); nn = smooth(nn, m.t, 8); nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+    r = np.random.default_rng(seed); H = head.h; m = head.m; f = head.scalp(line) if f is None else f; f[head.ear] = -1; tri = (f[m.t] > 0).all(1); up = np.clip((m.v[:, 1] - head.chin) / H, 0, 1); vol = np.zeros(len(m.v)); nn = m.n(); nn = smooth(nn, m.t, 8); nn /= np.linalg.norm(nn, axis=1, keepdims=True)
     top = length if top is None else top; inside = np.clip(f / .12, 0, 1)
     tw = .35 + .65 * np.clip(f[m.t].mean(1) / .1, 0, 1); p, i, b = sample(m, tri * tw, n, r); N = (nn[m.t[i]] * b[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True); F = (f[m.t[i]] * b).sum(1); az, h = head.polar(p); crown = head.c + np.array([.0, H * .4, -head.zr * .45])
     fl = p - crown; fl[:, 1] *= .4; t = np.cross(N, fl); fl = fl / np.linalg.norm(fl, axis=1, keepdims=True) + t / (np.linalg.norm(t, axis=1, keepdims=True) + 1e-9) * swirl; side = np.clip((.86 - h) / .2, 0, 1)[:, None]; fl = fl * (1 - side) + np.array([0, -1, .12 * 0]) * side; fl -= N * (fl * N).sum(1, keepdims=True); fl /= np.linalg.norm(fl, axis=1, keepdims=True) + 1e-9
     L = (length * sidelen + (top - length * sidelen) * np.clip((h - .55) / .3, 0, 1)) * H * (.35 + .65 * np.clip(F / .1, 0, 1)); front = np.clip(1 - az / 50, 0, 1) * np.clip((.97 - h) / .1, 0, 1); d = N * spike * (1 - .55 * side) * (1 - .3 * front[:, None] * fringe) + fl + r.normal(size=p.shape) * .22 + np.array([0, 1, .15]) * sweep * np.clip(1.3 - az / 60, 0, 1)[:, None] * np.clip((h - .8) / .1, 0, 1)[:, None]
     out = [cards(p, N, d, L, width * H, head.W1, r, seg=2, cols=(0, 3), droop=.25 if spike > .5 else .45, col=col, lift=(volume * .6 + cap * .5 * length * sidelen) * H)] if not curly else [ringlets(p, N, d * .6 + N * .5, L, curly * H, 1.6, width * H * .5, head.W1, r, 9, col, .2)]
+    if not shell: return join(out), f
     # opaque cap a few millimetres up hides the skin between the cards
     c = clip(Mesh(m.v, m.t, {'W': m.a['W'], 'f': f, 'n': nn}), f - .022); c.v = c.v + c.a['n'] * (np.clip(c.a['f'] / .1, 0, 1) * (cap * (length * sidelen + (top - length * sidelen) * np.clip(((c.v[:, 1] - head.chin) / H - .55) / .3, 0, 1)) + volume) * H)[:, None]; q = c.v - head.c; c.a = {'W': np.tile(head.W1, (len(c.v), 1)), 'uv': np.stack([.85 + .06 * np.abs(((np.arctan2(q[:, 0], q[:, 2]) * 6) % 2) - 1), .1 + .2 * np.abs((q[:, 1] / H * 6) % 2 - 1)], 1), 'col': np.tile(np.array(col) * .55, (len(c.v), 1)), 'nrm': c.n(), 'ao': np.ones(len(c.v)), 'cid': np.zeros(len(c.v))}
     return join([c] + out), f

@@ -1,4 +1,5 @@
 """Garments grown from the MakeHuman 'tights' shell: cut, loosened, simulated for folds, hemmed, and trimmed with modelled parts."""
+import os
 import numpy as np
 from numba import njit
 from scipy.spatial import cKDTree
@@ -150,6 +151,7 @@ class Collider:
 
 def simulate(m, col, gap=.004, slack=1.02, grav=2.5e-5, pin=None, rounds=14, it=12, bend=.25, stretch=.9, fric=.5, jitter=.0015, seed=1):
     """Settle the cloth. slack: number, or fn(mid, dir) -> rest-length factor per edge (longer than the body = folds)."""
+    if os.environ.get('RPG_DRAFT'): rounds = min(rounds, 2)  # quick look at heads only
     r = np.random.default_rng(seed); e, _ = edges(m.t); x0 = m.v.copy(); d = m.v[e[:, 1]] - m.v[e[:, 0]]; l = np.linalg.norm(d, axis=1)
     sl = slack if np.isscalar(slack) else slack(m.a, e, d / np.maximum(l, 1e-9)[:, None])
     # bending: opposite corners of triangle pairs

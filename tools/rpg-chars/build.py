@@ -19,16 +19,23 @@ def assemble(name):
     sp = CHARS[name]; race = max(sp['macro'].get('race', {'caucasian': 1}).items(), key=lambda x: x[1])[0]; race = race if race in ('african', 'asian') else 'caucasian'; e = U + race
     mor = {'blink': {e + '/eye-~-closure': 1.0 if not sp.get('squint') else .8}, 'open': {e + '/mouth-open': .55}}
     for k, t in sp.get('extra', {}).items(): mor[k] = t
-    v, W, rig, D = make(sp, mor | ({'_o': {e + '/mouth-open': 1.}} if 'stretch' in sp else {})); stretch(sp, v, D, W, rig) if 'stretch' in sp else calibrate(v, D, rig); head = Hr.Head(v, W, rig); d = Dresser(v, W, rig, sp); sp['dress'](d)
+    v, W, rig, D = make(sp, mor | ({'_o': {e + '/mouth-open': 1.}} if 'stretch' in sp else {})); stretch(sp, v, D, W, rig) if 'stretch' in sp else calibrate(v, D, rig); ph = None
+    if sp.get('photo'):
+        import photo; v = photo.conform(sp['photo'], v, D, W, rig, sp['land'], sp); calibrate(v, D, rig) if 'stretch' not in sp else None; ph = photo.ball(v, sp, rig)
+    head = Hr.Head(v, W, rig); d = Dresser(v, W, rig, sp); sp['dress'](d)
     if 'curse' in D: d.hide[:mh.NB] &= (v - D['curse'])[:mh.NB, 1] < .004 * sp['height']  # skin that the jaw drags along stays
     fp = Fc.face_parts(v, W, rig, D, sp); skin, sm = Fc.skin_mesh(v, W, D, d.hide); u = d.u; sk = sp['skin']
-    img = Image.open(mh.ARA + f'textures/skin_{sk["tex"]}.jpg').convert('RGB'); img = Fc.grade(img, sk['tone'], sk.get('sat', 1), sk.get('blur', 0), sk.get('contrast', 1)); size = sk.get('size', 1024); im, uv = Fc.atlas(skin, img, size); skin.a['uv'] = uv; corner = np.array([1 - 8 / size, 8 / size]); hs = np.asarray(sk['tone'], float)
+    img = Image.open(mh.ARA + f'textures/skin_{sk["tex"]}.jpg').convert('RGB'); img = Fc.grade(img, sk['tone'], sk.get('sat', 1), sk.get('blur', 0), sk.get('contrast', 1)); size = sk.get('size', 1024); im, uv = Fc.atlas(skin, img, size, strip=290 if sp.get('photo') else 24); skin.a['uv'] = uv; corner = np.array([1 - 8 / size, 8 / size]); hs = np.asarray(sk['tone'], float)
     im.paste(tuple(int(c * 255) for c in hs), (size - 20, size - 20, size, size)); tone = hs ** 2.2
     paint(skin, head, v, sp, tone); skin.a['rough'] = np.full(len(skin.v), .5)
     parts = []; hm = []; hairf = None
     if sp.get('hair'):
-        kind, kw = sp['hair']; h, f = getattr(Hr, kind)(head, **kw); h = h.keep((((h.v[:, 1] - head.chin) / head.h) < sp['hat'])[h.t].all(1)) if 'hat' in sp else h; hm.append(h); ff = np.full(mh.NB, -1.); ff[head.m.a['id'].astype(int)] = f; hairf = ff
-    im = Fc.makeup(im, skin, v, W, head, sp, hairf, [rig.J[rig.names.index('eye' + k)] for k in 'LR'])
+        kind, kw = sp['hair']
+        if sp.get('photo'): hl = photo.hairline(sp['photo'], v, rig, sp, ph, head); kw = kw | dict(f=hl, shell=False, col=sp.get('haircol', (.03, .026, .025)))
+        h, f = getattr(Hr, kind)(head, **kw); h = h.keep((((h.v[:, 1] - head.chin) / head.h) < sp['hat'])[h.t].all(1)) if 'hat' in sp else h; hm.append(h); ff = np.full(mh.NB, -1.); ff[head.m.a['id'].astype(int)] = f; hairf = ff
+    if sp.get('photo'):
+        import photo; im, tone, sp['hairtone'] = photo.project(im, skin, v, rig, sp, hairf, ph); skin.a['col'][:] = 1; im.paste(tuple(int(c ** (1 / 2.2) * 255) for c in tone), (size - 20, size - 20, size, size)); im, ex = photo.tiles(im, sp['photo'], sp, v, rig, ph, None); parts += [(m, 'skin') for m in ex] + [(photo.cap(skin, hl, head, sp, tone), 'skin')]; fp = [x for i_, x in enumerate(fp) if i_ > (1 if len(ex) > 2 else 0)]
+    else: im = Fc.makeup(im, skin, v, W, head, sp, hairf, [rig.J[rig.names.index('eye' + k)] for k in 'LR'])
     for fn in sp.get('after', []):
         for m, k in fn(d, rig, head, v, W, D, tone, corner): (hm if k == 'hair' else parts).append(m if k == 'hair' else (m, k))
     n = len(rig.names)

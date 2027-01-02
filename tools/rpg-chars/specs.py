@@ -14,10 +14,10 @@ CHARS = {}
 def pig(d, rig, head, v, W, mor, tone, corner):
     """Snout, ears and tail on their own little bones."""
     u = d.u; n = len(rig.names); hi = rig.names.index('head'); b = v[:mh.NB]; i, t = mh.tb('nose/nose-point-up'); w = np.linalg.norm(t, axis=1); tip = (b[i[i < mh.NB]] * w[i < mh.NB][:, None]).sum(0) / w[i < mh.NB].sum(); z = b[np.hypot(b[:, 0], b[:, 1] - tip[1]) < .01 * u][:, 2].max(); out = []
-    pink = np.array([.86, .42, .36]); r = .076 * head.h; M, c = Fc.snout(rig, np.array([0, tip[1] + .009 * u, z + .004 * u]), r, None); wv = np.zeros(n); wv[hi] = 1; M.a = Fc.plain(len(M.v), corner, wv, pink / tone); M.a['col'] *= c[:, None]; M.a['rough'] = np.full(len(M.v), .38); out.append((M, 'skin'))
+    pink = np.array([.82, .33, .29]); r = .076 * head.h; M, c = Fc.snout(rig, np.array([0, tip[1] + .009 * u, z + .004 * u]), r, None); wv = np.zeros(n); wv[hi] = 1; M.a = Fc.plain(len(M.v), corner, wv, pink / tone); M.a['col'] *= c[:, None]; M.a['rough'] = np.full(len(M.v), .38); out.append((M, 'skin'))
     for sg, L in ((1, 'L'), (-1, 'R')):
         m, ins = Fc.pig_ear(.2 * head.h, sg); el = np.radians(31); p = head.c + np.array([np.cos(el) * np.abs(b[(b[:, 1] > head.chin + .8 * head.h), 0]).max() * 1.0 * sg, head.h * .29, -.02 * head.h]); y = np.array([.5 * sg, .86, -.05]); y /= np.linalg.norm(y); zz = np.array([.5 * sg, -.05, .85]); zz -= y * (zz @ y); zz /= np.linalg.norm(zz); x = np.cross(y, zz); k = rig.add('ear' + L, 'head', p); n = len(rig.names); wv = np.zeros(n); wv[k] = 1
-        q = place(m, p, x, y, zz, wv); col = np.where(ins[:, None] < .5, np.array([.8, .36, .32]), np.array([.88, .5, .43])); q.a = Fc.plain(len(q.v), corner, wv, (1, 1, 1)); q.a['col'] = col / tone; q.a['rough'] = np.full(len(q.v), .6); out.append((q, 'skin'))
+        q = place(m, p, x, y, zz, wv); col = np.where(ins[:, None] < .5, np.array([.78, .30, .27]), np.array([.85, .42, .36])); q.a = Fc.plain(len(q.v), corner, wv, (1, 1, 1)); q.a['col'] = col / tone; q.a['rough'] = np.full(len(q.v), .6); out.append((q, 'skin'))
     J = d.J; base = np.array([0, J['hips'][1] + .075 * u, 0]); s = Surface(*d.parts[:1]); p, nn, WW = s.ray([base + [0, 0, -.8]], [0, 0, 1.], -.004 * u); P, rad = Fc.tail(p[0], .085 * u); k = rig.add('tail', 'hips', p[0]); wv = np.zeros(len(rig.names)); wv[k] = 1; t = tube(P, rad, wv[None].repeat(len(P), 0), 9); t.a = Fc.plain(len(t.v), corner, wv, pink * .95 / tone); t.a['rough'] = np.full(len(t.v), .45); out.append((t, 'skin')); return out
 
 
@@ -93,8 +93,8 @@ CHARS['kenji'] = dict(
     cloth=.015, shape=dict(back=.14, chin=.05, head=[(.8, .3, .13, .05), (.15, .2, .0, 0)]),
     morph={'ears/~-ear-scale-decr': .5, 'cheek/~-cheek-volume-incr': .6, 'head/head-fat-incr': .15, 'head/head-round': .7, 'nose/nose-scale-depth-decr': 1, 'nose/nose-volume-decr': .8, 'head/head-scale-vert-decr': .25,
            'chin/chin-prominent-decr': .3, 'forehead/forehead-scale-vert-incr': .3, U + 'asian/mouth-corner-puller': .75, U + 'asian/mouth-open': .3, U + 'asian/mouth-elevation': .2, U + 'asian/eye-~-slit': .2, 'mouth/mouth-scale-horiz-incr': .45, 'eyebrows/eyebrows-trans-up': .5, 'eyes/~-eye-scale-incr': .6},
-    skin=dict(tex='young_asian_female_bare', tone=(.925, .705, .58), blur=2.6, contrast=.75, size=2048), face=dict(brow=('008', 1), blush=.38, browcol=(.035, .017, .01), lash=0, browup=.03, browtilt=-.05, browa=.95, browt=.02, eyesize=.57, teeth=-.055, lower=0),
-    hair=('short', dict(length=0.085, top=0.15, width=0.06, n=1700, col=BLACK, spike=0.75, cap=.3, seed=5, sidelen=.35, line=edge(.82, .74, .57, .47, .32))), dress=O.kenji, after=[pig])
+    skin=dict(tex='young_asian_female_bare', tone=(.925, .705, .58), blur=2.6, contrast=.75, size=2048), face=dict(brow=('008', 1), blush=.38, browcol=(.035, .017, .01), lash=0, browup=.03, browtilt=-.05, browa=.95, browt=.02, eyesize=.78, teeth=-.055, lower=0),
+    hair=('short', dict(length=0.085, top=0.15, width=0.024, n=5200, col=BLACK, spike=0.75, cap=.3, seed=5, sidelen=.35, line=edge(.82, .74, .57, .47, .32))), dress=O.kenji, after=[pig])
 CHARS['allen'] = dict(
     soft=12, macro=dict(age=4.5, weight=.95, muscle=.5, race=AS), top=.965, height=1.275, unit=.95, armdown=60, stance=.14, legfwd=.1,
     warp=dict(head=1.24, neck=(.5, 1.15, 1.15), hips=(1, 1.16, 1.16), spine=(1, 1.26, 1.25), spine2=(1, 1.2, 1.15), chest=(1, 1.1, 1.08), **both(dict(arm=(.88, 1.2, 1.2), fore=(.86, 1.2, 1.2), twist=(.86, 1.2, 1.2), hand=1.12, thigh=(.8, 1.2, 1.2), shin=(.82, 1.25, 1.25), foot=1.1))),
@@ -154,6 +154,9 @@ CHARS['kebabF2'] = G('female', 50, tone=(.66, .47, .36), height=1.68, macro=dict
 
 # scale, plates and helmet need more triangles to survive at a distance
 for k in ('guard', 'guardArcher', 'guardCaptain', 'shawarma'): CHARS[k]['lod'] = (.5, .28, .14)
+
+# heads coloured from the sheets themselves (photo.py)
+for k in ('kenji',): CHARS[k]['photo'] = k
 
 # silhouette curves and proportions solved against the sheets (fit.py)
 import json, os

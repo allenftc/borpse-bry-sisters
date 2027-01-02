@@ -61,7 +61,7 @@ def skin_mesh(v, W, D, hide, extra_keep=None):
     M = Mesh(v[vi], raster.quads(q), {'W': W[vi], 'uv': mh.VT[ti].astype(float), 'id': vi, 'nrm': nn[vi], 'col': np.ones((len(vi), 3)), 'ao': np.ones(len(vi))}); return M, {a: (x - v)[vi] for a, x in D.items()}
 
 
-def atlas(M, tex, size=1024, face_gain=1.):
+def atlas(M, tex, size=1024, face_gain=1., strip=24):
     """Cut the UV islands in use out of the skin texture and pack them. Returns image; rewrites M.a['uv']. A plain-skin texel sits in the corner."""
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     t = M.t; n = len(M.v); g = coo_matrix((np.ones(len(t) * 2), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), (n, n)); k, lab = connected_components(g, False); uv = M.a['uv']; src = np.asarray(tex, np.uint8); SH, SW = src.shape[:2]; R = []
@@ -75,7 +75,7 @@ def atlas(M, tex, size=1024, face_gain=1.):
         for r in rest:
             w, h = np.ceil((r[2] - r[1]) * [SW, SH] * s).astype(int) + 2
             if x + w + pad > size: x = xs; y += shelf + pad; shelf = 0
-            if y + h + pad > size - 24 or x + w + pad > size: ok = False; break
+            if y + h + pad > size - strip or x + w + pad > size: ok = False; break
             pos.append((r, x, y, w, h)); x += w + pad; shelf = max(shelf, h)
         if ok: break
     im = Image.fromarray(src); hh = int(big[1] * SH * hs); pos.append((hd, pad, pad, hw, hh)); new = uv.copy()
