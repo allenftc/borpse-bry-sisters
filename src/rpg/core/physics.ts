@@ -58,10 +58,12 @@ export class Physics {
     return this.insert({ kind: 'ramp', x, z, y0, y1, r: 0, hx, hz, yaw, sin: Math.sin(yaw), cos: Math.cos(yaw), enabled: true, soft: !!o.soft, tag: o.tag ?? '', stamp: 0 });
   }
   remove(c: Collider) {
-    for (const [, l] of this.grid) {
-      const i = l.indexOf(c);
-      if (i >= 0) l.splice(i, 1);
-    }
+    const e = c.kind === 'cyl' ? c.r : Math.hypot(c.hx, c.hz);
+    for (let i = Math.floor((c.x - e) / CELL); i <= Math.floor((c.x + e) / CELL); i++)
+      for (let j = Math.floor((c.z - e) / CELL); j <= Math.floor((c.z + e) / CELL); j++) {
+        const l = this.grid.get(this.key(i, j)), q = l ? l.indexOf(c) : -1;
+        if (q >= 0) l!.splice(q, 1);
+      }
   }
   /** Colliders whose cells touch the circle. The array is reused: don't keep it. */
   near(x: number, z: number, r: number): Collider[] {

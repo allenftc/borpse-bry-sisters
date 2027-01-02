@@ -1,4 +1,4 @@
-import { ANCHORS, ARENAS, CAMPS, LAKE, PADS, RIVER, ROADS } from '../core/layout';
+import { ANCHORS, ARENAS, CAMPS, LAKE, PADS, RIVER, ROADS, realmAt, ridgeDist } from '../core/layout';
 import { clamp01, fbm, lerp, perlin, ridged, smooth, tileNoise } from './noise';
 
 /** Terrain data: 2049² samples, one per metre, covering ±1024 m (the playable ±800 plus the mountain ring). */
@@ -93,11 +93,14 @@ function each(x0: number, z0: number, x1: number, z1: number, fn: (k: number, x:
 
 export const biomeWeights = (x: number, z: number) => {
   const w = perlin(x * 0.012, z * 0.012) * 55 + perlin(x * 0.045 + 7, z * 0.045) * 16;
-  const desert = Math.max(smooth(315, 215, Math.hypot((x - 40) * 0.85, z + 530) + w), smooth(40, 8, Math.hypot(Math.max(0, Math.abs(x - 20) - 30), Math.max(0, z + 250)) + w * 0.5) * 0);
+  const desert0 = Math.max(smooth(315, 215, Math.hypot((x - 40) * 0.85, z + 530) + w), smooth(40, 8, Math.hypot(Math.max(0, Math.abs(x - 20) - 30), Math.max(0, z + 250)) + w * 0.5) * 0);
+  const rd = ridgeDist(x, z), real = realmAt(x, z), lap = smooth(34, 0, rd);
+  const desert = desert0 * (real === 'kebab' ? 1 : lap);
   const fx = x + 430, fz = z + 50;
   const east = smooth(-205, -245, x + w * 0.25);
   const forest = Math.max(smooth(330, 215, Math.hypot(fx * 0.95, fz) + w) * east, smooth(0.22, 0.42, perlin(x * 0.0058 + 3.3, z * 0.0058 + 8.1)) * 0.85) * (1 - desert);
-  const gold = smooth(330, 225, Math.hypot(x - 520, (z - 120) * 1.05) + w);
+  const gold0 = smooth(330, 225, Math.hypot(x - 520, (z - 120) * 1.05) + w);
+  const gold = gold0 * (real === 'puyallup' ? 1 : lap);
   return { desert, forest: forest * (1 - gold * 0.75), gold };
 };
 
@@ -143,6 +146,11 @@ function baseHeights() {
       const e = Math.max(Math.abs(x), Math.abs(z)) + perlin(x * 0.008 + 9, z * 0.008) * 46;
       const m = smooth(715, 1000, e);
       if (m > 0) h += m * (52 + 150 * ridged(x * 0.0036 + 5, z * 0.0036, 5)) + m * m * 26;
+      // the ridges that close off Puyallup and the kingdom
+      if (Math.abs(x) < 950 && Math.abs(z) < 950) {
+        const rd = ridgeDist(x, z) + perlin(x * 0.02 + 3, z * 0.02) * 7;
+        if (rd < 52) { const t = smooth(50, 6, rd); h += t * (46 + 34 * ridged(x * 0.011 + 2, z * 0.011, 4)); }
+      }
       coarse[j * M + i] = h;
     }
   // separable cubic B-spline up to 1 m

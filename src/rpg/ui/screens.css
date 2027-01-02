@@ -90,6 +90,7 @@
 .bb .mpin.tracked { font-size: 1.6rem; z-index: 2; } .mpin em { position: absolute; top: 100%; white-space: nowrap; font: 600 0.85rem var(--cond); }
 .bb .mpin.me { color: #fff; font-size: 1.7rem; z-index: 3; } .mpin.me .ic { transform: rotate(var(--a)); }
 .mname { position: absolute; transform: translate(-50%, -50%) scale(var(--iz)); white-space: nowrap; font: 700 1.05rem var(--cond); color: #fff6e2; text-shadow: 0 1px 3px #000, 0 0 6px #000; pointer-events: none; }
+.msheets { position: absolute; left: 0.6rem; top: 0.6rem; display: flex; gap: 0.35rem; flex-wrap: wrap; } .msheets .on { background: #f2c14e; color: #2a1a0c; }
 .mzoom { position: absolute; right: 0.6rem; bottom: 0.6rem; display: flex; gap: 0.35rem; }
 .maplist { min-height: 0; padding: 0.4rem 0.6rem; display: flex; flex-direction: column; gap: 0.25rem; }
 /* narrow screens: stack */

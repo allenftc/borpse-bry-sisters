@@ -8,7 +8,7 @@ import { speak } from './voice';
 
 type Kind = 'master' | 'music' | 'sfx' | 'voice';
 const KEY = 'borpse-rpg-volume';
-const MOOD_OF: Record<RegionId, Mood> = { farm: 'farm', folkvalley: 'forest', troutlake: 'lake', puyallup: 'puyallup', kebab: 'kebab', arcade: 'arcade', gened: 'gened', backrooms: 'backrooms', wilds: 'farm' };
+const MOOD_OF: Record<RegionId, Mood> = { farm: 'farm', folkvalley: 'forest', troutlake: 'lake', puyallup: 'puyallup', kebab: 'kebab', arcade: 'arcade', gened: 'gened', backrooms: 'backrooms', i5: 'puyallup', war: 'gened', wilds: 'farm' };
 /** What plays for a mood: streamed files (they take turns), a generated bed, or both. */
 const PLAN: Record<Mood, { files?: string[]; bed?: BedId; v?: number }> = {
   title: { files: ['ballad'] }, farm: { files: ['island', 'ballad'] }, forest: { files: ['forest'] }, lake: { bed: 'lake' }, puyallup: { bed: 'puyallup' }, kebab: { bed: 'kebab' },
@@ -142,7 +142,7 @@ export function createAudio(): AudioApi {
     update(dt: number) {
       if (!ac || ac.state !== 'running') return;
       const r = c.world.region, p = c.player.pos, t = c.time;
-      const inside = r === 'backrooms', night = !!c.gfx.isNight(), rain = c.gfx.weather === 'rain' && !inside;
+      const inside = r === 'backrooms' || r === 'war', night = !!c.gfx.isNight(), rain = c.gfx.weather === 'rain' && !inside;
       const gust = 0.5 + 0.3 * Math.sin(t * 0.31) + 0.2 * Math.sin(t * 0.83 + 1);
       this.set('wind', inside ? 0 : 0.05 + gust * (r === 'kebab' ? 0.09 : 0.065), 300 + gust * 320);
       this.set('leaves', inside || r === 'kebab' || r === 'arcade' ? 0 : gust * (r === 'folkvalley' || r === 'puyallup' ? 0.022 : 0.012));

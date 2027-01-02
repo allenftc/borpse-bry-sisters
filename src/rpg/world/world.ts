@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { REGIONS, WORLD_HALF } from '../core/layout';
+import { REGIONS, RIDGES, WORLD_HALF, realmAt, realmOf, regionAt } from '../core/layout';
 import type { Ctx, Quality, RegionId, WorldApi } from '../core/types';
 import { buildRegions } from '../regions';
 import { createAmbient } from './ambient';
@@ -30,11 +30,6 @@ export function createWorld(build: (c: Ctx) => void | Promise<void> = buildRegio
   let started = false, tick = 0;
   const outdoor: THREE.Object3D[] = [];
 
-  const regionAt = (x: number, z: number): RegionId => {
-    let best: RegionId = 'wilds', k = 1;
-    for (const r of REGIONS) { const d = Math.hypot(x - r.x, z - r.z) / r.r; if (d < k) { k = d; best = r.id; } }
-    return best;
-  };
   const enter = (r: RegionId) => {
     api.region = r;
     c.gfx.setMood(r);
@@ -101,6 +96,10 @@ export function createWorld(build: (c: Ctx) => void | Promise<void> = buildRegio
       for (const o of outdoor) ctx.scene.add(o);
       for (const gr of groups.values()) ctx.scene.add(gr);
       lap('water, plants, ambient');
+      for (const r of RIDGES) for (let i = 1; i < r.pts.length; i++) {
+        const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
+        ctx.physics.addBox((ax + bx) / 2, (az + bz) / 2, 20, l / 2 + 12, Math.atan2(dx, dz), -50, 900, { tag: 'edge', soft: true });
+      }
       // the edge of the world
       const e = WORLD_HALF - 14;
       for (const s of [-1, 1]) {
@@ -118,14 +117,14 @@ export function createWorld(build: (c: Ctx) => void | Promise<void> = buildRegio
       if (r !== api.region) {
         // leave a region only once clearly outside it
         const cur = REGIONS.find((q) => q.id === api.region);
-        if (r !== 'wilds' || !cur || Math.hypot(p.x - cur.x, p.z - cur.z) > cur.r + 10) enter(r);
+        if (r !== 'wilds' || !cur || realmOf(cur.id) !== 'valley' || Math.hypot(p.x - cur.x, p.z - cur.z) > cur.r + 10) enter(r);
       }
       if ((tick += dt) > 0.3 || dt === 0) {
         tick = 0;
-        const cam = ctx.camera.position, inside = cam.x > 2000;
+        const cam = ctx.camera.position, realm = realmAt(cam.x, cam.z);
         for (const q of REGIONS) {
           const g = groups.get(q.id);
-          if (g) g.visible = Math.hypot(cam.x - q.x, cam.z - q.z) < q.r + (g.visible ? 250 : 235) && (q.id === 'backrooms') === inside;
+          if (g) g.visible = Math.hypot(cam.x - q.x, cam.z - q.z) < q.r + (g.visible ? 250 : 235) + (cam.x > 2000 ? 1200 : 0) && realmOf(q.id) === realm;
         }
       }
       for (const s of subs) s.update?.(dt, ctx);

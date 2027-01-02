@@ -247,6 +247,9 @@ const RANGE: Record<Quality, { near: number; mid: number; far: number; small: nu
 /** One InstancedMesh being refilled. */
 interface Batch { mesh: THREE.InstancedMesh; n: number }
 
+/** Tree models for places that move their own trees (the interstate). Filled in once the vegetation exists. */
+export const firs: { now: { near: THREE.BufferGeometry; mat: THREE.Material; far: THREE.InstancedBufferGeometry | null; farMat: THREE.Material | null; size: [number, number]; cell: number } | null } = { now: null };
+
 export async function createVegetation(ctx: Ctx) {
   const list = [...(queued.get(ctx) ?? [])];
   queued.delete(ctx);
@@ -329,6 +332,8 @@ export async function createVegetation(ctx: Ctx) {
     if (performance.now() - slice > 40) { await new Promise((r) => setTimeout(r, 0)); slice = performance.now(); }
   }
   const imp = impostorGeos.length ? bakeImpostors(ctx.gfx.renderer, impostorGeos, tex) : null;
+  const firType = types.find((t) => t.kind === 'fir');
+  if (firType && imp) firs.now = { near: firType.lod[1]!.mesh.geometry, mat, far: imp.geo, farMat: imp.mat, size: imp.size[firType.cell], cell: firType.cell };
   let far: Batch | null = null, farCell: THREE.InstancedBufferAttribute | null = null;
   const treeCount = types.reduce((a, t) => a + (t.tree ? t.count : 0), 0);
   if (imp) {

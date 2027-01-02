@@ -117,8 +117,8 @@ export function createAmbient(ctx: Ctx) {
       fade(flies, night && dry && green ? 1 : 0, dt);
       fade(flutter, !night && w === 'clear' && green ? 1 : 0, dt);
       fade(leaves, r === 'folkvalley' || r === 'puyallup' || r === 'farm' ? (night ? 0.18 : 1) : 0, dt);
-      fade(birds, !night && dry && r !== 'backrooms' ? 1 : 0, dt);
-      fade(rain, w === 'rain' && r !== 'backrooms' && r !== 'kebab' ? 1 : 0, dt);
+      fade(birds, !night && dry && r !== 'backrooms' && r !== 'war' ? 1 : 0, dt);
+      fade(rain, w === 'rain' && r !== 'backrooms' && r !== 'war' && r !== 'kebab' ? 1 : 0, dt);
     },
     beforeRender(camera: THREE.Camera) { cam.value.copy(camera.position); },
     dispose() { for (const a of all) { a.mesh.geometry.dispose(); (a.mesh.material as THREE.Material).dispose(); } group.removeFromParent(); },

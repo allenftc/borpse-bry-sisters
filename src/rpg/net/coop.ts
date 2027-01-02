@@ -3,6 +3,7 @@
  * puppet of it; every pig is run by its own player. Damage crosses over as events ("your grillbot lost 40", "you
  * were hit for 12") and the owner has the last word. Quests, loot and saves stay each player's own.
  */
+import { realmAt } from '../core/layout';
 import * as THREE from 'three';
 import type { Combat } from '../combat/combat';
 import { mainType, TYPE_INFO } from '../combat/damage';
@@ -430,7 +431,7 @@ export class Coop implements CoopApi {
     if (!pal || pal.away) return 'They are not around right now.';
     if (!c.player.alive) return 'Get up first.';
     if (this.E.boss) return 'Not in the middle of a boss fight.';
-    if (pal.pos.x > 2000 || c.player.pos.x > 2000) return 'There is no way in from here. Use the door like everyone else.';
+    if (pal.pos.x > 2000 || realmAt(pal.pos.x, pal.pos.z) !== realmAt(c.player.pos.x, c.player.pos.z)) return 'There is no way in from here. Use the door like everyone else.';
     c.player.teleport(pal.pos.x - Math.sin(pal.yaw) * 1.6, pal.pos.z - Math.cos(pal.yaw) * 1.6, pal.yaw);
     return null;
   }

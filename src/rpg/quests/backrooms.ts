@@ -4,10 +4,11 @@ import { G, ask, flag, later, pick, questDone, sfx, spot, wait } from './core';
 import { addTopics } from './npcs';
 import { pickTwists } from './twists';
 import { Waves } from './waves';
-import { ANCHORS } from '../core/layout';
+import { ANCHORS, realmAt } from '../core/layout';
+import { rooms } from '../regions/b/endless';
 
 let run: Waves | null = null, offs: (() => void)[] = [], floor = 0;
-export const inBackrooms = () => G.ctx.player.pos.x > 2000;
+export const inBackrooms = () => realmAt(G.ctx.player.pos.x, G.ctx.player.pos.z) === 'backrooms';
 async function jump(a: { x: number; z: number; yaw: number }) {
   await G.ctx.ui.fade(true, 0.5);
   G.ctx.player.teleport(a.x, a.z, a.yaw);
@@ -65,5 +66,11 @@ export function initBackrooms() {
   ];
   addTopics('kioff', 'floors', () => (questDone('q6_office') ? [{ t: 'What is below the yellow rooms?', r: [['kioff', 'More yellow rooms. Each floor has its own rules. I found a stairwell in a texture I deleted.'], ['kioff', `You've been down ${G.s.floors} so far. I log it. I'm not worried. I'm a BIT worried. Use the portal.`]] }] : []));
 }
-export const tickBackrooms = (dt: number) => run?.update(dt);
+let arrived = false;
+export function tickBackrooms(dt: number) {
+  const all = rooms.now, p = G.ctx.player.pos;
+  if (!inBackrooms()) arrived = false;
+  else if (all) { if (!arrived) { arrived = true; all.settle(p.x, p.z); } all.update(dt); }
+  run?.update(dt);
+}
 export const floorNow = () => (run ? floor : 0);

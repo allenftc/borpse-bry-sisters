@@ -1,6 +1,7 @@
 /** The quest system: boots every narrative module, owns the save section and implements QuestsApi. */
 import type { Ctx, QuestsApi, QuestView } from '../core/types';
 import { tickAllies, alliesOff } from './allies';
+import { initDrive, tickDrive } from './drive';
 import { initBackrooms, tickBackrooms } from './backrooms';
 import { accept, bountyIds, initBounties, openBoard, refresh, refreshIn, streakBonus } from './bounties';
 import { G, clearSpots, flag, freshSave, lateCine, later, questDone, questLive, resetLocks, resetTimers, setFlag, spot, tickCine, tickRadio, tickTimers, type QSave } from './core';
@@ -43,7 +44,7 @@ export function createQuests(): QuestsApi {
       const craft = ctx.arsenal.craft.bind(ctx.arsenal);
       ctx.arsenal.craft = (id) => { const e = craft(id); if (!e) note('craft'); return e; };
       if (G.s.tier) ctx.enemies.worldTier = G.s.tier;
-      initBounties(); initKebab(); initBackrooms(); initExplore(); initEvents(); initTutorial(); initTroutFu(); resetScare();
+      initBounties(); initKebab(); initBackrooms(); initDrive(); initExplore(); initEvents(); initTutorial(); initTroutFu(); resetScare();
       const b = spot('bountyBoard').clone();
       offs.push(
         ctx.interact.add({ id: 'bountyBoard', pos: b, radius: 2.8, prompt: () => (questDone('q1_bacon') ? 'Read the bounty board' : 'Read the board (nothing pinned yet)'), onUse: () => { if (questDone('q1_bacon')) openBoard(); } }),
@@ -67,6 +68,7 @@ export function createQuests(): QuestsApi {
         updateExplore(dt);
         updateTutorial(dt);
         tickBackrooms(dt);
+        tickDrive(dt);
         tickAllies(dt);
         tickScare(dt);
         syncTroutFu(dt);
@@ -116,6 +118,7 @@ export function createQuests(): QuestsApi {
   }
   function wire() {
     impl.markers = markers;
+    impl.knows = (r) => (r === 'puyallup' ? flag('i5.driven') > 0 || G.s.shrines.includes('shrine_puyallup') : r === 'kebab' ? flag('kebab.clipped') > 0 || G.s.shrines.includes('shrine_kebab') : true);
     impl.shrines = shrineList;
     impl.travelTo = travelTo;
     impl.raid = raidView;

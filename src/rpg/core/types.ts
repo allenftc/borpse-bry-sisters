@@ -10,7 +10,7 @@ import type { Physics } from './physics';
 import type { SaveStore } from './save';
 
 /* ───────────── regions ───────────── */
-export type RegionId = 'farm' | 'folkvalley' | 'troutlake' | 'puyallup' | 'kebab' | 'arcade' | 'gened' | 'backrooms' | 'wilds';
+export type RegionId = 'farm' | 'folkvalley' | 'troutlake' | 'puyallup' | 'kebab' | 'arcade' | 'gened' | 'backrooms' | 'i5' | 'war' | 'wilds';
 
 /* ───────────── systems ───────────── */
 /** Everything with a lifecycle. Created in Game.ts in order; `init` may be async (loading). */

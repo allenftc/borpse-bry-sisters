@@ -41,8 +41,8 @@ export const PAGES: Page[] = [
   p('pu4', 'puyallup', ['earwhenCreamery', -16, -6], 'Creamery Memo', 'EARWHEN. Stop saying DINNER at breakfast. It confuses the cows. Love, management (also Earwhen).'),
   p('pu5', 'puyallup', ['fairground', 10, -14], 'Fair Poster', 'PIE EATING CONTEST. ENTRANTS: 1. WINNER: HIM. PRIZE: ALSO EATEN.'),
   p('pu6', 'puyallup', ['hwangGate', -6, 8], 'Note on the Manor Gate', 'Charig. Lunch is at twelve. I saved you a half. The offer does not expire. The half did.'),
-  p('w1', 'wilds', [40, -260], 'Milestone', 'KEBAB KINGDOM: 2 MILES. Underneath, in crayon: TURN BACK, YOU LOOK DELICIOUS.'),
-  p('w2', 'wilds', [250, 50], 'Road Notice', 'MISSING: ONE FIRE ENGINE. Last seen being sponsored.'),
+  p('w1', 'wilds', [20, -225], 'Milestone', 'KEBAB KINGDOM: 2 MILES. Somebody has crossed out MILES and written UNIVERSES. Underneath, in crayon: YOU LOOK DELICIOUS.'),
+  p('w2', 'wilds', [150, 62], 'Road Notice', 'MISSING: ONE FIRE ENGINE. Last seen being sponsored.'),
 ];
 
 /** Chests and golden truffles, spread over every region. */
@@ -54,5 +54,5 @@ export const CHESTS: Pos[] = [
 export const GOLDEN: Pos[] = [
   ['barn', 0, -9], ['farmGateW', 8, 6], [62, -30], [-66, 12], ['herb', -18, -12], ['hollowStump', 2, -4], ['oldCamp', -14, 10], ['deepwood', 2, 24], ['guppyEnd', -14, -10], [-470, -120],
   ['dojo', -18, -6], ['lakeShrineIsle', 5, -6], [-255, 455], ['noodleBar', 2, -14], ['arcadeDoor', 16, -4], [80, 545], ['campusQuad', 22, -18], ['backroomsPortal', -16, -6], [560, -395], ['kebabGate', -60, 20],
-  ['spiceQuarter', -20, 20], ['tandoorFoundry', 12, 18], ['kebabThrone', -14, -18], [150, -440], ['orchard', -24, -20], ['ciderMill', 12, 14], ['ferrisWheel', 8, 8], ['hwangManor', 16, 18], [-40, 300], [255, -115],
+  ['spiceQuarter', -20, 20], ['tandoorFoundry', 12, 18], ['kebabThrone', -14, -18], [150, -440], ['orchard', -24, -20], ['ciderMill', 12, 14], ['ferrisWheel', 8, 8], ['hwangManor', 16, 18], [-40, 300], [150, -105],
 ];

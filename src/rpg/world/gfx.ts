@@ -24,6 +24,8 @@ const MOODS: Record<RegionId, Mood> = {
   kebab: { ...base, fog: 1.7, haze: 2.6, tint: [1.06, 1.0, 0.9], fogTint: [1.16, 1.0, 0.78], shadow: [0.012, 0.004, 0], sat: 1.14, con: 0.55, cloud: -0.18 },
   puyallup: { ...base, haze: 1.15, tint: [1.045, 1.0, 0.94], fogTint: [1.07, 1.0, 0.9], shadow: [0.006, 0.001, 0.004], sat: 1.18, con: 0.55, cloud: -0.08 },
   backrooms: { ...base, fog: 0, haze: 0, tint: [1.03, 1.0, 0.86], shadow: [0.012, 0.011, 0], sat: 0.96, con: 0.4, vig: 0.4 },
+  i5: { ...base, fog: 1.1, haze: 1.3, tint: [0.99, 1.0, 1.01], sat: 1.08, cloud: 0.06 },
+  war: { ...base, fog: 0, haze: 0, tint: [1.05, 1.0, 0.9], shadow: [0.014, 0.008, 0], sat: 0.84, con: 0.46, vig: 0.5 },
 };
 const plus = (a: THREE.Color, b: THREE.Color, s: number) => { a.r += b.r * s; a.g += b.g * s; a.b += b.b * s; return a; };
 const num = (k: keyof Mood) => typeof base[k] === 'number';
@@ -303,7 +305,7 @@ export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
       moodRegion = region;
       target = MOODS[region];
       const was = indoor;
-      indoor = region === 'backrooms';
+      indoor = region === 'backrooms' || region === 'war';
       if (was !== indoor) { Object.assign(mood, clone(target)); sky.mesh.visible = !indoor; envKey = ''; fogHour = -99; updateLight(); refreshEnv(true); }
     },
     setWeather(w) { api.weather = w; nextWeather = 240 + Math.random() * 300; },

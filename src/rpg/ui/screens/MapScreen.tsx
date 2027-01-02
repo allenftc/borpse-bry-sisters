@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Ctx } from '../../core/types';
-import { REGIONS } from '../../core/layout';
+import { REGIONS, realmAt, realmOf, type Realm } from '../../core/layout';
 import * as Q from '../../quests';
 import { Confirm, Screen } from '../Common';
 import { Icon } from '../icons';
@@ -17,6 +17,10 @@ export function MapScreen({ c, travel }: { c: Ctx; travel: boolean }) {
   const art = useRef<HTMLCanvasElement>(null);
   const me = c.player.pos;
   const inside = Math.abs(me.x) > 900;
+  const here = realmAt(me.x, me.z);
+  const [sheet, setSheet] = useState<Realm>(focus ? realmAt(focus.x, focus.z) : here === 'puyallup' || here === 'kebab' ? here : 'valley');
+  const sheets = ([['valley', 'The valley'], ['puyallup', 'Puyallup'], ['kebab', 'Kebab Kingdom']] as [Realm, string][]).filter(([r]) => r === 'valley' || r === here || r === sheet || Q.knows(r));
+  const on = (x: number, z: number) => realmAt(x, z) === sheet;
   const at = useRef({ x: toMap(focus?.x ?? (inside ? 0 : me.x)), y: toMap(focus?.z ?? (inside ? 0 : me.z)), z: focus ? 1.5 : 0 });
   const [ask, setAsk] = useState<Shrine | null>(null);
   usePoll(() => { const t = c.quests.tracked(); return t ? t.id + t.objectives.map((o) => o.have).join() : ''; }, 500);
@@ -32,11 +36,9 @@ export function MapScreen({ c, travel }: { c: Ctx; travel: boolean }) {
     w.style.setProperty('--iz', String(1 / a.z));
   };
   const zoom = (f: number) => { at.current.z *= f; apply(); };
-  const centre = (x: number, z: number) => { at.current.x = toMap(x); at.current.y = toMap(z); apply(); };
+  const centre = (x: number, z: number) => { const r = realmAt(x, z); if (r !== sheet && Math.abs(x) < 900) setSheet(r); at.current.x = toMap(x); at.current.y = toMap(z); apply(); };
 
   useEffect(() => {
-    mapArt.finish(c);
-    art.current!.getContext('2d')!.drawImage(mapArt.canvas!, 0, 0);
     apply();
     const v = view.current!;
     const ro = new ResizeObserver(apply);
@@ -48,6 +50,8 @@ export function MapScreen({ c, travel }: { c: Ctx; travel: boolean }) {
     padHook.stick = (x, y, z, dt) => { const a = at.current; a.x += (x * dt * 620) / a.z; a.y += (y * dt * 620) / a.z; a.z *= 1 + z * dt * 1.6; apply(); };
     return () => { ro.disconnect(); v.removeEventListener('wheel', wheel); removeEventListener('keydown', key); padHook.stick = null; };
   }, []);
+
+  useEffect(() => { mapArt.finish(c); art.current!.getContext('2d')!.drawImage(mapArt.sheet(sheet), 0, 0); }, [sheet]);
 
   // one pointer pans, two pinch
   const pts = useRef(new Map<number, { x: number; y: number }>());
@@ -73,12 +77,13 @@ export function MapScreen({ c, travel }: { c: Ctx; travel: boolean }) {
         <div className="mapview" ref={view} onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('button')) { pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); e.currentTarget.setPointerCapture(e.pointerId); } }} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <div className="mapworld" ref={world} style={{ width: MAP_PX, height: MAP_PX }}>
             <canvas ref={art} width={MAP_PX} height={MAP_PX} />
-            {REGIONS.filter((r) => Math.abs(r.x) < 900 && r.id !== 'wilds').map((r) => <span key={r.id} className="mname" style={pos(r.x, r.z - r.r * 0.55)}>{r.name}</span>)}
-            {mks.map((m) => <span key={m.id} className={cx('mpin', m.kind, m.tracked && 'tracked')} style={pos(m.x, m.z)} title={m.label}><Icon n={markIcon(m.kind)} />{m.tracked && <em>{m.label}</em>}</span>)}
-            {shr.map((s) => <button key={s.id} data-nonav="1" tabIndex={-1} className={cx('mpin shr', !s.found && 'dim')} style={pos(s.x, s.z)} title={s.found ? `Travel to ${s.name}` : `${s.name} (not lit yet)`} onClick={() => s.found && ready(s)}><Icon n="shrine" /></button>)}
-            {(c.coop?.active ? c.coop.pals : []).filter((p) => Math.abs(p.pos.x) < 900).map((p) => <span key={p.peer} className="mpin palpin" style={pos(p.pos.x, p.pos.z)}><Icon n="player" /><em>{p.name}</em></span>)}
-            {!inside && <span className="mpin me" style={{ ...pos(me.x, me.z), '--a': `${Math.PI - c.player.yaw}rad` } as React.CSSProperties}><Icon n="player" /></span>}
+            {REGIONS.filter((r) => Math.abs(r.x) < 900 && r.id !== 'wilds' && realmOf(r.id) === sheet).map((r) => <span key={r.id} className="mname" style={pos(r.x, r.z - r.r * 0.55)}>{r.name}</span>)}
+            {mks.filter((m) => on(m.x, m.z)).map((m) => <span key={m.id} className={cx('mpin', m.kind, m.tracked && 'tracked')} style={pos(m.x, m.z)} title={m.label}><Icon n={markIcon(m.kind)} />{m.tracked && <em>{m.label}</em>}</span>)}
+            {shr.filter((s) => on(s.x, s.z)).map((s) => <button key={s.id} data-nonav="1" tabIndex={-1} className={cx('mpin shr', !s.found && 'dim')} style={pos(s.x, s.z)} title={s.found ? `Travel to ${s.name}` : `${s.name} (not lit yet)`} onClick={() => s.found && ready(s)}><Icon n="shrine" /></button>)}
+            {(c.coop?.active ? c.coop.pals : []).filter((p) => on(p.pos.x, p.pos.z)).map((p) => <span key={p.peer} className="mpin palpin" style={pos(p.pos.x, p.pos.z)}><Icon n="player" /><em>{p.name}</em></span>)}
+            {sheet === here && <span className="mpin me" style={{ ...pos(me.x, me.z), '--a': `${Math.PI - c.player.yaw}rad` } as React.CSSProperties}><Icon n="player" /></span>}
           </div>
+          {sheets.length > 1 && <div className="msheets">{sheets.map(([r, n]) => <button key={r} className={cx('btn sm', r === sheet && 'on')} data-nonav="1" onClick={() => { c.audio.sfx('ui_click'); setSheet(r); const q = REGIONS.find((x) => realmOf(x.id) === r)!; if (r === here) { at.current.x = toMap(me.x); at.current.y = toMap(me.z); } else { at.current.x = toMap(q.x); at.current.y = toMap(q.z); } apply(); }}>{n}</button>)}</div>}
           <div className="mzoom"><button className="btn sm" data-nonav="1" aria-label="Zoom in" onClick={() => zoom(1.35)}>+</button><button className="btn sm" data-nonav="1" aria-label="Zoom out" onClick={() => zoom(0.74)}>−</button><button className="btn sm" data-nonav="1" aria-label="Centre on Kenji" onClick={() => centre(inside ? 0 : me.x, inside ? 0 : me.z)}><Icon n="player" /></button></div>
         </div>
         <aside className="maplist pn scroll">

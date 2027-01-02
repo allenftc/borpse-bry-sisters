@@ -1,4 +1,5 @@
 /** Runs quests: accepting, objectives, stages, failure and retry, rewards, saving. */
+import { via } from './realms';
 import * as THREE from 'three';
 import type { ObjectiveView, QuestView } from '../core/types';
 import { G, WHO, d2, flag, later, playerDist, questDone, questLive, radio, setFlag, sfx, spot, type Script, type Who } from './core';
@@ -183,9 +184,9 @@ export function view(q: QuestDef): QuestView {
   const status: QuestView['status'] = !s ? (available(q) ? 'available' : 'locked') : s.st;
   let objectives: ObjectiveView[] = [];
   const r = runs.get(q.id);
-  if (status === 'active' && r) objectives = r.stage.o.map((o: Obj, i) => ({ text: r.text(i) ?? o.text, have: r.have(i), need: needOf(o), done: r.isDone(i), pos: r.pos(i) }));
-  else if (status === 'ready') objectives = [{ text: `Return to ${npcName(q.turnIn ?? q.giver)}`, have: 0, need: 1, done: false, pos: giverPos(q, true) }];
-  else if (status === 'available') objectives = [{ text: `Speak to ${npcName(q.giver)}`, have: 0, need: 1, done: false, pos: giverPos(q, false) }];
+  if (status === 'active' && r) objectives = r.stage.o.map((o: Obj, i) => ({ text: r.text(i) ?? o.text, have: r.have(i), need: needOf(o), done: r.isDone(i), pos: via(r.pos(i)) }));
+  else if (status === 'ready') objectives = [{ text: `Return to ${npcName(q.turnIn ?? q.giver)}`, have: 0, need: 1, done: false, pos: via(giverPos(q, true)) }];
+  else if (status === 'available') objectives = [{ text: `Speak to ${npcName(q.giver)}`, have: 0, need: 1, done: false, pos: via(giverPos(q, false)) }];
   return { id: q.id, title: q.title, giver: npcName(q.giver), region: q.region, kind: q.kind, level: q.level, desc: q.desc, status, objectives, rewards: rewardText(q.reward), tracked: G.s.tracked === q.id };
 }
 /** Quests somebody can hand out now, or take back. */

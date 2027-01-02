@@ -15,6 +15,7 @@ export interface TierView { tier: number; max: number; names: string[] }
 /** Filled in by the quest system when it boots. */
 export const impl = {
   shrines: (): ShrineView[] => [],
+  knows: (_r: string): boolean => false,
   travelTo: (_id: string): boolean => false,
   markers: (): MapMarker[] => [],
   raid: (): RaidView | null => null,
@@ -33,6 +34,8 @@ export const impl = {
 
 /** Truffle Shrines (fast-travel points), found or not. */
 export const shrines = (): ShrineView[] => impl.shrines();
+/** Has this separate place been visited (for the map's sheets)? */
+export const knows = (r: string): boolean => impl.knows(r);
 /** Fast travel. False when it is not possible right now (not found, in a boss fight, wanted…); the reason is shown as a toast. */
 export const travelTo = (id: string): boolean => impl.travelTo(id);
 /** Everything worth a pin right now: objectives, quest givers, shrines, shops, events. */

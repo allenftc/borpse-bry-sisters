@@ -4,6 +4,7 @@ import { buildBackrooms } from './backrooms';
 import { buildFarm } from './farm';
 import { buildFolkValley } from './folkvalley';
 import { buildGenEd } from './gened';
+import { buildI5 } from './i5';
 import { buildKebab } from './kebab';
 import { buildPuyallup } from './puyallup';
 import { buildTroutLake } from './troutlake';
@@ -12,7 +13,7 @@ import { buildTroutLake } from './troutlake';
 export async function buildRegions(ctx: Ctx): Promise<void> {
   const all: [string, (ctx: Ctx) => void | Promise<void>][] = [
     ['farm', buildFarm], ['folkvalley', buildFolkValley], ['troutlake', buildTroutLake], ['puyallup', buildPuyallup],
-    ['kebab', buildKebab], ['arcade', buildArcade], ['gened', buildGenEd], ['backrooms', buildBackrooms],
+    ['kebab', buildKebab], ['arcade', buildArcade], ['gened', buildGenEd], ['backrooms', buildBackrooms], ['i5', buildI5],
   ];
   for (const [id, fn] of all) {
     try {

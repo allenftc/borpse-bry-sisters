@@ -12,7 +12,47 @@ export const REGIONS: RegionDef[] = [
   { id: 'kebab', name: 'Kebab Kingdom', sub: 'Long live the Kebab King', x: 40, z: -520, r: 190, lv: [16, 25] },
   { id: 'puyallup', name: 'Puyallup', sub: 'Apple country · Hwang territory', x: 490, z: 130, r: 220, lv: [24, 34] },
   { id: 'backrooms', name: 'The Backrooms', sub: 'You noclipped. Do not run.', x: 3000, z: 3000, r: 110, lv: [18, 30] },
+  { id: 'i5', name: 'Interstate 5', sub: 'Southbound · left lane closed, always', x: 9000, z: 0, r: 400, lv: [20, 28] },
+  { id: 'war', name: 'AL Gen Ed', sub: 'Eleven years ago', x: 5000, z: 0, r: 200, lv: [18, 26] },
 ];
+
+/* ───────── separate places ─────────
+ * Puyallup is down the interstate and the Kebab Kingdom is in another universe. Both share the height map with the
+ * valley, behind ridges nobody can cross; the only ways in and out are the ones the story gives you. */
+export type Realm = 'valley' | 'puyallup' | 'kebab' | 'backrooms' | 'i5' | 'war';
+export const RIDGES: { realm: 'kebab' | 'puyallup'; pts: [number, number][] }[] = [
+  { realm: 'kebab', pts: [[-200, -1100], [-188, -640], [-178, -480], [-145, -355], [-60, -305], [40, -292], [150, -302], [236, -352], [284, -450], [296, -600], [310, -1100]] },
+  { realm: 'puyallup', pts: [[1100, -190], [760, -185], [620, -178], [430, -160], [310, -120], [248, -30], [232, 90], [246, 230], [300, 345], [420, 412], [600, 428], [760, 430], [1100, 440]] },
+];
+export function ridgeDist(x: number, z: number): number {
+  let d = 1e9;
+  for (const r of RIDGES) for (let i = 1; i < r.pts.length; i++) {
+    const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t));
+  }
+  return d;
+}
+const within = (p: [number, number][], x: number, z: number) => {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+  return c;
+};
+export function realmAt(x: number, z: number): Realm {
+  if (x > 2000) return x > 7000 ? 'i5' : x > 4200 ? 'war' : 'backrooms';
+  if (z < -285 && within(RIDGES[0].pts, x, z)) return 'kebab';
+  if (x > 225 && within(RIDGES[1].pts, x, z)) return 'puyallup';
+  return 'valley';
+}
+const HOME: Partial<Record<RegionId, Realm>> = { kebab: 'kebab', puyallup: 'puyallup', backrooms: 'backrooms', i5: 'i5', war: 'war' };
+export const realmOf = (r: RegionId): Realm => HOME[r] ?? 'valley';
+/** Region at a point: the separate places are one region from ridge to ridge. */
+export function regionAt(x: number, z: number): RegionId {
+  const m = realmAt(x, z);
+  if (m !== 'valley') return m;
+  let best: RegionId = 'wilds', k = 1;
+  for (const r of REGIONS) if (realmOf(r.id) === 'valley') { const d = Math.hypot(x - r.x, z - r.z) / r.r; if (d < k) { k = d; best = r.id; } }
+  return best;
+}
 
 /** Terrain is levelled to `h` inside r and blends out over `f` metres. */
 export const PADS: { x: number; z: number; r: number; f: number; h: number }[] = [
@@ -28,6 +68,8 @@ export const PADS: { x: number; z: number; r: number; f: number; h: number }[] =
   { x: 455, z: 235, r: 48, f: 35, h: 15 },    // fairground
   { x: 560, z: 50, r: 60, f: 40, h: 19 },     // orchard + cider mill
   { x: 635, z: 175, r: 58, f: 40, h: 24 },    // Hwang Manor + boss court
+  { x: 200, z: 34, r: 15, f: 9, h: 17.1 },    // I-5 tunnel, farm end
+  { x: 280, z: 84.5, r: 15, f: 9, h: 10.7 },  // I-5 tunnel, Puyallup end
 ];
 
 /** Polylines [x,z]. */
@@ -37,13 +79,13 @@ export const ROADS: { w: number; kind: 'dirt' | 'asphalt' | 'sand'; pts: [number
   { w: 4, kind: 'dirt', pts: [[-390, -70], [-405, -130], [-420, -190]] },
   { w: 6, kind: 'dirt', pts: [[-60, 60], [-110, 130], [-150, 220], [-190, 300], [-245, 345]] },
   { w: 8, kind: 'asphalt', pts: [[0, 85], [25, 180], [60, 290], [110, 390], [140, 430]] },
-  { w: 8, kind: 'asphalt', pts: [[85, 10], [170, 30], [260, 70], [340, 105], [420, 115]] },
+  { w: 8, kind: 'asphalt', pts: [[85, 10], [120, 18], [155, 24], [186, 30]] },
   { w: 8, kind: 'asphalt', pts: [[420, 115], [500, 100], [570, 120], [610, 160], [635, 175]] },
   { w: 6, kind: 'asphalt', pts: [[420, 115], [440, 170], [455, 235]] },
   { w: 6, kind: 'dirt', pts: [[500, 100], [540, 70], [560, 50]] },
-  { w: 7, kind: 'sand', pts: [[0, -85], [10, -170], [25, -260], [40, -350], [40, -410]] },
-  { w: 6, kind: 'asphalt', pts: [[420, 115], [440, 0], [465, -140], [475, -250], [480, -310]] },
-  { w: 6, kind: 'sand', pts: [[200, -500], [280, -470], [360, -420], [410, -390]] },
+  { w: 7, kind: 'sand', pts: [[32, -345], [36, -365], [40, -410]] },
+  { w: 7, kind: 'asphalt', pts: [[0, -85], [25, -140], [110, -195], [220, -222], [330, -268], [420, -304], [480, -310]] },
+  { w: 8, kind: 'asphalt', pts: [[290, 84], [330, 100], [420, 115]] },
   { w: 5, kind: 'dirt', pts: [[-190, 300], [-60, 360], [40, 420], [90, 455]] },
 ];
 
@@ -99,6 +141,9 @@ export const ANCHORS = {
   arcadeArena: a('arcade', 172, 500, 0),
   noodleBar: a('arcade', 95, 470, PI / 2),
   shrine_arcade: a('arcade', 118, 480, 0),
+  /** The on-ramp east of the farm, and the exit at the other end. */
+  i5South: a('wilds', 184, 30, PI / 2),
+  i5North: a('puyallup', 296, 86, -PI / 2),
   // ── Gen Ed ──
   kioff: a('gened', 470, -368, 0.3),
   campusQuad: a('gened', 480, -380, 0),
@@ -113,6 +158,7 @@ export const ANCHORS = {
   kebabGate: a('kebab', 40, -410, 0),
   kebabOutpost: a('kebab', 30, -370, 0),
   shrine_kebab: a('kebab', 58, -385, 0),
+  kebabHole: a('kebab', 22, -352, 0),
   kebabPlaza: a('kebab', 40, -470, 0),
   falafelphil: a('kebab', 12, -462, PI / 2),
   spiceQuarter: a('kebab', -50, -490, 0),
@@ -166,7 +212,7 @@ export const CAMPS: { id: string; region: RegionId; x: number; z: number; r: num
   { id: 'ar_2', region: 'arcade', x: 90, z: 530, r: 18, kinds: ['glitchFighter', 'glitchTurret'], n: 5 },
   { id: 'ge_1', region: 'gened', x: 440, z: -410, r: 16, kinds: ['nullMesh', 'glitchTurret'], n: 4 },
   { id: 'ge_2', region: 'gened', x: 540, z: -350, r: 18, kinds: ['nullMesh', 'tenderizer'], n: 4 },
-  { id: 'mid_2', region: 'wilds', x: 250, z: -120, r: 20, kinds: ['tenderizer', 'skewerhound', 'spitter'], n: 5 },
+  { id: 'mid_2', region: 'wilds', x: 170, z: -160, r: 20, kinds: ['tenderizer', 'skewerhound', 'spitter'], n: 5 },
   { id: 'kk_out', region: 'kebab', x: 110, z: -350, r: 18, kinds: ['kebabGuard', 'kebabArcher'], n: 4 },
   { id: 'pu_1', region: 'puyallup', x: 530, z: -10, r: 20, kinds: ['rottenApple', 'codlingDrone'], n: 6 },
   { id: 'pu_2', region: 'puyallup', x: 610, z: 70, r: 20, kinds: ['rottenApple', 'scarecrow'], n: 5 },

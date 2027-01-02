@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ANCHORS, type AnchorId } from '../core/layout';
+import { ANCHORS, realmAt, type AnchorId } from '../core/layout';
 import type { ActorView, AnimName, Combatant, Ctx, DamageMap, HealthClass, HitInfo, HitResult, PlayerApi, StatusInstance } from '../core/types';
 import { abilitiesOf, clearSummons } from './abilities';
 import { Loot } from './loot';
@@ -154,7 +154,7 @@ export class Kenji implements PlayerApi {
       this.setMode(this.saved.mode);
       // interiors are rebuilt on entry, so a save made inside starts at the door
       const far = this.saved.x > 2000;
-      const a = far ? ANCHORS.backroomsPortal : this.saved;
+      const a = far ? ANCHORS[this.saved.x > 7000 ? 'i5South' : 'backroomsPortal'] : this.saved;
       this.teleport(a.x, a.z, far ? 0 : this.saved.yaw);
     });
     ctx.bus.on('save', () => {
@@ -281,13 +281,14 @@ export class Kenji implements PlayerApi {
   /** Back on your trotters at the nearest shrine you have found. Returns its anchor id. */
   respawn(): string {
     let best: AnchorId = 'start', bd = Infinity;
-    const inside = this.pos.x > 2000;
+    const inside = this.pos.x > 2000, here = realmAt(this.pos.x, this.pos.z);
     for (const id of this.saved.shrines) {
       const a = ANCHORS[id as AnchorId];
-      if (!a || (a.x > 2000) !== inside && inside) continue;
+      if (!a || (!inside && realmAt(a.x, a.z) !== here)) continue;
       const d = Math.hypot(a.x - this.pos.x, a.z - this.pos.z);
       if (d < bd) { bd = d; best = id as AnchorId; }
     }
+    if (!inside && bd === Infinity) best = here === 'puyallup' ? 'i5North' : here === 'kebab' ? 'kebabHole' : 'start';
     if (inside) best = this.saved.shrines.includes('shrine_gened') ? 'shrine_gened' : 'start';
     this.restore();
     const a = ANCHORS[best];

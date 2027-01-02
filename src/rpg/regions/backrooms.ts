@@ -3,31 +3,15 @@ import { ANCHORS, ARENAS } from '../core/layout';
 import type { Ctx } from '../core/types';
 import { onTick, windTime } from './kit/anim';
 import { Builder, glow } from './kit/build';
-import { CEIL, CELL, Edge, HALLS, Maze, N, OX, OZ } from './b/maze';
+import { CEIL, CELL, HALLS, Maze, OX, OZ } from './b/maze';
+import { B, Endless, Geo, buildGeos, rooms, type Fitting } from './b/endless';
 import { blob, CHROME, PI, rng, screen, TAU } from './b/common';
 import { defineThings } from './b/things';
 import { label } from './b/art';
 
-const CHUNK = 50, TALL = 10;
-type Surface = 'wall' | 'floor' | 'ceil' | 'panel';
-interface Light { x: number; z: number; k: number; fl: boolean; ph: number }
-
-/** Growable geometry with baked light: bake = (steady, flickering, phase). */
-class Geo {
-  p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; b: number[] = []; i: number[] = [];
-  vert(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, tint: number, bake: readonly [number, number, number]) {
-    this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(u, v); this.c.push(tint, tint, tint); this.b.push(...bake);
-    return this.p.length / 3 - 1;
-  }
-  quad(a: number, b: number, c: number, d: number) { this.i.push(a, b, c, a, c, d); }
-  build() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('bake', new THREE.Float32BufferAttribute(this.b, 3));
-    g.setIndex(this.i); g.computeBoundingSphere();
-    return g;
-  }
-}
+const TALL = 10;
+/** What the far end of every corridor fades into. */
+const MURK: [number, number, number] = [0.05, 0.041, 0.016];
 
 function texture(ctx: Ctx, px: number, metres: number, draw: (c: CanvasRenderingContext2D, n: number) => void): THREE.CanvasTexture {
   const el = document.createElement('canvas');
@@ -46,7 +30,8 @@ function baked(map: THREE.Texture | null, rough: number, gain: number, bump = 0)
     sh.vertexShader = 'attribute vec3 bake; varying vec3 vBake;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBake = bake;');
     sh.fragmentShader = 'uniform float uBt; varying vec3 vBake;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `
       { float q = uBt * 9. + vBake.z * 40.; float f = step(-.25, sin(q) * sin(q * .37 + 1.3) + sin(q * .113) * .7) * (.85 + .15 * sin(q * 7.));
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .955, .78) * (vBake.x + vBake.y * f) * ${gain.toFixed(2)}; }`);
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .955, .78) * (vBake.x + vBake.y * f) * ${gain.toFixed(2)}; }`)
+      .replace('#include <opaque_fragment>', `{ float far = smoothstep(30., 66., length(vViewPosition)); outgoingLight = mix(outgoingLight, vec3(${MURK.map((v) => v.toFixed(4)).join(',')}), far); }\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'backrooms' + gain;
   return m;
@@ -58,136 +43,6 @@ export function buildBackrooms(ctx: Ctx): void {
   const E = ANCHORS.backroomsEntry, X = ANCHORS.backroomsExit, K = ARENAS.backroomsCore;
   if (!maze.connected(E.x, E.z - 2, K.x + 1, K.z + 1) || !maze.connected(K.x + 1, K.z + 1, X.x, X.z + 2)) console.error('[backrooms] maze not connected');
   const r = rng(4711);
-  const hallAt = (i: number, j: number) => (i < 0 || j < 0 || i >= N || j >= N ? '' : HALLS[maze.hall[i + j * N]]?.id ?? '');
-
-  /* ───────── fluorescent panels ───────── */
-  const lights: Light[] = [], grid: Light[][] = Array.from({ length: N * N }, () => []);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const h = hallAt(i, j);
-    if (h === 'core' || ((i + j) % 2 && h !== 'entry' && h !== 'office')) continue;
-    const q = r(), dead = h === 'entry' || h === 'exit' ? 0 : h === 'flood' ? 0.45 : h === 'party' ? 0.5 : 0.16;
-    if (q < dead) { lights.push({ x: OX + (i + 0.5) * CELL, z: OZ + (j + 0.5) * CELL, k: 0, fl: false, ph: 0 }); continue; }
-    const l = { x: OX + (i + 0.5) * CELL, z: OZ + (j + 0.5) * CELL, k: 0.8 + r() * 0.4, fl: q > 0.89 && h !== 'entry', ph: r() };
-    lights.push(l); grid[i + j * N].push(l);
-  }
-  const out: [number, number, number] = [0, 0, 0];
-  const bake = (x: number, y: number, z: number, nx: number, ny: number, nz: number): [number, number, number] => {
-    let s = 0.05, f = 0, p = 0;
-    const px = x + nx * 0.06, pz = z + nz * 0.06, ci = Math.floor((px - OX) / CELL), cj = Math.floor((pz - OZ) / CELL);
-    for (let j = Math.max(0, cj - 2); j <= Math.min(N - 1, cj + 2); j++) for (let i = Math.max(0, ci - 2); i <= Math.min(N - 1, ci + 2); i++) for (const l of grid[i + j * N]) {
-      const dx = l.x - px, dy = CEIL - 0.05 - y, dz = l.z - pz, d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 > 121) continue;
-      const d = Math.sqrt(d2), face = Math.max(0, (dx * nx + dy * ny + dz * nz) / d) * 0.78 + 0.22, down = Math.max(0.1, dy / d);
-      const e = (l.k * face * (0.35 + 0.65 * down) * 5.2) / (d2 + 3.4);
-      if (e < 0.006 || !maze.clear(px, pz, l.x, l.z)) continue;
-      if (l.fl) { f += e; p = l.ph; } else s += e;
-    }
-    // the core bleeds cold light through its doors; kept neutral here
-    out[0] = Math.min(1.25, s); out[1] = Math.min(1, f); out[2] = p;
-    return out;
-  };
-
-  /* ───────── shell ───────── */
-  const geos = new Map<string, Geo>();
-  const geo = (s: Surface, x: number, z: number) => { const k = `${s}|${Math.floor((x - OX) / CHUNK)}|${Math.floor((z - OZ) / CHUNK)}`; let g = geos.get(k); if (!g) geos.set(k, (g = new Geo())); return g; };
-  const stain = (x: number, z: number) => { const a = Math.sin(x * 0.31 + Math.sin(z * 0.23) * 2) * Math.sin(z * 0.27 + Math.sin(x * 0.19) * 2); return 1 - 0.34 * THREE.MathUtils.smoothstep(a, 0.35, 0.9); };
-  const wallNear = (x: number, z: number) => {
-    const i = Math.round((x - OX) / CELL), j = Math.round((z - OZ) / CELL), fi = Math.min(N - 1, Math.max(0, Math.floor((x - OX) / CELL))), fj = Math.min(N - 1, Math.max(0, Math.floor((z - OZ) / CELL)));
-    return (Math.abs(x - OX - i * CELL) < 0.2 && maze.v[i + fj * (N + 1)]) || (Math.abs(z - OZ - j * CELL) < 0.2 && maze.h[fi + j * N]);
-  };
-  const S = 4;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x0 = OX + i * CELL, z0 = OZ + j * CELL, core = hallAt(i, j) === 'core';
-    if (core) continue;
-    for (const top of [false, true]) {
-      const g = geo(top ? 'ceil' : 'floor', x0 + 1, z0 + 1), ids: number[] = [];
-      for (let b = 0; b <= S; b++) for (let a = 0; a <= S; a++) {
-        // sample a little inside so walls do not black out the edge
-        const x = x0 + (a / S) * CELL, z = z0 + (b / S) * CELL, sx = THREE.MathUtils.clamp(x, x0 + 0.14, x0 + CELL - 0.14), sz = THREE.MathUtils.clamp(z, z0 + 0.14, z0 + CELL - 0.14);
-        const e = bake(sx, top ? CEIL : 0, sz, 0, top ? -1 : 1, 0);
-        const ao = wallNear(x, z) ? 0.62 : 1;
-        e[0] = top ? e[0] * 0.25 * ao + 0.13 : e[0] * ao; e[1] *= ao;
-        ids.push(g.vert(x, top ? CEIL : 0, z, 0, top ? -1 : 1, 0, x, z, top ? 0.7 + 0.3 * stain(x + 40, z) : stain(x, z), e));
-      }
-      const w = S + 1;
-      for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) { const q = b * w + a; if (top) g.quad(ids[q], ids[q + 1], ids[q + w + 1], ids[q + w]); else g.quad(ids[q], ids[q + w], ids[q + w + 1], ids[q + 1]); }
-    }
-  }
-  const T = 0.11;
-  /** One face of a wall: from a to b along the wall, lit and papered. */
-  const face = (ax: number, az: number, bx: number, bz: number, nx: number, nz: number, y0: number, y1: number) => {
-    const L = Math.hypot(bx - ax, bz - az), nu = Math.max(1, Math.round(L / 1.25)), ys = y0 > 0 ? [y0, y1] : [0, 0.5, 1.6, y1];
-    const mx = (ax + bx) / 2 + nx, mz = (az + bz) / 2 + nz;
-    if (mx < OX || mz < OZ || mx > OX + N * CELL || mz > OZ + N * CELL) return;
-    const g = geo('wall', mx, mz), ids: number[] = [];
-    for (const y of ys) for (let k = 0; k <= nu; k++) {
-      const t = k / nu, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-      const e = bake(ax + (bx - ax) * THREE.MathUtils.clamp(t, 0.03, 0.97) + nx * 0.02, y, az + (bz - az) * THREE.MathUtils.clamp(t, 0.03, 0.97) + nz * 0.02, nx, 0, nz);
-      const ao = y === 0 ? 0.72 : y >= CEIL ? 0.8 : 1;
-      e[0] *= ao * 1.15; e[1] *= ao;
-      ids.push(g.vert(x, y, z, nx, 0, nz, (x + z) * 1, y, y === 0 ? 0.8 : 1, e));
-    }
-    const w = nu + 1;
-    for (let b = 0; b < ys.length - 1; b++) for (let k = 0; k < nu; k++) { const q = b * w + k; g.quad(ids[q], ids[q + 1], ids[q + w + 1], ids[q + w]); }
-    // skirting board
-    if (y0 === 0) {
-      const ox = nx * 0.014, oz = nz * 0.014, v: number[] = [];
-      for (const y of [0, 0.11]) for (const t of [0, 1]) { const x = ax + (bx - ax) * t + ox, z = az + (bz - az) * t + oz, e = bake(x + nx * 0.02, y, z + nz * 0.02, nx, 0, nz); v.push(g.vert(x, y, z, nx, 0, nz, 0.5, 0.5, 0.62, e)); }
-      g.quad(v[0], v[1], v[3], v[2]);
-    }
-  };
-  /** Solid stretch of wall between two points on a grid line; caps where it ends in the open. */
-  const slab = (vert: boolean, line: number, a: number, b: number, y0: number) => {
-    const y1 = CEIL;
-    if (vert) {
-      const x = OX + line * CELL;
-      face(x + T, b, x + T, a, 1, 0, y0, y1); face(x - T, a, x - T, b, -1, 0, y0, y1);
-      if (y0 === 0) { face(x - T, b, x + T, b, 0, 1, y0, y1); face(x + T, a, x - T, a, 0, -1, y0, y1); }
-      ph.addBox(x, (a + b) / 2, T, (b - a) / 2, 0, y0 ? y0 : -0.5, 3.2);
-    } else {
-      const z = OZ + line * CELL;
-      face(a, z + T, b, z + T, 0, 1, y0, y1); face(b, z - T, a, z - T, 0, -1, y0, y1);
-      if (y0 === 0) { face(b, z + T, b, z - T, 1, 0, y0, y1); face(a, z - T, a, z + T, -1, 0, y0, y1); }
-      ph.addBox((a + b) / 2, z, (b - a) / 2, T, 0, y0 ? y0 : -0.5, 3.2);
-    }
-    if (y0) { const g = geo('wall', vert ? OX + line * CELL : a, vert ? a : OZ + line * CELL), c = OX + line * CELL, d = OZ + line * CELL, e: [number, number, number] = [0.3, 0, 0]; const p = vert ? [[c - T, a], [c - T, b], [c + T, b], [c + T, a]] : [[a, d - T], [a, d + T], [b, d + T], [b, d - T]]; const q = p.map(([x, z]) => g.vert(x, y0, z, 0, -1, 0, x, z, 0.8, e)); g.quad(q[0], q[3], q[2], q[1]); }
-  };
-  const DW = 1.15, DH = 2.35;
-  const line = (vert: boolean, n: number, get: (k: number) => number) => {
-    let start = -1;
-    const o = vert ? OZ : OX;
-    for (let k = 0; k <= N; k++) {
-      const e = k < N ? get(k) : Edge.open;
-      if (e === Edge.wall) { if (start < 0) start = o + k * CELL - T; continue; }
-      if (e === Edge.door) {
-        const m = o + (k + 0.5) * CELL;
-        if (start < 0) start = o + k * CELL - T;
-        slab(vert, n, start, m - DW, 0); slab(vert, n, m - DW, m + DW, DH);
-        start = m + DW;
-        continue;
-      }
-      if (start >= 0) { slab(vert, n, start, o + k * CELL + T, 0); start = -1; }
-    }
-    if (start >= 0) slab(vert, n, start, o + N * CELL + T, 0);
-  };
-  for (let i = 0; i <= N; i++) line(true, i, (j) => (i === 0 || i === N ? Edge.wall : maze.v[i + j * (N + 1)]));
-  for (let j = 0; j <= N; j++) line(false, j, (i) => (j === 0 || j === N ? Edge.wall : maze.h[i + j * N]));
-  // pillars
-  const hall = HALLS.find((h) => h.id === 'pillars')!;
-  for (let j = hall.j0 + 1; j <= hall.j1; j++) for (let i = hall.i0 + 1; i <= hall.i1; i++) {
-    const x = OX + i * CELL, z = OZ + j * CELL, q = 0.42;
-    face(x - q, z + q, x + q, z + q, 0, 1, 0, CEIL); face(x + q, z + q, x + q, z - q, 1, 0, 0, CEIL); face(x + q, z - q, x - q, z - q, 0, -1, 0, CEIL); face(x - q, z - q, x - q, z + q, -1, 0, 0, CEIL);
-    ph.addBox(x, z, q, q, 0, -0.5, 3.2);
-  }
-  // fittings: lit, dead and dying panels
-  for (const l of lights) {
-    const g = geo('panel', l.x, l.z), w = 0.6, d = 0.3, y = CEIL - 0.02, e: [number, number, number] = l.k ? (l.fl ? [0.1, 3.4, l.ph] : [3.4 * l.k, 0, 0]) : [0.05, 0, 0];
-    const q = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([a, b]) => g.vert(l.x + a, y, l.z + b, 0, -1, 0, a + 0.6, b + 0.3, 1, e));
-    g.quad(q[0], q[1], q[2], q[3]);
-    const f = [[-w - 0.05, -d - 0.05], [w + 0.05, -d - 0.05], [w + 0.05, d + 0.05], [-w - 0.05, d + 0.05]].map(([a, b]) => g.vert(l.x + a, y + 0.01, l.z + b, 0, -1, 0, 0.02, 0.02, 0.55, [0.35, 0, 0]));
-    g.quad(f[0], f[1], f[2], f[3]);
-  }
-
   const speck = (c: CanvasRenderingContext2D, n: number, k: number, cols: string[], s: number) => { for (let i = 0; i < k; i++) { c.fillStyle = cols[i % cols.length]; c.fillRect(r() * n, r() * n, s * (0.5 + r()), s * (0.5 + r())); } };
   const paper = texture(ctx, 512, 1, (c, n) => {
     c.fillStyle = '#d6bd66'; c.fillRect(0, 0, n, n);
@@ -202,19 +57,19 @@ export function buildBackrooms(ctx: Ctx): void {
     c.fillStyle = '#cfc59c'; c.fillRect(0, 0, n, n); speck(c, n, 5200, ['rgba(70,60,34,.34)', 'rgba(255,252,226,.2)', 'rgba(110,98,60,.24)'], 3);
     for (const k of [0, n / 2]) for (const v of [true, false]) { c.fillStyle = '#e6dfc0'; if (v) c.fillRect(k - 5, 0, 10, n); else c.fillRect(0, k - 5, n, 10); c.fillStyle = 'rgba(60,50,20,.5)'; for (const o of [-6, 5]) if (v) c.fillRect(k + o, 0, 1.5, n); else c.fillRect(0, k + o, n, 1.5); }
   });
-  const mats: Record<Surface, THREE.Material> = { wall: baked(paper, 0.72, 1, 1.2), floor: baked(rug, 0.96, 1.15, 2.5), ceil: baked(tiles, 0.9, 1.05, 1.5), panel: baked(null, 0.4, 1) };
-  const chunks: { m: THREE.Mesh; c: THREE.Vector3; r: number }[] = [];
-  for (const [k, g] of geos) {
-    const s = k.split('|')[0] as Surface, m = new THREE.Mesh(g.build(), mats[s]);
-    m.name = `backrooms:${s}`; m.receiveShadow = s !== 'panel'; m.matrixAutoUpdate = false;
-    group.add(m);
-    const b = m.geometry.boundingSphere!;
-    chunks.push({ m, c: b.center.clone(), r: b.radius });
-  }
+  const mats = [baked(paper, 0.72, 1, 1.2), baked(rug, 0.96, 1.15, 2.5), baked(tiles, 0.9, 1.05, 1.5), baked(null, 0.4, 1)];
+  const all = (rooms.now = new Endless(ctx, group, maze, mats));
+  all.buildFixed();
+  // beyond the lights there is only murk
+  const murk = new THREE.Mesh(new THREE.SphereGeometry(78, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(...MURK), side: THREE.BackSide, fog: false }));
+  murk.name = 'backrooms:murk'; murk.frustumCulled = false; murk.renderOrder = -5;
+  group.add(murk);
   // ceilings keep the camera in
-  const cx0 = OX + 16 * CELL, cx1 = OX + 24 * CELL, cz0 = OZ + 6 * CELL, cz1 = OZ + 14 * CELL, far = OX + N * CELL, farZ = OZ + N * CELL;
+  const cx0 = OX + 16 * CELL, cx1 = OX + 24 * CELL, cz0 = OZ + 6 * CELL, cz1 = OZ + 14 * CELL;
   const lid = (x0: number, z0: number, x1: number, z1: number, y: number) => ph.addBox((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y, y + 0.5);
-  lid(OX, OZ, far, cz0, CEIL); lid(OX, cz1, far, farZ, CEIL); lid(OX, cz0, cx0, cz1, CEIL); lid(cx1, cz0, far, cz1, CEIL); lid(cx0, cz0, cx1, cz1, TALL);
+  lid(cx0, cz0, cx1, cz1, TALL);
+  // the core sits inside larger blocks: roof the rest of those
+  for (const [x0, z0, x1, z1] of coreRim()) lid(x0, z0, x1, z1, CEIL);
   for (const [x, z, hx, hz] of [[cx0, (cz0 + cz1) / 2, 0.2, 20], [cx1, (cz0 + cz1) / 2, 0.2, 20], [(cx0 + cx1) / 2, cz0, 20, 0.2], [(cx0 + cx1) / 2, cz1, 20, 0.2]]) ph.addBox(x, z, hx, hz, 0, CEIL, TALL + 0.5);
 
   /* ───────── the Wireframe's core ───────── */
@@ -241,7 +96,7 @@ export function buildBackrooms(ctx: Ctx): void {
   const e = 0.12;
   plane([[cx0 + e, CEIL, cz1], [cx0 + e, CEIL, cz0], [cx0 + e, TALL, cz0], [cx0 + e, TALL, cz1]], [1, 0, 0]); plane([[cx1 - e, CEIL, cz0], [cx1 - e, CEIL, cz1], [cx1 - e, TALL, cz1], [cx1 - e, TALL, cz0]], [-1, 0, 0]);
   plane([[cx0, CEIL, cz0 + e], [cx1, CEIL, cz0 + e], [cx1, TALL, cz0 + e], [cx0, TALL, cz0 + e]], [0, 0, 1]); plane([[cx1, CEIL, cz1 - e], [cx0, CEIL, cz1 - e], [cx0, TALL, cz1 - e], [cx1, TALL, cz1 - e]], [0, 0, -1]);
-  const core = new THREE.Mesh(shell.build(), voidMat);
+  const core = new THREE.Mesh(buildGeos([shell]), voidMat);
   core.name = 'backrooms:core';
   group.add(core);
   const wires: THREE.LineSegments[] = [];
@@ -249,7 +104,7 @@ export function buildBackrooms(ctx: Ctx): void {
   const heart = wire(new THREE.IcosahedronGeometry(2.1, 1), K.x, 7, K.z, 0x38d8ff, 2.4), inner = wire(new THREE.OctahedronGeometry(1.1), K.x, 7, K.z, 0xff3fb0, 2.4);
   for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; wire([new THREE.BoxGeometry(1, 1, 1), new THREE.TorusGeometry(0.7, 0.25, 6, 10), new THREE.ConeGeometry(0.7, 1.3, 5), new THREE.SphereGeometry(0.7, 8, 6)][i % 4], K.x + Math.sin(a) * 13, 5.6 + (i % 3) * 0.9, K.z + Math.cos(a) * 13, i % 2 ? 0x38d8ff : 0xffd34a, 1.3); }
   onTick(ctx, 'backrooms', (dt, t) => { wires.forEach((w, i) => { w.rotation.y += dt * (i % 2 ? 0.5 : -0.35); w.rotation.x += dt * 0.2; }); heart.scale.setScalar(1 + 0.06 * Math.sin(t * 2.2)); inner.scale.setScalar(1 + 0.12 * Math.sin(t * 4.4)); }, { x: K.x, z: K.z, r: 60 });
-  onTick(ctx, 'backrooms', () => { const p = ctx.camera.position; for (const q of chunks) q.m.visible = Math.hypot(p.x - q.c.x, p.z - q.c.z) < q.r + 75; core.visible = Math.hypot(p.x - K.x, p.z - K.z) < 90; for (const w of wires) w.visible = core.visible; });
+  onTick(ctx, 'backrooms', () => { const p = ctx.camera.position; murk.position.set(p.x, 1.5, p.z); core.visible = Math.hypot(p.x - K.x, p.z - K.z) < 90; for (const w of wires) w.visible = core.visible; });
 
   /* ───────── furniture of a place nobody furnished ───────── */
   const b = new Builder(ctx, 'backrooms');
@@ -270,10 +125,10 @@ export function buildBackrooms(ctx: Ctx): void {
     b.box(glow(ctx, 0x7fe06a, 2, 2), 0.33, 1.4, 0.425, 0.1, 0.035, 0.01, { bevel: 0 });
   }, { w: 0.95, h: 1.95, d: 0.8 });
   const vending = (x: number, z: number, yaw: number) => at(x, z, yaw, () => { b.prop('vending', 0, 0, 0); b.sign({ x: 0, y: 1.72, z: 0.4, w: 0.88, h: 0.16, res: 360, text: 'ALMOND WATER', bg: '#7a4a1c', fg: '#fff3d0', board: false, lit: true }); });
-  const door = (x: number, z: number, yaw: number, tint: number, o: { lie?: boolean; sign?: string } = {}) => at(x, z, yaw, () => {
+  const door = (x: number, z: number, yaw: number, tint: number, o: { lie?: boolean; sign?: string } = {}, loose = false) => (loose ? (f: () => void) => f() : (f: () => void) => at(x, z, yaw, f))(() => {
     for (const s of [-1, 1]) b.box('paint', s * 0.53, 0, 0, 0.1, 2.15, 0.16, { tint: 0xe8ddb4 }); b.box('paint', 0, 2.1, 0, 1.16, 0.1, 0.16, { tint: 0xe8ddb4 }); b.box('paint', 0, 0.01, 0, 0.95, 2.08, 0.05, { tint, grain: 'y' });
     for (const y of [0.25, 1.2]) for (const s of [-1, 1]) for (const f of [-1, 1]) b.box('paint', s * 0.21, y, f * 0.03, 0.3, 0.72, 0.015, { tint }); for (const s of [-1, 1]) b.ball(CHROME, 0.38, 1, s * 0.07, 0.035, { tint: 0xd8b25a });
-    b.solidBox(0, 0, 0, 1.16, 2.2, 0.16);
+    if (!loose) b.solidBox(0, 0, 0, 1.16, 2.2, 0.16);
     if (o.sign) b.sign({ x: 0, y: 1.5, z: 0.035, w: 0.5, h: 0.2, res: 400, text: o.sign, bg: '#efe6c4', fg: '#4a3a18', board: false });
   });
   // the way out
@@ -320,25 +175,37 @@ export function buildBackrooms(ctx: Ctx): void {
   }, null);
   at(ox, oz, 0, () => { for (let i = 0; i < 12; i++) { const x = (i % 4) * 5 - 7.5, z = Math.floor(i / 4) * 5 - 5; b.local(x, 0, z, 0, () => { b.prop('cubicle', 0, 0, 0); b.solidBox(0, 0, -0.75, 2.3, 1.45, 0.75); b.solidBox(-1.12, 0, -0.1, 0.1, 1.45, 2); screen(b, 0.1, 1.02, -0.665, 0.34, 0.26, i === 5 ? 21 : 40 + i); if (i % 3) b.prop('chair', 0.1, 0, 0.1, { yaw: PI + b.rnd(-0.7, 0.7), solid: 'soft' }); }); } b.sign({ x: 0, y: 1.9, z: -oz + OZ + O.j0 * CELL + 0.16, w: 4.5, h: 0.55, text: 'DAYS SINCE LAST EXIT: 9,731', bg: '#efe6c4', fg: '#5a4418', board: false }); });
 
-  // scattered oddities in ordinary cells
-  const free: [number, number][] = [];
-  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) if (maze.hall[i + j * N] < 0 && Math.hypot(i - 19.5, j - 27) > 2.5) free.push([i, j]);
-  const wallOf = (i: number, j: number): number | null => (maze.h[i + j * N] === 1 ? 0 : maze.v[i + j * (N + 1)] === 1 ? PI / 2 : maze.h[i + (j + 1) * N] === 1 ? PI : maze.v[i + 1 + j * (N + 1)] === 1 ? -PI / 2 : null);
-  const cell = () => free.splice(Math.floor(r() * free.length), 1)[0];
-  const against = (fn: (i: number) => void, i: number, off: number) => { for (let t = 0; t < 30; t++) { const c = cell(), y = wallOf(c[0], c[1]); if (y === null) continue; const x = OX + (c[0] + 0.5) * CELL, z = OZ + (c[1] + 0.5) * CELL; at(x - Math.sin(y) * (2.39 - off), z - Math.cos(y) * (2.39 - off), y, () => fn(i)); return; } };
-  for (let i = 0; i < 7; i++) against(() => { b.prop('vending', 0, 0, 0); b.sign({ x: 0, y: 1.72, z: 0.4, w: 0.88, h: 0.16, res: 360, text: 'ALMOND WATER', bg: '#7a4a1c', fg: '#fff3d0', board: false, lit: true }); b.light(0, 1.6, 1.1, { color: 0xffe8b0, intensity: 7, dist: 6, always: true }); }, i, 0.42);
   vending(E.x + 9.4, E.z - 4, -PI / 2);
-  for (let i = 0; i < 16; i++) { const c = cell(), a = r() * TAU; at(OX + (c[0] + 0.5) * CELL, OZ + (c[1] + 0.5) * CELL, a, () => { if (i % 4 === 3) { b.prop('chair', 0, 0, 0); b.prop('chair', 0.03, 0.47, 0.02, { yaw: 0.5, solid: false }); b.prop('chair', -0.02, 0.94, 0, { yaw: 1.3, solid: false }); } else b.prop('chair', 0, 0, 0, { yaw: 0, rz: i % 5 === 1 ? 1.5 : 0 }); }); }
-  const notes = ['DO NOT\nRUN', 'ROOM 2\n← → ↑ ↓', 'THE HUM\nIS NORMAL', 'KIOFF WAS HERE\n(by accident)', 'WET CARPET\nAPPROX. ALWAYS', 'A.B.H. ate\nthe doughnut', 'You are here.\nSorry.', 'IT HEARS\nWASD'];
-  notes.forEach((t, i) => against(() => b.sign({ x: 0, y: 1.35, z: -0.07, w: 0.62, h: 0.46, res: 320, rz: b.rnd(-0.06, 0.06), text: t, bg: '#f2ecd6', fg: '#3c3216', font: '"Comic Sans MS", "Segoe Print", cursive', board: false }), i, 0.05));
-  for (let i = 0; i < 9; i++) against(() => { b.box('paint', 0, 0, -0.06, 0.95, 2.08, 0.05, { tint: [0x8a5a34, 0x6f6a48, 0x4f6a78][i % 3], grain: 'y' }); for (const s of [-1, 1]) b.box('paint', s * 0.53, 0, -0.05, 0.1, 2.15, 0.1, { tint: 0xe8ddb4 }); b.box('paint', 0, 2.1, -0.05, 1.16, 0.1, 0.1, { tint: 0xe8ddb4 }); b.ball(CHROME, i % 4 === 1 ? 0 : 0.38, i % 4 === 1 ? 1.8 : 1, 0, 0.035, { tint: 0xd8b25a }); if (i % 3 === 2) b.sign({ x: 0, y: 1.5, z: -0.045, w: 0.5, h: 0.16, res: 400, text: ['STAFF ONLY', 'NOT A DOOR', 'PULL (LOL)'][Math.floor(i / 3)], bg: '#efe6c4', fg: '#4a3a18', board: false }); }, i, 0);
-  for (let i = 0; i < 4; i++) { const c = cell(); door(OX + (c[0] + 0.5) * CELL, OZ + (c[1] + 0.5) * CELL, r() * 3, [0x8a5a34, 0xb03a2e, 0x4f6a78, 0xe8ddb4][i], { sign: ['ALLEN', 'MAYBE', 'NO', 'DOOR'][i] }); }
-  for (let i = 0; i < 8; i++) against(() => { for (let k = 0; k < 1 + (i % 3); k++) { b.box('metal', k * 0.5, 0, 0.3, 0.46, 1.32, 0.6, { tint: 0x8c8a6c, solid: true, bevel: 0.01 }); for (let y = 0; y < 4; y++) { b.box('metal', k * 0.5, 0.04 + y * 0.32, 0.61, 0.42, 0.3, 0.015, { tint: 0x9c9a7a }); b.box(CHROME, k * 0.5, 0.22 + y * 0.32, 0.63, 0.12, 0.02, 0.02, { tint: 0xc8c8c0 }); } } }, i, 0);
-  for (let i = 0; i < 10; i++) { const c = cell(); at(OX + (c[0] + r()) * CELL, OZ + (c[1] + r()) * CELL, 0, () => b.noShadow(() => blob(b, { id: 'plain', roughness: 0.12 }, 0, 0.004, 0, 0.7 + r() * 0.9, 0.006, 0x4a3f20, i))); }
-  { const c = cell(); at(OX + (c[0] + 0.5) * CELL, OZ + (c[1] + 0.5) * CELL, 1, () => { b.prop('trolley', 0, 0, 0); }); }
-  { const c = cell(); at(OX + (c[0] + 0.5) * CELL, OZ + (c[1] + 0.5) * CELL, 1, () => { b.prop('ladder', 0, 0, 0, { rx: -0.12 }); b.box('plain', 0, 2.985, -0.3, 1.1, 0.02, 1.1, { tint: 0x080806 }); }); }
+  // oddities of ordinary rooms: made once out of sight, copied into the endless part as it builds itself
+  const fits: (Omit<Fitting, 'make'> & { g: THREE.Group })[] = [];
+  const fit = (w: number, d: number, h: number, wall: boolean, rate: number, fn: () => void, solid = true) => { const g = b.moving(E.x, -60, E.z, 0, fn); fits.push({ w, d, h, wall, rate, solid, g }); };
+  const paper2 = (t: string, x: number, y: number, z: number, w = 0.62, h = 0.46) => b.sign({ x, y, z, w, h, res: 320, rz: b.rnd(-0.06, 0.06), text: t, bg: '#f2ecd6', fg: '#3c3216', font: '"Comic Sans MS", "Segoe Print", cursive', board: false });
+  fit(0.95, 0.8, 1.95, true, 0.8, () => { b.prop('vending', 0, 0, 0); b.sign({ x: 0, y: 1.72, z: 0.4, w: 0.88, h: 0.16, res: 360, text: 'ALMOND WATER', bg: '#7a4a1c', fg: '#fff3d0', board: false, lit: true }); });
+  fit(0.5, 0.5, 0.9, false, 2, () => b.prop('chair', 0, 0, 0));
+  fit(0.5, 0.9, 0.5, false, 1, () => b.prop('chair', 0, 0.02, 0, { rx: -1.5 }));
+  fit(0.55, 0.55, 1.9, false, 0.7, () => { b.prop('chair', 0, 0, 0); b.prop('chair', 0.03, 0.47, 0.02, { yaw: 0.5 }); b.prop('chair', -0.02, 0.94, 0, { yaw: 1.3 }); });
+  for (const t of ['DO NOT\nRUN', 'ROOM 2\n← → ↑ ↓', 'THE HUM\nIS NORMAL', 'KIOFF WAS HERE\n(by accident)', 'WET CARPET\nAPPROX. ALWAYS', 'A.B.H. ate\nthe doughnut', 'You are here.\nSorry.', 'IT HEARS\nWASD', 'THIS WALL WAS\nNOT HERE\nBEFORE', 'DON\'T LOOK\nBACK. IT MOVES\nIF YOU DO', 'IF YOU READ\nTHIS TWICE\nIT MOVED YOU', 'DAY 2,211\nSTILL NO\nSANDWICH']) fit(0.6, 0.02, 2, true, 0.45, () => paper2(t, 0, 1.35, 0.02), false);
+  [0x8a5a34, 0x6f6a48, 0x4f6a78].forEach((tint, i) => fit(1.16, 0.06, 2.2, true, 0.6, () => {
+    b.box('paint', 0, 0, 0.02, 0.95, 2.08, 0.05, { tint, grain: 'y' }); for (const q of [-1, 1]) b.box('paint', q * 0.53, 0, 0.03, 0.1, 2.15, 0.1, { tint: 0xe8ddb4 }); b.box('paint', 0, 2.1, 0.03, 1.16, 0.1, 0.1, { tint: 0xe8ddb4 }); b.ball(CHROME, i === 1 ? 0 : 0.38, i === 1 ? 1.8 : 1, 0.08, 0.035, { tint: 0xd8b25a });
+    b.sign({ x: 0, y: 1.5, z: 0.055, w: 0.5, h: 0.16, res: 400, text: ['STAFF ONLY', 'NOT A DOOR', 'PULL (LOL)'][i], bg: '#efe6c4', fg: '#4a3a18', board: false });
+  }, false));
+  for (const [tint, t] of [[0x8a5a34, 'ALLEN'], [0xb03a2e, 'MAYBE'], [0x4f6a78, 'NO'], [0xe8ddb4, 'DOOR']] as [number, string][]) fit(1.16, 0.16, 2.2, false, 0.4, () => door(0, 0, 0, tint, { sign: t }, true));
+  for (const n of [1, 2, 3]) fit(0.48 * n, 0.62, 1.32, true, 0.6, () => { for (let k = 0; k < n; k++) { const x = (k - (n - 1) / 2) * 0.48; b.box('metal', x, 0, 0, 0.46, 1.32, 0.6, { tint: 0x8c8a6c, bevel: 0.01 }); for (let y = 0; y < 4; y++) { b.box('metal', x, 0.04 + y * 0.32, 0.31, 0.42, 0.3, 0.015, { tint: 0x9c9a7a }); b.box(CHROME, x, 0.22 + y * 0.32, 0.33, 0.12, 0.02, 0.02, { tint: 0xc8c8c0 }); } } });
+  for (const i of [1, 4, 7]) fit(1, 1, 0.1, false, 0.7, () => blob(b, { id: 'plain', roughness: 0.12 }, 0, 0.004, 0, 0.8 + (i % 3) * 0.4, 0.006, 0x4a3f20, i), false);
+  fit(0.8, 1.1, 1, false, 0.3, () => b.prop('trolley', 0, 0, 0));
+  fit(0.6, 0.9, 2.9, false, 0.35, () => { b.prop('ladder', 0, 0, 0, { rx: -0.12 }); b.box('plain', 0, 2.985, -0.3, 1.1, 0.01, 1.1, { tint: 0x080806 }); });
+  fit(2.3, 1.2, 1.45, false, 0.35, () => b.prop('cubicle', 0, 0, 0.5));
+  // four walls' worth of nothing: a window on to more wallpaper
+  fit(1.3, 0.05, 2, true, 0.4, () => { b.box(glow(ctx, 0xfff3c8, 1.1, 1.1, 0xf8e8b0), 0, 1, 0.01, 1.2, 0.9, 0.02, { bevel: 0 }); for (const x of [-0.6, 0, 0.6]) b.box('paint', x, 0.96, 0.03, 0.06, 0.98, 0.05, { tint: 0xe8ddb4 }); for (const y of [0.95, 1.9]) b.box('paint', 0, y, 0.03, 1.3, 0.06, 0.07, { tint: 0xe8ddb4 }); }, false);
   b.finish();
+  for (const f of fits) f.g.parent!.visible = false;
+  all.fittings = fits.map(({ g, ...f }) => ({ ...f, make: () => { const c = g.clone(); return c; } }));
   void label;
+}
+/** The parts of the core's blocks that are ordinary corridor. */
+function coreRim(): [number, number, number, number][] {
+  const c = HALLS[0], x0 = OX + c.i0 * CELL, x1 = OX + (c.i1 + 1) * CELL, z0 = OZ + c.j0 * CELL, z1 = OZ + (c.j1 + 1) * CELL, S = B * CELL;
+  return [[x0, OZ + Math.floor((z0 - OZ) / S) * S, x1, z0], [x0, z1, x1, OZ + Math.ceil((z1 - OZ) / S) * S]];
 }
 /** Worn mat in front of a door. */
 function decalMat(b: Builder, x: number, z: number, w: number, d: number) { b.box('carpet', x, 0, z, w, 0.02, d, { tint: 0x6a6a58 }); }

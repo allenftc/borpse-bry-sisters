@@ -323,10 +323,13 @@ export function tickCine(dt: number) {
     else if (i.rawPressed('interact') || i.rawPressed('light')) skipOne = true;
   }
 }
+/** Something other than the player or a cutscene holds the camera (the truck). */
+let held: ((c: THREE.PerspectiveCamera) => void) | null = null;
+export const holdCamera = (fn: typeof held) => { held = fn; };
 /** Cutscene framing, after the player's own camera. */
 export function lateCine() {
   const c = G.ctx.camera;
-  if (!cam) return;
+  if (!cam) { held?.(c); return; }
   {
     const f = THREE.MathUtils.smootherstep(cam.t / cam.d, 0, 1);
     P.lerpVectors(cam.a, cam.b, f);

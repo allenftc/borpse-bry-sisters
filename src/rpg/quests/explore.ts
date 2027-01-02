@@ -1,5 +1,6 @@
 /** Things to find and pastimes: shrines and fast travel, pages, chests, golden truffles, the garden, pies, fishing and road encounters. */
 import * as THREE from 'three';
+import { barred } from './realms';
 import { ANCHORS, type AnchorId } from '../core/layout';
 import type { ActorView, RegionId } from '../core/types';
 import { alive, spawnGroup, type Group } from './bridge';
@@ -22,7 +23,7 @@ export const shrineList = (): ShrineView[] => SHRINES.map(([id, name, region]) =
 export function travelTo(id: string): boolean {
   const { ctx } = G;
   const s = SHRINES.find((x) => x[0] === id);
-  const why = !s || !found(id) ? 'You have not lit that shrine' : G.event ? 'Not in the middle of this' : ctx.enemies.boss ? 'Not during a boss fight' : ctx.quests.wanted > 0 ? 'Not while wanted' : ctx.player.pos.x > 2000 ? 'No signal in the yellow rooms' : G.busy ? 'Finish the conversation first' : '';
+  const why = !s || !found(id) ? 'You have not lit that shrine' : G.event ? 'Not in the middle of this' : ctx.enemies.boss ? 'Not during a boss fight' : ctx.quests.wanted > 0 ? 'Not while wanted' : G.busy ? 'Finish the conversation first' : barred(ANCHORS[s[0]].x, ANCHORS[s[0]].z);
   if (why) { ctx.ui.toast('Cannot travel', why, '⛩️'); return false; }
   const a = ANCHORS[s![0]];
   void (async () => {
@@ -199,7 +200,7 @@ function buildGames(): Game[] {
 let nextEnc = 240, enc: { tag: string; at: THREE.Vector3; views: ActorView[]; off: (() => void) | null; life: number; pay: () => void; label: string } | null = null;
 const AMBUSH: Record<RegionId, Group> = {
   farm: [['grillbot', 3]], folkvalley: [['boar', 2], ['mushling', 2]], troutlake: [['guppyling', 4]], puyallup: [['rottenApple', 4], ['codlingDrone', 2]], kebab: [['skewerhound', 3]],
-  arcade: [['glitchFighter', 3]], gened: [['nullMesh', 3]], backrooms: [['hallCrawler', 3]], wilds: [['skewerhound', 2], ['bomber', 1], ['grillbot', 2]],
+  arcade: [['glitchFighter', 3]], gened: [['nullMesh', 3]], backrooms: [['hallCrawler', 3]], i5: [['grillbot', 2]], war: [['grillbot', 2]], wilds: [['skewerhound', 2], ['bomber', 1], ['grillbot', 2]],
 };
 function endEncounter(won: boolean) {
   if (!enc) return;
@@ -257,7 +258,7 @@ function tickEncounter(dt: number) {
     return;
   }
   const { ctx } = G, r = ctx.world.region;
-  if (G.event || G.busy || ctx.enemies.boss || !questDone('q1_bacon') || r === 'farm' || r === 'backrooms' || ctx.quests.wanted > 0) return;
+  if (G.event || G.busy || ctx.enemies.boss || !questDone('q1_bacon') || r === 'farm' || r === 'backrooms' || r === 'i5' || r === 'war' || ctx.quests.wanted > 0) return;
   nextEnc -= dt;
   if (nextEnc <= 0) { nextEnc = 200 + Math.random() * 200; startEncounter(); }
 }

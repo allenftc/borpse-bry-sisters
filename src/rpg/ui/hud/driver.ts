@@ -1,7 +1,7 @@
 import { ABILITY_GUIDE } from '../../combat/guide';
 import type { GfxExtra } from '../../world/gfx';
 import * as THREE from 'three';
-import { REGIONS } from '../../core/layout';
+import { REGIONS, realmAt } from '../../core/layout';
 import type { Combatant, Ctx, Enemy, MenuId, StatusInstance } from '../../core/types';
 import { DMG_COLOR, glyphHtml, iconSvg, isIcon, type IconName } from '../icons';
 import { mapArt, toMap, MAP_PX } from '../mapArt';
@@ -114,7 +114,7 @@ export class HudDriver {
   private bloom = 0;
   private lowFlash = 0;
   private remPx = 16;
-  private miniDrawn = -1;
+  private miniDrawn: HTMLCanvasElement | null = null;
 
   init(c: Ctx) {
     this.c = c;
@@ -176,7 +176,7 @@ export class HudDriver {
     this.bars.clear();
     for (const [id, v] of this.pendingBars) this.setBar(id, v);
     this.abilSig = this.questSig = '';
-    this.miniDrawn = -1;
+    this.miniDrawn = null;
   }
   unmount() { this.root = null; }
 
@@ -626,11 +626,12 @@ export class HudDriver {
     const R = this.width(h.mini.el) / 2;
     const range = 75;
     const k = R / range; // px per metre
-    if (mapArt.ready && this.miniDrawn !== mapArt.version) {
-      this.miniDrawn = mapArt.version;
+    const sheet = mapArt.ready ? mapArt.sheet(realmAt(p.x, p.z)) : null;
+    if (sheet && this.miniDrawn !== sheet) {
+      this.miniDrawn = sheet;
       const cv = document.createElement('canvas');
       cv.width = cv.height = MAP_PX;
-      cv.getContext('2d')!.drawImage(mapArt.canvas!, 0, 0);
+      cv.getContext('2d')!.drawImage(sheet, 0, 0);
       h.minirot.el.replaceChildren(cv);
     }
     const s = (1600 * k) / MAP_PX;
@@ -681,7 +682,7 @@ export const clock = (h: number) => {
   return `${H % 12 || 12}:${String(m).padStart(2, '0')} ${H < 12 ? 'am' : 'pm'}`;
 };
 export const markIcon = (k: string): IconName => (/ready|turnin/.test(k) ? 'ready' : /quest|avail/.test(k) ? 'quest' : /shop|trade/.test(k) ? 'shop' : /craft|lab/.test(k) ? 'craft' : /bount/.test(k) ? 'bounty' : /boss/.test(k) ? 'boss' : /raid|event/.test(k) ? 'skull' : /garden/.test(k) ? 'truffle' : /place/.test(k) ? 'pin' : /shrine/.test(k) ? 'shrine' : /camp|enemy/.test(k) ? 'enemy' : 'npc');
-export const regionIcon = (r: string): IconName => (({ farm: 'home', kebab: 'boss', gened: 'handbook', arcade: 'play', troutlake: 'cold', folkvalley: 'curl', puyallup: 'heart', backrooms: 'eye' }) as Record<string, IconName>)[r] ?? 'pin';
+export const regionIcon = (r: string): IconName => (({ farm: 'home', kebab: 'boss', gened: 'handbook', arcade: 'play', troutlake: 'cold', folkvalley: 'curl', puyallup: 'heart', backrooms: 'eye', i5: 'travel', war: 'handbook' }) as Record<string, IconName>)[r] ?? 'pin';
 /** 0..1 towards the next level; the player system may expose a helper, otherwise found by asking playerLevel() (cached). */
 export function levelFrac(c: Ctx): number {
   const p = c.player as typeof c.player & PlayerExtra;

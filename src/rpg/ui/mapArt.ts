@@ -1,4 +1,4 @@
-import { LAKE, REGIONS, RIVER, ROADS, WORLD_HALF } from '../core/layout';
+import { LAKE, REGIONS, RIDGES, RIVER, ROADS, WORLD_HALF, realmAt, realmOf, ridgeDist, type Realm } from '../core/layout';
 import type { Ctx, RegionId } from '../core/types';
 
 /** Map picture: real terrain heights, water and colliders printed onto butcher paper. Drawn a slice per frame. */
@@ -11,7 +11,7 @@ export const fromMap = (v: number) => (v / MAP_PX) * WORLD_HALF * 2 - WORLD_HALF
 
 const TINT: Record<RegionId, [number, number, number]> = {
   farm: [158, 164, 92], folkvalley: [92, 116, 74], troutlake: [132, 158, 110], arcade: [172, 160, 134], gened: [156, 168, 124],
-  kebab: [218, 184, 124], puyallup: [150, 168, 82], backrooms: [200, 186, 110], wilds: [146, 154, 102],
+  kebab: [218, 184, 124], puyallup: [150, 168, 82], backrooms: [200, 186, 110], i5: [150, 150, 150], war: [170, 160, 130], wilds: [146, 154, 102],
 };
 interface Coll { kind: string; x: number; z: number; r: number; hx: number; hz: number; yaw: number; y0: number; y1: number; soft: boolean }
 
@@ -61,6 +61,39 @@ class MapArt {
       }
     }
   }
+  /** The picture of one place only: everything past its ridges is bare paper. */
+  sheet(realm: Realm): HTMLCanvasElement {
+    const id = realm === 'puyallup' || realm === 'kebab' ? realm : 'valley', have = this.sheets.get(id);
+    if (have) return have;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = MAP_PX;
+    const g = cv.getContext('2d')!;
+    g.drawImage(this.canvas!, 0, 0);
+    // a small mask, scaled up so its edge is soft
+    const S = 320, m = document.createElement('canvas'), im = new ImageData(S, S);
+    m.width = m.height = S;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const wx = fromMap((x + 0.5) * 4), wz = fromMap((y + 0.5) * 4), n = hash(x, y), i = (y * S + x) * 4, other = realmAt(wx, wz) !== id, d = ridgeDist(wx, wz);
+      const a = other ? 1 : Math.max(0, 1 - d / 34) * 0.55, k = 0.96 + n * 0.06;
+      im.data[i] = 205 * k; im.data[i + 1] = 180 * k; im.data[i + 2] = 138 * k; im.data[i + 3] = 255 * a;
+    }
+    m.getContext('2d')!.putImageData(im, 0, 0);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(m, 0, 0, MAP_PX, MAP_PX);
+    // little inked mountains along the ridge
+    g.strokeStyle = 'rgba(66,46,28,.75)'; g.fillStyle = 'rgba(190,164,122,.95)'; g.lineWidth = 2; g.lineJoin = 'round';
+    for (const r of RIDGES) if (id === 'valley' || r.realm === id) for (let i = 1; i < r.pts.length; i++) {
+      const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], len = Math.hypot(bx - ax, bz - az), nn = Math.ceil(len / 26);
+      for (let q = 0; q < nn; q++) {
+        const t = (q + 0.5) / nn, j = hash(i * 31 + q, nn), x = toMap(ax + (bx - ax) * t + (j - 0.5) * 16), y = toMap(az + (bz - az) * t + (hash(q, i) - 0.5) * 16), s = 10 + j * 8;
+        g.beginPath(); g.moveTo(x - s, y + s * 0.7); g.lineTo(x - s * 0.2, y - s * 0.8); g.lineTo(x + s * 0.15, y - s * 0.35); g.lineTo(x + s * 0.4, y - s * 0.6); g.lineTo(x + s, y + s * 0.7); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(x - s * 0.2, y - s * 0.8); g.lineTo(x - s * 0.05, y - s * 0.1); g.lineTo(x - s * 0.3, y + s * 0.4); g.stroke();
+      }
+    }
+    this.sheets.set(id, cv);
+    return cv;
+  }
+  private sheets = new Map<Realm, HTMLCanvasElement>();
   finish(c: Ctx) { while (!this.ready) this.step(c, 50); }
   private at(u: number, v: number) {
     const x = Math.min(N - 1e-4, Math.max(0, u * N)), y = Math.min(N - 1e-4, Math.max(0, v * N));
@@ -80,10 +113,11 @@ class MapArt {
       let r = 0, g = 0, b = 0, w = 0.35;
       const T = TINT.wilds;
       r = T[0] * w; g = T[1] * w; b = T[2] * w;
+      const here = realmAt(wx, wz);
       for (const R of REGIONS) {
         if (R.x > WORLD_HALF * 2) continue;
         const q = 1 - Math.hypot(wx - R.x, wz - R.z) / (R.r * 1.35);
-        if (q <= 0) continue;
+        if (q <= 0 || realmOf(R.id) !== here) continue;
         const k = q * q * 4, c = TINT[R.id];
         r += c[0] * k; g += c[1] * k; b += c[2] * k; w += k;
       }
