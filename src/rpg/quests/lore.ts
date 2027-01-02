@@ -48,7 +48,7 @@ export const PAGES: Page[] = [
 /** Chests and golden truffles, spread over every region. */
 export const CHESTS: Pos[] = [
   ['barn', -6, -6], ['mudPit', 10, 8], [-120, 30], [-400, 40], ['oldCamp', 6, -12], ['deepwood', -24, -6], [-505, -150], ['dojo', 14, 14], [-380, 285], ['noodleBar', -14, 14],
-  [215, 450], ['lectureHall', -10, -10], [545, -345], ['backroomsEntry', -10, -30], [110, -344], ['barracks', 14, -16], ['sauceWell', -20, -14], [140, -600], ['orchard', 28, 24], [505, 300],
+  [215, 450], ['lectureHall', -10, -10], [545, -345], ['backroomsEntry', -7.5, -32.5], [110, -344], ['barracks', 14, -16], ['sauceWell', -20, -14], [140, -600], ['orchard', 28, 24], [505, 300],
   ['hwangGate', -10, -14], ['fairground', -20, 10], [250, -130], [30, 310],
 ];
 export const GOLDEN: Pos[] = [

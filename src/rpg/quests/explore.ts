@@ -14,7 +14,7 @@ import { SHOPS } from './shops';
 
 /* ───────────── shrines ───────────── */
 const SHRINES: [AnchorId, string, RegionId][] = [
-  ['shrine_farm', 'Borpse Bry Farm', 'farm'], ['shrine_folkvalley', 'Herb\'s Camp', 'folkvalley'], ['shrine_troutlake', 'Upstream Dojo', 'troutlake'], ['shrine_arcade', 'Smash Battles Strip', 'arcade'],
+  ['shrine_farm', 'Borpse Bry Farm', 'farm'], ['shrine_folkvalley', 'Herb\'s Camp', 'folkvalley'], ['shrine_troutlake', 'Upstream Dojo', 'troutlake'], ['shrine_arcade', 'Crossroads', 'arcade'],
   ['shrine_gened', 'Gen Ed Campus', 'gened'], ['shrine_kebab', 'Kebab Road', 'kebab'], ['shrine_puyallup', 'Puyallup', 'puyallup'],
 ];
 const found = (id: string) => id === 'shrine_farm' || G.s.shrines.includes(id);

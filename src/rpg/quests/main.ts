@@ -318,10 +318,10 @@ export const MAIN: QuestDef[] = [
     desc: "Charig was Allen's best friend, once. The full recipe is in his notes app. The notes app is in the cursed phone. The cursed phone is at 3%.",
     offer: [
       ['rickley', "Charig. Good kid. Curly hair. Used to come by with Allen, back before Allen… y'know. Before."],
-      ['rickley', "He's at that dead strip mall down south. Folks say things FREEZE down there. Birds just stop. Then they're somewhere else."],
+      ['rickley', "He's down at Crossroads. The mall, due south. Good food court. Folks say things FREEZE down there, though. Birds just stop. Then they're somewhere else."],
       ['kingger', 'That is lag. I have treated lag. Do not let it treat you.'],
     ],
-    hint: "Strip mall, due south. Charig. If a bird stops in the air, walk round it.",
+    hint: "Crossroads mall, due south. Charig. If a bird stops in the air, walk round it.",
     stages: [
       { o: [{ t: 'talk', npc: 'charig', text: 'Find Charig outside the arcade', s: [
         ['charig', 'Kenji! Oh man! It is SO good to s'],
@@ -412,12 +412,12 @@ export const MAIN: QuestDef[] = [
       { o: [{ t: 'use', text: 'Step through the wall', verb: 'Walk into the wall. On purpose', hold: 1, prop: 'none', spots: ['backroomsPortal'], on: () => { setFlag('backrooms.open'); void enterBackrooms(); } }] },
       { say: [['kenji', 'Yellow. Everything is yellow. The carpet is… we won\'t talk about the carpet.'], ['kioff', "*crackle* Kenji? Good, the pen has signal. Look for almond water. If it's in a bottle it's fine. If it's in a puddle, no."]],
         o: [
-          { t: 'use', text: 'Find almond water', verb: 'Take the almond water', prop: 'bottle', search: true, item: 'almondwater', spots: [[2976, 3030], [3034, 3012], [2962, 2986], [3026, 2972]], say: [['kenji', "It tastes like the word 'almond'."], ['kioff', 'Somebody left those out. In a row. Like they wanted somebody to find them.'], ['kenji', "There's a note on this one. 'In case anyone else is hungry.'"]] },
-          { t: 'use', text: 'Read the marks on the wall', verb: 'Read the marks', hold: 1, prop: 'page', spots: [[2988, 3002]], sfx: 'page', say: [['kenji', "'Day 1. They threw me in as a joke. Very funny. Lunch is at twelve, they'll come at twelve.' …It's Allen's writing."]] },
+          { t: 'use', text: 'Find almond water', verb: 'Take the almond water', prop: 'bottle', search: true, item: 'almondwater', spots: [[2977.5, 3032.5], [3032.5, 3012.5], [2962.5, 2987.5], [3027.5, 2972.5]], say: [['kenji', "It tastes like the word 'almond'."], ['kioff', 'Somebody left those out. In a row. Like they wanted somebody to find them.'], ['kenji', "There's a note on this one. 'In case anyone else is hungry.'"]] },
+          { t: 'use', text: 'Read the marks on the wall', verb: 'Read the marks', hold: 1, prop: 'page', spots: [[2987.5, 3002.5]], sfx: 'page', say: [['kenji', "'Day 1. They threw me in as a joke. Very funny. Lunch is at twelve, they'll come at twelve.' …It's Allen's writing."]] },
         ] },
       { say: [['kenji', '"Day 40. Twelve o\'clock came. I saved half." "Day 900. I saved half." "Day 4,015. I ate the other half."'], ['kioff', '…It was four SECONDS, Kenji. I counted. On our side it was four seconds.'], ['kioff', "I didn't know. I swear I didn't know."]],
         o: [
-          { t: 'kill', text: 'Deal with what has been following you', camps: [{ at: [2990, 2976], g: [['hallCrawler', 3]], r: 6, say: ['sign', 'The buzzing stops. That\'s worse.'] }] },
+          { t: 'kill', text: 'Deal with what has been following you', camps: [{ at: [2992.5, 2977.5], g: [['hallCrawler', 3]], r: 6, say: ['sign', 'The buzzing stops. That\'s worse.'] }] },
           { t: 'goto', text: 'Find the break room at the core', at: 'backroomsCore', r: 12 },
         ] },
       { o: [{ t: 'use', text: 'Open the group project fridge', verb: 'Open the fridge', hold: 2, prop: 'crate', item: 'sacredsoy', spots: [['backroomsCore', 0, -5]], sfx: 'sacred', say: [['kenji', "'ALLEN'S. DO NOT TOUCH. (Charig can touch.)' …I'm going to touch it. Sorry, Allen."]] }] },

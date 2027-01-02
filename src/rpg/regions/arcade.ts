@@ -2,11 +2,12 @@ import type { Ctx } from '../core/types';
 import { Builder, buildShrine, glow, type Opening } from './kit/build';
 import { CHROME, DARKGLASS, PI, TAU, neon, neonText, neonTube, screen } from './b/common';
 import { defineThings } from './b/things';
+import { marketHall } from './b/market';
 
 /** Floor of the shops, just over the levelled ground. */
 const F = 0.07;
 
-/** The Smash Battles Strip: a dead mall still running one arcade, a noodle bar and the annex where it all started. */
+/** Crossroads: the public market with its stage and its giant chess set, and across the car park the row where Charig lives: an arcade, a noodle bar and the lab annex where it all started. */
 export function buildArcade(ctx: Ctx): void {
   const b = new Builder(ctx, 'arcade');
   defineThings(b);
@@ -16,6 +17,7 @@ export function buildArcade(ctx: Ctx): void {
   shops(b, ctx);
   noodleBar(b, ctx);
   labAnnex(b, ctx);
+  marketHall(b, ctx);
   glitches(b, ctx);
   b.finish();
 }
@@ -171,27 +173,26 @@ function carPark(b: Builder, ctx: Ctx) {
     b.box('asphalt', 180, y - 0.4, 508, 40, 0.42, 32, { tint: 0x9a9a9e });
     b.box('concrete', 150, y - 0.38, 440.6, 92, 0.44, 3, { tint: 0xb8b4aa });
     const line = (x: number, z: number, w: number, d: number) => b.box('plain', x, y + 0.021, z, w, 0.004, d, { tint: 0xd8d4c0, vary: 0.25 });
-    for (const [x0, z] of [[106, 462], [152, 462], [106, 494]] as const) { for (let x = x0; x <= x0 + 30; x += 3) line(x, z, 0.12, 5); line(x0 + 15, z - 2.5, 30, 0.12); }
+    for (const [x0, z] of [[106, 462], [152, 462]] as const) { for (let x = x0; x <= x0 + 30; x += 3) line(x, z, 0.12, 5); line(x0 + 15, z - 2.5, 30, 0.12); }
     b.near(60, () => { for (let i = 0; i < 70; i++) b.box('plain', b.rnd(106, 198), y + 0.022, b.rnd(444, 520), b.rnd(0.05, 0.12), 0.003, b.rnd(0.8, 3.5), { tint: 0x141416, yaw: b.rnd(0, PI) }); });
     b.near(45, () => { for (let i = 0; i < 50; i++) { const x = b.rnd(104, 200), z = b.rnd(442, 522); b.prop(b.pick(['tuft', 'tuft', 'rock']), x, y, z, { scale: b.rnd(0.25, 0.5), solid: false }); } });
     // derelict cars and stray trolleys
-    b.prop('sedan', 109, y, 461.5, { tint: 0x8a6a5a, yaw: 0.04 }); b.prop('pickup', 121, y, 461.8, { tint: 0x5a7a9a, yaw: PI }); b.prop('sedan', 164, y, 461.4, { tint: 0xc8b060, yaw: 0.6 }); b.prop('pickup', 130, y, 496, { tint: 0x9a4a3a, yaw: 1.9 });
+    b.prop('sedan', 109, y, 461.5, { tint: 0x8a6a5a, yaw: 0.04 }); b.prop('pickup', 121, y, 461.8, { tint: 0x5a7a9a, yaw: PI }); b.prop('sedan', 164, y, 461.4, { tint: 0xc8b060, yaw: 0.6 }); b.prop('pickup', 136, y, 482, { tint: 0x9a4a3a, yaw: 1.9 });
     for (const [x, z, r] of [[127, 452, 0.4], [153, 456, 2.2], [156, 470, 4], [112, 488, 1], [197, 462, 5]]) b.prop('trolley', x, y, z, { yaw: r });
     b.prop('trolley', 103, y + 0.3, 452, { rz: PI / 2, solid: false });
     for (const [x, z] of [[106, 442], [171, 441.6], [196, 444]]) b.prop('dumpster', x, y, z, { yaw: x * 0.1 - 10 });
     for (const [x, z] of [[133, 442], [147, 442], [175, 442]]) b.prop('trash', x, y + 0.06, z);
     for (const x of [133.5, 146.5, 118, 160]) b.prop('parkBench', x, y + 0.06, 441, { solid: false });
-    for (const [x, z] of [[108, 456], [140, 466], [145, 500], [196, 466]]) { b.prop('streetLamp', x, y, z); b.light(x, y + 4, z, { color: 0xffb46a, intensity: 24, dist: 16 }); }
-    for (const [x, z] of [[100, 500], [100, 508], [200, 452]]) b.prop('cone', x, y, z);
-    b.fence([[98, 486], [98, 524], [130, 526]], { style: 'wire', h: 1.6 });
+    for (const [x, z] of [[108, 456], [140, 466], [149, 494], [196, 466]]) { b.prop('streetLamp', x, y, z); b.light(x, y + 4, z, { color: 0xffb46a, intensity: 24, dist: 16 }); }
+    for (const [x, z] of [[101, 490], [103, 486], [200, 452]]) b.prop('cone', x, y, z);
   }, 0);
   // the leaning pole sign by the road
   b.at(106, 448, 0.5, () => {
     for (const x of [-0.9, 0.9]) { b.cyl('metal', x, -0.3, 0, 0.18, 9.5, { tint: 0x44484e }); b.solidCyl(x, 0, 0, 0.2, 9); }
     b.box('plain', 0, 7.4, 0, 5.6, 3.6, 0.5, { tint: 0x241c38, rz: 0.05, bevel: 0.1 });
     for (const yaw of [0, PI]) b.local(0, 0, 0, yaw, () => {
-      neonText(b, 'SUNSET', 0, 10.2, 0.3, 0.9, '#ff3ad0', {});
-      neonText(b, 'STRIP MALL', 0, 9.2, 0.3, 0.7, '#30e0ff', { flicker: 0.4 });
+      neonText(b, 'CROSSROADS', 0, 10.2, 0.3, 0.72, '#ffb02a', {});
+      neonText(b, 'PUBLIC MARKET', 0, 9.25, 0.3, 0.52, '#70ffa0', { flicker: 0.2 });
       neonText(b, 'SMASH BATTLES ➜', 0, 8.3, 0.3, 0.5, '#ffd030', {});
     });
     b.light(0, 7, 1.5, { color: 0xff60c0, intensity: 24, dist: 14 });
@@ -200,7 +201,7 @@ function carPark(b: Builder, ctx: Ctx) {
 
 /** Cubes of the game leaking into the world, slowly tumbling. */
 function glitches(b: Builder, ctx: Ctx) {
-  const spots: [number, number, number, number, number][] = [[131, 5.5, 449, 0.5, 0xff3ad0], [152, 7, 444, 0.8, 0x30e0ff], [196, 6, 492, 0.7, 0xffd030], [149, 8, 512, 1.1, 0xff3ad0], [200, 4, 520, 0.5, 0x30e0ff], [116, 6.5, 428, 0.6, 0x70ff60], [188, 8, 430, 0.9, 0xb070ff], [96, 6, 524, 0.7, 0x30e0ff]];
+  const spots: [number, number, number, number, number][] = [[131, 5.5, 449, 0.5, 0xff3ad0], [152, 7, 444, 0.8, 0x30e0ff], [196, 6, 492, 0.7, 0xffd030], [149, 8, 512, 1.1, 0xff3ad0], [200, 4, 520, 0.5, 0x30e0ff], [116, 6.5, 428, 0.6, 0x70ff60], [188, 8, 430, 0.9, 0xb070ff], [92, 9, 452, 0.7, 0x30e0ff]];
   b.at(0, 0, 0, () => {
     spots.forEach(([x, h, z, s, c], i) => {
       const m = glow(ctx, c, 4, 1.4);
