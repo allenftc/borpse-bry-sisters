@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Ctx, QuestView } from '../../core/types';
 import { ABILITIES } from '../../combat/abilities';
-import { ABILITY_GUIDE, combosOf, comboTable, type Line } from '../../combat/guide';
+import { ABILITY_GUIDE, combosOf, comboTable, fuLines, type Line } from '../../combat/guide';
 import { ANCHORS } from '../../core/layout';
 import * as Q from '../../quests';
 import { Confirm, Screen } from '../Common';
@@ -118,7 +118,7 @@ function Combo({ c, l }: { c: Ctx; l: Line }) {
     <li className="cb">
       <b>{l.name}</b><span>{l.how}</span>
       <div className="ks">
-        {l.lead.map((k) => <span key={k} className="k1 hold"><kbd>{c.input.label(k)}</kbd><em>{k === 'forward' ? 'hold' : 'then'}</em></span>)}
+        {l.lead.map((k) => <span key={k} className="k1 hold"><kbd>{c.input.label(k)}</kbd><em>{k === 'forward' || k === 'block' ? 'hold' : 'then'}</em></span>)}
         {l.hits.map((h, i) => <span key={i} className="k1"><kbd>{c.input.label(h.key)}</kbd><em>{h.name}</em>{h.dmg && <i>{h.dmg}</i>}{h.notes.map((n) => <small key={n}>{n}</small>)}</span>)}
       </div>
     </li>
@@ -128,7 +128,7 @@ function Combo({ c, l }: { c: Ctx; l: Line }) {
 function Moves({ c }: { c: Ctx }) {
   const a = c.arsenal as unknown as Kit, now = a.equipped.suit;
   const suits = Object.keys(ABILITIES).sort((x, y) => Number(y === now) - Number(x === now));
-  const pages = [{ id: 'combos', icon: '', t: 'Combos', s: a.gear[a.equipped.melee]?.name ?? '' }, { id: 'counter', icon: '', t: 'The combo counter', s: 'And when to spend it' },
+  const pages = [{ id: 'combos', icon: '', t: 'Combos', s: a.gear[a.equipped.melee]?.name ?? '' }, { id: 'fu', icon: '', t: 'Trout-Fu', s: 'Five moves for any weapon' }, { id: 'counter', icon: '', t: 'The combo counter', s: 'And when to spend it' },
     ...suits.map((s) => ({ id: s, icon: a.gear[s]?.icon ?? '', t: a.gear[s]?.name ?? s, s: s === now ? 'Abilities, wearing it now' : a.ownedGear.some((o) => o.id === s) ? 'Abilities' : 'Abilities, not yours yet' }))];
   const [sel, setSel] = useState('combos');
   const w = a.gear[a.equipped.melee], st = a.stance(), passive = a.gear[sel]?.desc.match(/Passive, ([^:]+): (.*)$/);
@@ -150,6 +150,10 @@ function Moves({ c }: { c: Ctx }) {
           <h3>Trout's three forms</h3>
           <p>For the trial at the dojo. Stand on the sand and press each key within a second and a half of the last one.</p>
           <ul className="cbs">{FORMS.map(([n, ks, h]) => <li key={n} className="cb"><b>{n}</b>{h && <span>{h}</span>}<div className="ks">{ks.map((k, i) => <span key={i} className="k1"><kbd>{c.input.label(k)}</kbd></span>)}</div></li>)}</ul>
+        </> : sel === 'fu' ? <>
+          <h3>Trout-Fu</h3>
+          <p>Trout's own moves. They work with whatever you are holding and add to the combo counter. He teaches all five at the dojo, and sells a stronger version of each.</p>
+          <ul className="cbs">{fuLines((c.player as unknown as { fu: Record<string, number> }).fu).map((l) => l.level ? <Combo key={l.id} c={c} l={l} /> : <li key={l.id} className="cb"><b>{l.name}</b><span>Not learned yet. Train with Trout at the lake.</span></li>)}</ul>
         </> : sel === 'counter' ? <>
           <h3>The combo counter</h3>
           <p>Every melee hit adds one. Parries, finishers and some abilities add more. Stop hitting for a few seconds and it drops to nothing.</p>

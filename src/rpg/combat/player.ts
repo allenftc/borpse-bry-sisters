@@ -17,6 +17,7 @@ import { Melee } from './melee';
 import { Ranged } from './ranged';
 import { chillFactor } from './status';
 import { Tasks } from './tasks';
+import type { FuId } from './troutfu';
 import type { VfxX } from './vfx';
 
 export type Mode = 'move' | 'slide' | 'roll' | 'bullet' | 'mantle' | 'slam' | 'hurt' | 'cast' | 'dead' | 'swim';
@@ -75,6 +76,10 @@ export class Kenji implements PlayerApi {
   invSwing = false;
   sinceDodge = 9;
   hang = 0;
+  /** Trout-Fu moves learned, by level. */
+  fu: Partial<Record<FuId, number>> = {};
+  /** The slam in progress is a Belly Flop. */
+  flopping = false;
   critNext = 0;
   private god = 0;
   private iframes = 0;
@@ -461,6 +466,13 @@ export class Kenji implements PlayerApi {
     }
     void d;
   }
+  /** Seconds into the roll. */
+  get rolled() { return this.mode === 'roll' ? this.modeT : 0; }
+  endRoll() { if (this.mode === 'roll') this.enter('move'); }
+  aboveGround() { return this.pos.y - this.ctx.physics.floorAt(this.pos.x, this.pos.z, this.pos.y).y; }
+  /** Up, off the ground, from a move. */
+  launch(v: number) { this.vel.y = v; this.pos.y += 0.06; this.grounded = false; this.airT = 1; this.jumps = 0; }
+  coolDown(sec: number) { for (const k in this.cds) this.cds[k] = Math.max(0, this.cds[k] - sec); }
   private dodge() {
     const c = this.ctx;
     if (this.mode === 'swim') return;
@@ -473,11 +485,11 @@ export class Kenji implements PlayerApi {
     if (still) d.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     d.normalize();
     this.enter('roll', this.grounded ? 0.46 : 0.34);
-    const face = this.aiming || this.rig.target ? this.camYaw : still ? this.yaw : Math.atan2(d.x, d.z);
+    // a proper roll, whichever way he goes; with no direction given he rolls backwards
+    const face = still ? this.yaw : Math.atan2(d.x, d.z);
     this.turnTo(face, true);
     this.yaw = face;
-    const rel = wrap(Math.atan2(d.x, d.z) - face);
-    this.anim.play(Math.abs(rel) < 0.8 ? 'dodgeF' : Math.abs(rel) > 2.35 ? 'dodgeB' : rel > 0 ? 'dodgeL' : 'dodgeR', this.modeDur + 0.06);
+    this.anim.play(still ? 'dodgeB' : 'dodgeF', this.modeDur + 0.05);
     const k = this.ars.stat('suit', 'dodge') || 1;
     this.iframes = 0.3 * k;
     this.perfectT = 0.2 * k;
@@ -498,13 +510,20 @@ export class Kenji implements PlayerApi {
     this.ctx.audio.sfx('slide', { volume: 0.5 });
     this.ctx.bus.emit('player:move', { kind: 'slide' });
   }
-  startSlam() {
-    if (this.pos.y - this.ctx.physics.floorAt(this.pos.x, this.pos.z, this.pos.y).y < 1) return;
+  startSlam(flop = false) {
+    if (this.aboveGround() < (flop ? 0.85 : 1)) return;
     this.enter('slam');
+    this.flopping = flop;
     this.fallFrom = this.pos.y;
     this.vel.set(this.vel.x * 0.3, 3, this.vel.z * 0.3);
-    this.anim.play('atk1H_jumpChop', 0.9, 'full', true);
     this.ctx.audio.sfx('whooshBig', { pos: this.pos });
+    if (!flop) { this.anim.play('atk1H_jumpChop', 0.9, 'full', true); return; }
+    const t = this.rig.target ?? this.nearest(9);
+    if (t) { const dx = t.pos.x - this.pos.x, dz = t.pos.z - this.pos.z, l = Math.hypot(dx, dz) || 1, v = Math.min(9, l * 2.2); this.vel.x = (dx / l) * v; this.vel.z = (dz / l) * v; this.turnTo(Math.atan2(dx, dz), true); }
+    else { this.vel.x = this.wish.x * 8; this.vel.z = this.wish.z * 8; }
+    this.vel.y = 4.5;
+    this.fallFrom = this.pos.y + 0.6;
+    this.anim.play('flop', 0.8, 'full', true);
   }
   /** Look for a ledge ahead, knee to just over head height. */
   private tryMantle(): boolean {
@@ -822,7 +841,7 @@ export class Kenji implements PlayerApi {
   }
   private landed(speed: number) {
     const fell = this.fallFrom - this.pos.y;
-    if (this.mode === 'slam') { this.melee.slamLand(fell); this.enter('cast', 0.34); this.anim.play('jumpLand', 0.34); return; }
+    if (this.mode === 'slam') { if (this.flopping) this.melee.flopLand(fell); else this.melee.slamLand(fell); this.flopping = false; this.enter('cast', 0.34); this.anim.play('jumpLand', 0.34); return; }
     if (this.mode === 'bullet') this.enter('move');
     if (this.mode === 'hurt' || this.mode === 'roll') return;
     if (speed > 19) {

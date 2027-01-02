@@ -131,7 +131,7 @@ export type CharId =
 /** Logical animation names every humanoid supports. Non-humanoids map them to the closest thing they can do. */
 export type AnimName =
   | 'idle' | 'idleB' | 'combatIdle' | 'combatIdle2H' | 'walk' | 'run' | 'sprint' | 'walkBack' | 'strafeL' | 'strafeR' | 'sneak' | 'crouch'
-  | 'jumpStart' | 'jumpLoop' | 'jumpLand' | 'dodgeF' | 'dodgeB' | 'dodgeL' | 'dodgeR' | 'slide' | 'glide'
+  | 'jumpStart' | 'jumpLoop' | 'jumpLand' | 'corkscrew' | 'flop' | 'cyclone' | 'tailwhip' | 'dodgeF' | 'dodgeB' | 'dodgeL' | 'dodgeR' | 'slide' | 'glide'
   | 'atk1H_chop' | 'atk1H_sliceD' | 'atk1H_sliceH' | 'atk1H_stab' | 'atk1H_jumpChop'
   | 'atk2H_chop' | 'atk2H_slice' | 'atk2H_spin' | 'atk2H_spinLoop' | 'atk2H_stab'
   | 'atkDual_chop' | 'atkDual_slice' | 'atkDual_stab' | 'punch' | 'kick' | 'headbutt'

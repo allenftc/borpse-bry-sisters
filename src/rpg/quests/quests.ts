@@ -17,6 +17,7 @@ import { note, resetNotes } from './objectives';
 import { PEOPLE } from './people';
 import { resetProps } from './props';
 import { SIDE } from './side';
+import { initTroutFu, syncTroutFu } from './troutfu';
 
 export function createQuests(): QuestsApi {
   let lastTime = 0, cached: QuestView[] = [], cacheT = 0;
@@ -41,7 +42,7 @@ export function createQuests(): QuestsApi {
       const craft = ctx.arsenal.craft.bind(ctx.arsenal);
       ctx.arsenal.craft = (id) => { const e = craft(id); if (!e) note('craft'); return e; };
       if (G.s.tier) ctx.enemies.worldTier = G.s.tier;
-      initBounties(); initKebab(); initBackrooms(); initExplore(); initEvents(); initTutorial();
+      initBounties(); initKebab(); initBackrooms(); initExplore(); initEvents(); initTutorial(); initTroutFu();
       const b = spot('bountyBoard').clone();
       offs.push(
         ctx.interact.add({ id: 'bountyBoard', pos: b, radius: 2.8, prompt: () => (questDone('q1_bacon') ? 'Read the bounty board' : 'Read the board (nothing pinned yet)'), onUse: () => { if (questDone('q1_bacon')) openBoard(); } }),
@@ -66,6 +67,7 @@ export function createQuests(): QuestsApi {
         updateTutorial(dt);
         tickBackrooms(dt);
         tickAllies(dt);
+        syncTroutFu(dt);
       }
       cacheT -= raw;
     },

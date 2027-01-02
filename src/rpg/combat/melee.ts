@@ -5,10 +5,16 @@ import { wrap } from './camera';
 import { scale, total } from './damage';
 import { GEAR } from './gear';
 import type { Kenji } from './player';
+import { fuDef, hitAll, surf, type FuId } from './troutfu';
 import { comboMult, MOVES, STANCES, type MoveSet, type Swing } from './stances';
 
 type Kind = 'light' | 'heavy' | 'slam' | 'slide' | 'finisher';
 const LINGER = 0.3;
+/** Trout-Fu swings. The blow itself is in `fuStrike`. */
+const FU: Record<Exclude<FuId, 'bellyflop'>, Swing> = {
+  uppercut: { a: 'corkscrew', t: 0.55, m: 1.9, arc: 200, r: 1.15, l: 2.2 }, cyclone: { a: 'cyclone', t: 0.66, m: 1.15, arc: 360, hits: 2, l: 1.6 },
+  tailwhip: { a: 'tailwhip', t: 0.46, m: 1.5, arc: 360 }, riverrush: { a: 'headbutt', t: 0.62, m: 2.4, arc: 120, l: 7 },
+};
 
 /** Light strings, heavies, slams, blocking, parries and finishers. */
 export class Melee {
@@ -37,6 +43,13 @@ export class Melee {
   blocking = false;
   blockT = 0;
   private guardBreak = 0;
+  /** Trout-Fu move in progress. */
+  fu: FuId | null = null;
+  /** Light hits that have landed in this string, for the River Rush. */
+  private landed = 0;
+  private landedT = 0;
+  /** Swings since leaving the ground: only the first two hold you up. */
+  airSwings = 0;
   constructor(private p: Kenji) {}
 
   get moves(): MoveSet { return MOVES[GEAR[this.p.ars.equipped.melee]?.kind] ?? MOVES.tusks; }
@@ -50,10 +63,12 @@ export class Melee {
   cancel() {
     if (!this.cur) return;
     this.cur = null;
+    this.fu = null;
     this.stopTrail?.();
     this.stopTrail = null;
     this.p.invSwing = false;
   }
+  private knows(id: FuId) { return this.p.fu[id] ?? 0; }
   addCombo(n: number) {
     const p = this.p;
     const was = p.comboMult;
@@ -75,6 +90,8 @@ export class Melee {
     this.chainT -= dt;
     if (this.chainT <= 0 && !this.cur) this.step = 0;
     if (this.guardBreak > 0) this.guardBreak -= dt;
+    if ((this.landedT -= dt) <= 0) this.landed = 0;
+    if (p.grounded) this.airSwings = 0;
     this.block(dt);
     // buffer
     const gun = p.weaponMode === 'ranged' || p.aiming;
@@ -82,10 +99,14 @@ export class Melee {
       if (!gun && i.pressed('light')) { this.buf = 'light'; this.bufT = LINGER; }
       if (i.pressed('heavy')) { this.buf = 'heavy'; this.bufT = LINGER; }
       this.held = !gun && i.down('light') ? this.held + dt : 0;
-      if (this.held > 0.28 && !this.buf) { this.buf = 'light'; this.bufT = 0.1; }
+      // holding the button repeats on the ground only: in the air every swing is a fresh click
+      if (this.held > 0.28 && !this.buf && p.grounded) { this.buf = 'light'; this.bufT = 0.1; }
     }
     if (this.buf && (this.bufT -= dt) <= 0) this.buf = null;
     if (this.cur) this.swing(dt);
+    // out of a roll, the uppercut does not wait for it to finish
+    if (p.mode === 'roll' && !gun && p.grounded && this.knows('uppercut') && (i.pressed('light') || this.buf === 'light')) { this.buf = 'light'; this.bufT = 0.4; if (p.rolled > 0.16) { p.endRoll(); this.begin('light'); return; } }
+    if (this.blocking && i.pressed('heavy') && this.knows('tailwhip') && p.canAct && p.grounded) { this.blocking = false; this.fuStart('tailwhip'); return; }
     if (this.buf && (!this.cur || this.t > this.impact + (this.dur - this.impact) * 0.38) && this.kind !== 'finisher' && p.canMelee) this.begin(this.buf);
     else if (this.buf && !this.cur && p.canMelee) this.begin(this.buf);
   }
@@ -110,8 +131,15 @@ export class Melee {
     if (p.weaponMode === 'ranged') p.setMode('melee');
     // someone staggered wide open nearby? dinner time
     const open = this.openTarget();
+    const high = !p.grounded && p.mode !== 'slide' && p.aboveGround() > 0.9;
     if (open) { this.finisher(open); return; }
     if (!p.grounded && p.mode !== 'slide' && k === 'heavy') { p.startSlam(); return; }
+    if (high && k === 'light' && this.knows('bellyflop')) { this.cancel(); p.startSlam(true); return; }
+    if (p.grounded && p.mode !== 'slide') {
+      if (k === 'light' && p.sinceDodge < 0.85 && this.knows('uppercut')) { this.fuStart('uppercut'); return; }
+      if (k === 'heavy' && this.landed >= 2 && this.knows('riverrush')) { this.fuStart('riverrush'); return; }
+      if (k === 'light' && this.strung >= 3 && this.chainT > 0 && this.knows('cyclone')) { this.fuStart('cyclone'); return; }
+    }
     const spd = (p.ars.stat('melee', 'attackSpeed') || 1) * (1 + p.buffs.sum('attackSpeed'));
     const m = ctx.input.move();
     const fwd = m.y > 0.5;
@@ -127,6 +155,7 @@ export class Melee {
       const list = fwd ? (alt ?? set).forward : (alt ?? set).neutral;
       s = list[this.step % list.length];
       this.step = (this.step + 1) % list.length;
+      this.strung = this.chainT > 0 ? this.strung + 1 : 1;
     }
     this.forward = fwd;
     this.bonus = 1;
@@ -134,8 +163,78 @@ export class Melee {
     ctx.bus.emit('player:attack', { kind: this.kind });
     if (k === 'heavy') ctx.audio.sfx('heavyCharge', { volume: 0.5 });
   }
+  /** Light hits in the running string, whichever way you were walking. */
+  private strung = 0;
+  private fuStart(id: Exclude<FuId, 'bellyflop'>) {
+    const p = this.p;
+    const spd = (p.ars.stat('melee', 'attackSpeed') || 1) * (1 + p.buffs.sum('attackSpeed'));
+    this.buf = null;
+    this.kind = id === 'tailwhip' || id === 'riverrush' ? 'heavy' : 'light';
+    this.bonus = 1;
+    this.strung = 0;
+    this.step = 0;
+    this.start(FU[id], Math.min(1.5, spd));
+    this.fu = id;
+    const d = fuDef(id), lv = this.knows(id);
+    p.ctx.vfx.text(p.chest(this.v), lv > 1 ? d.master : d.name, '#9fe8ff');
+    p.ctx.audio.sfx('splash', { pos: p.pos, volume: 0.5, pitch: 1.2 });
+    p.ctx.bus.emit('player:attack', { kind: this.kind === 'heavy' ? 'heavy' : 'light' });
+    if (id === 'uppercut') { p.sinceDodge = 9; surf(p, p.pos, 1.6, 24, 6); }
+    if (id === 'riverrush') p.invSwing = true;
+  }
+  private fuStrike(id: FuId, n: number) {
+    const p = this.p, ctx = p.ctx, lv = this.knows(id), big = lv > 1;
+    const all = (r: number, arc = 360) => p.combat.query(p, this.v.set(p.pos.x, p.pos.y + 0.7, p.pos.z), r, this.dir, THREE.MathUtils.degToRad(arc));
+    let hits = 0;
+    if (id === 'uppercut') {
+      p.launch(10);
+      hits = hitAll(p, all(big ? 4 : 3.2, 220), big ? 2.7 : 1.9, { stagger: 55, kb: 1.5, up: 9, tag: 'uppercut' });
+      surf(p, p.pos, big ? 3 : 2.2, 46, 9);
+      if (hits && big) p.stamina = Math.min(p.maxStamina, p.stamina + 15);
+    } else if (id === 'cyclone') {
+      const r = big ? 4.6 : 3.7;
+      hits = hitAll(p, all(r), (n === 1 ? 0.9 : 1.4) * (big ? 1.4 : 1), { stagger: n === 1 ? 14 : 40, kb: n === 1 ? -1.5 : 7, tag: 'cyclone' });
+      surf(p, p.pos, r, n === 1 ? 24 : 50, n === 1 ? 4 : 7);
+      if (hits && big && n > 1) p.coolDown(1.5);
+    } else if (id === 'tailwhip') {
+      const r = big ? 4.8 : 4;
+      hits = hitAll(p, all(r), big ? 2 : 1.5, { stagger: 50, kb: 11, tag: 'tailwhip' });
+      surf(p, p.pos, r, 34, 4);
+      const k = p.combat.projectiles.swat(p, r + 2, big);
+      if (k) { ctx.vfx.text(p.chest(this.v), big ? 'RETURNED' : 'SWATTED', '#9fe8ff'); ctx.audio.sfx('parry', { pos: p.pos }); this.addCombo(k * 2); }
+    } else {
+      const k = 1 + Math.min(5, this.landed - 2) * 0.12;
+      hits = hitAll(p, all(3.4, 200), (big ? 3.3 : 2.5) * k, { stagger: 70, kb: 9, tag: 'riverrush' });
+      surf(p, p.pos, 3.4, 44, 7);
+      this.landed = 0;
+    }
+    if (!hits) return;
+    this.addCombo(hits * (id === 'riverrush' && big ? 4 : 2));
+    ctx.audio.sfx('hitHeavy', { pos: p.pos, volume: 0.8 });
+    ctx.hitStop(0.08, 0.07);
+    ctx.vfx.shake(0.32, 0.3);
+    p.noteCombat();
+  }
+  /** Landing from a Belly Flop. */
+  flopLand(fall: number) {
+    const p = this.p, big = this.knows('bellyflop') > 1, r = (big ? 6 : 4.6) + Math.min(1.6, fall * 0.12);
+    const list = p.combat.query(p, this.v.set(p.pos.x, p.pos.y + 0.5, p.pos.z), r);
+    const hits = hitAll(p, list, (big ? 2.5 : 1.8) + Math.min(1.4, fall * 0.1), { stagger: 48, kb: 8, tag: 'bellyflop' });
+    surf(p, p.pos, r, 90, 8);
+    surf(p, p.pos, r * 0.65, 40, 11);
+    p.ctx.vfx.dust(p.pos, 14);
+    p.ctx.audio.sfx('splash', { pos: p.pos });
+    p.ctx.audio.sfx('slam', { pos: p.pos, volume: 0.8 });
+    p.ctx.vfx.shake(0.5, 0.4);
+    if (big) p.combat.projectiles.swat(p, r + 1, false);
+    if (hits) { this.addCombo(hits * 2); p.ctx.hitStop(0.08, 0.1); p.noteCombat(); }
+    // counts as a slam for anything that asks for one
+    p.ctx.bus.emit('player:attack', { kind: 'slam' });
+  }
   private start(s: Swing, spd: number, slow = 1) {
     const p = this.p;
+    this.fu = null;
+    p.invSwing = false;
     this.stopTrail?.();
     this.cur = s;
     this.t = 0;
@@ -165,7 +264,7 @@ export class Melee {
     this.lunge = l / lt;
     this.lungeT = lt;
     p.turnTo(Math.atan2(this.dir.x, this.dir.z), true);
-    if (!p.grounded && p.mode !== 'slide') { p.vel.y = Math.max(p.vel.y, 2.2); p.hang = 0.35; }
+    if (!p.grounded && p.mode !== 'slide' && ++this.airSwings <= 2) { p.vel.y = Math.max(p.vel.y, this.airSwings === 1 ? 2.2 : 1.2); p.hang = 0.35 / this.airSwings; }
     const col = this.trailColor();
     this.stopTrail = p.ctx.vfx.trail((o) => p.gear.point('base', o), (o) => p.gear.point('tip', o), col);
   }
@@ -199,16 +298,20 @@ export class Melee {
     const p = this.p, s = this.cur!;
     this.t += dt;
     if (this.lungeT > 0) this.lungeT -= dt;
+    if (this.fu === 'cyclone') { const m = p.wish; if (m.lengthSq() > 0.05) this.dir.lerp(m, Math.min(1, dt * 6)).setY(0).normalize(); this.lunge = 5; this.lungeT = this.t < this.dur * 0.7 ? 0.05 : 0; }
+    if (this.fu === 'riverrush' && this.done < 1) p.vfx.emit(this.v.copy(p.pos).setY(p.pos.y + 0.3), { tile: 6, count: 5, color: 0xbfe9ff, color2: 0xffffff, size: [0.08, 0.2], speed: [1.5, 4], life: [0.25, 0.5], gravity: 9, spread: 1, stretch: true, alpha: 0.8, area: 0.4 });
     const n = s.hits ?? 1;
     while (this.done < n && this.t >= this.impact + (this.done * (this.dur - this.impact) * 0.7) / n) {
       this.done++;
       this.victims.clear();
-      this.strike(s, this.done === 1);
+      if (this.fu) this.fuStrike(this.fu, this.done); else this.strike(s, this.done === 1);
       if (!this.cur) return;
     }
     if (s.hop && this.t > this.impact + 0.06 && this.lungeT <= 0 && this.t < this.impact + 0.2) { this.lunge = -s.hop / 0.16; this.lungeT = 0.16; }
-    if (this.t >= this.dur) {
+    if (this.fu === 'riverrush' && this.done) p.invSwing = false;
+    if (this.cur && this.t >= this.dur) {
       this.cur = null;
+      this.fu = null;
       this.stopTrail?.();
       this.stopTrail = null;
       p.anim.stop();
@@ -255,14 +358,14 @@ export class Melee {
     }
     if (hits) {
       if (heavy) { if (first) { p.combo = Math.floor(p.combo * 0.15); p.comboMult = comboMult(p.combo); } }
-      else this.addCombo(hits);
+      else { this.addCombo(hits); if (this.kind === 'light') { this.landed++; this.landedT = 1.1; } }
       const big = heavy || set.sfx === 'big';
       ctx.audio.sfx(big ? 'hitHeavy' : set.sfx === 'blunt' ? 'hitBlunt' : 'hit', { pos: p.pos, volume: 0.8, pitch: 0.92 + Math.random() * 0.16 });
       ctx.hitStop(kills ? 0.1 : heavy ? 0.12 : big ? 0.07 : crit ? 0.06 : 0.038, 0.06);
       ctx.vfx.shake(heavy ? 0.4 : big ? 0.28 : crit ? 0.2 : 0.12, 0.3);
       p.rig.recoil(heavy ? -0.02 : -0.006, 0);
       if (this.lungeT > 0) this.lungeT = 0;
-      if (!p.grounded) p.vel.y = Math.max(p.vel.y, 1.5);
+      if (!p.grounded && this.airSwings <= 2) p.vel.y = Math.max(p.vel.y, 1.5);
       p.noteCombat();
     }
   }

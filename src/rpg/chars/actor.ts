@@ -12,6 +12,11 @@ interface Action { name: AnimName; t: number; speed: number; loop: boolean; hold
 const STAYS = new Set<AnimName>(['deathA', 'deathB', 'knockdown', 'lie']);
 /** Empty hands make fists here. */
 const FISTS = new Set<AnimName>(['punch', 'kick', 'headbutt', 'combatIdle', 'combatIdle2H', 'taunt', 'block', 'blockHit', 'dance', 'cheer', 'atkDual_chop', 'atkDual_slice', 'atkDual_stab']);
+/** Acrobatics made by turning the whole body while a clip plays: [clip, tuck 0..1, turns forwards, turns sideways, turns about the spine]. */
+const TRICKS: Partial<Record<AnimName, [clip: AnimName, tuck: number, x: number, z: number, y: number]>> = {
+  dodgeF: ['dodgeF', 1, 1, 0, 0], dodgeB: ['dodgeB', 1, -1, 0, 0], dodgeL: ['dodgeL', 1, 0, -1, 0], dodgeR: ['dodgeR', 1, 0, 1, 0],
+  corkscrew: ['castRaise', 0, 0, 0, 2], cyclone: ['atk2H_spinLoop', 0.12, 0, 0, 3], tailwhip: ['kick', 0.25, 0, 0, 1], flop: ['jumpLoop', -1, 0.24, 0, 0],
+};
 const SLOTS: AttachSlot[] = ['handR', 'handL', 'back', 'hip', 'head'];
 const clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp, smooth = THREE.MathUtils.smoothstep;
 const L = newPose(), A = newPose(), B = newPose(), E = new THREE.Euler(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4(), ID = new THREE.Matrix4();
@@ -177,9 +182,9 @@ export class HumanActor implements ActorView {
   }
 
   play(name: AnimName, o: { loop?: boolean; speed?: number; fade?: number; layer?: 'full' | 'upper'; hold?: boolean } = {}): number {
-    const c = anims.clips[name];
+    const c = anims.clips[TRICKS[name]?.[0] ?? name];
     if (!c) return 0.6;
-    const speed = o.speed ?? 1, loop = o.loop ?? c.loop, fade = o.fade ?? 0.12, dur = (c.n - 1) / FPS;
+    const speed = o.speed ?? 1, loop = o.loop ?? (name in TRICKS ? false : c.loop), fade = o.fade ?? 0.12, dur = (c.n - 1) / FPS;
     const a: Action = { name, t: 0, speed, loop, hold: o.hold ?? STAYS.has(name), dur, fade };
     this.blendFrom(fade);
     if (o.layer === 'upper') this.upper = a; else { this.full = a; this.upper = null; }
@@ -268,7 +273,7 @@ export class HumanActor implements ActorView {
     const P = this.pose;
     copyPose(P, L);
     const full = (this.full = this.run(this.full, dt));
-    if (full) sample(C[full.name], full.t, P);
+    if (full) sample(C[TRICKS[full.name]?.[0] ?? full.name], full.t, P);
     const up = (this.upper = this.run(this.upper, dt));
     if (up) { sample(C[up.name], up.t, A); mix(P, A, 1, MASK!); }
     if (this.snapT > 0) { this.snapT -= dt; if (this.snapT > 0) mix(P, this.snap, smooth(this.snapT / this.snapD, 0, 1)); }
@@ -277,7 +282,43 @@ export class HumanActor implements ActorView {
     for (let i = 0; i < NB; i++) b[mp[i]].quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]);
     b[0].position.set(d.offset[0] + P.h[0] * d.leg, d.offset[1] + P.h[1] * d.leg, d.offset[2] + P.h[2] * d.leg);
     this.details(dt, d, full, up);
+    this.trick(full, d);
     if (this.lod < 2) this.clearance(dt, d);
+  }
+
+  private tricking = false;
+  /** Rolls, corkscrews and belly flops. */
+  private trick(a: Action | null, d: CharData) {
+    const t = a ? TRICKS[a.name] : undefined, body = this.body;
+    if (!a || !t) { if (this.tricking) { this.tricking = false; body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); } return; }
+    this.tricking = true;
+    const f = clamp(a.t / a.dur, 0, 1), flop = t[1] < 0;
+    // over quickly at first, then out of it in time to run on
+    const turn = flop ? smooth(f, 0, 0.35) : f < 0.9 ? 1 - Math.pow(1 - f / 0.9, 1.35) : 1;
+    const tuck = flop ? 0 : t[1] * smooth(f, 0, 0.16) * (1 - smooth(f, 0.68, 0.96));
+    const b = this.bones, I = d.index, X = (n: string, x: number, w: number) => { const q = b[I[n]]?.quaternion; if (q) q.slerp(Q.setFromEuler(E.set(x, 0, 0)), w); };
+    const pre = (n: string, x: number, z = 0) => { const q = b[I[n]]?.quaternion; if (q) q.premultiply(Q.setFromEuler(E.set(x, 0, z))); };
+    if (tuck > 0.01) {
+      X('spine', 0.55, tuck); X('spine2', 0.5, tuck); X('chest', 0.4, tuck); X('neck', 0.5, tuck); X('head', 0.45, tuck);
+      for (const s of ['L', 'R']) { X('thigh' + s, -2.05, tuck); X('shin' + s, 2.25, tuck); pre('arm' + s, -0.9 * tuck); }
+    } else if (flop) {
+      X('spine', -0.12, turn); X('spine2', -0.12, turn); X('head', -0.5, turn);
+      for (const [s, g] of [['L', 1], ['R', -1]] as const) { X('thigh' + s, 0.25, turn); X('shin' + s, 0.35, turn); pre('arm' + s, 0, g * 0.9 * turn); }
+    }
+    // the middle of whatever shape he is in: half way up when stretched out, between head and hips when balled up
+    const sc = body.scale.x, P2 = Math.PI * 2, up = d.height * 0.5, mid = sc * (up - (up - d.height * 0.33) * Math.max(0, tuck));
+    HP.set(0, up, 0);
+    if (tuck > 0.01) { this.local(I.head, V, d); this.local(I.hips, W, d); V.y += d.headh * 0.1; HP.lerp(V.add(W).multiplyScalar(0.5), tuck); }
+    body.rotation.set(t[2] * P2 * turn, t[4] * P2 * turn, t[3] * P2 * turn);
+    // turn about the middle, which drops towards the ground while tucked
+    body.position.copy(HP).multiplyScalar(-sc).applyQuaternion(body.quaternion);
+    body.position.y += mid;
+  }
+  /** Where a bone is, in the body's own frame. */
+  private local(i: number, out: THREE.Vector3, d: CharData) {
+    out.set(0, 0, 0);
+    for (; i >= 0; i = d.parent[i]) out.applyQuaternion(this.bones[i].quaternion).add(this.bones[i].position);
+    return out;
   }
 
   /** Round shapes standing in for head and trunk: bone, centre in bind space, radius. */

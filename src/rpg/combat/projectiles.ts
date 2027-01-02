@@ -71,6 +71,23 @@ export class Projectiles {
     mesh.lookAt(this.look.copy(s.pos).add(s.vel));
     this.ctx.scene.add(mesh);
   }
+  /** Knocks hostile shots out of the air round somebody, or sends them back. Returns how many. */
+  swat(by: Combatant, r: number, back: boolean): number {
+    let n = 0;
+    for (const s of this.shots) {
+      if (!s.live || s.spec.ghost || s.spec.source.faction === by.faction || s.pos.distanceTo(by.pos) > r) continue;
+      n++;
+      this.ctx.vfx.hit(s.pos, 'pierce', 1);
+      const src = s.spec.source;
+      if (!back || !src.alive) { s.live = false; this.giveBack(s.mesh); continue; }
+      const sp = Math.max(18, s.vel.length() * 1.3);
+      s.spec = { ...s.spec, gravity: 0, source: by, hit: { ...s.spec.hit, damage: Object.fromEntries(Object.entries(s.spec.hit.damage).map(([k, v]) => [k, (v ?? 0) * 4])) } };
+      s.vel.set(src.pos.x - s.pos.x, src.pos.y + src.height * 0.6 - s.pos.y, src.pos.z - s.pos.z).normalize().multiplyScalar(sp);
+      s.life = 3;
+      s.hit.clear();
+    }
+    return n;
+  }
   update(dt: number) {
     for (const s of this.shots) if (s.live) this.step(s, dt);
   }

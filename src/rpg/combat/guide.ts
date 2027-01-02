@@ -1,6 +1,7 @@
 /** Plain-words explanations of every attack string and ability, for the handbook. Strings are read from the real move sets. */
 import type { AnimName } from '../core/types';
 import type { Action } from '../core/input';
+import { TROUT_FU } from './troutfu';
 import { COMBO_STEPS, MOVES, STANCES, type Swing } from './stances';
 
 const NAME: Partial<Record<AnimName, string>> = {
@@ -33,10 +34,15 @@ export function combosOf(weapon: string, stance: string | null): Line[] {
     { id: 'heavyF', name: 'Charging heavy', how: 'Hold forwards first. Covers a lot of ground.', lead: ['forward'], hits: [hit('heavy', m.heavyForward)] },
     { id: 'dodge', name: 'Dodge strike', how: 'Click straight after a dodge, within half a second.', lead: ['dodge'], hits: [hit('light', m.dodge)] },
     { id: 'slide', name: 'Slide attack', how: 'Click while sliding. Extra chance to crit.', lead: ['slide'], hits: [hit('light', m.slide)] },
-    { id: 'air', name: 'Air attack', how: 'Click in the air. You hang there for a moment.', lead: ['jump'], hits: [hit('light', m.air)] },
+    { id: 'air', name: 'Air attack', how: 'Click in the air. The first two swings hold you up a little, then you come down. Once Trout teaches you the Belly Flop, that replaces this.', lead: ['jump'], hits: [hit('light', m.air)] },
     { id: 'slam', name: 'Ground slam', how: 'Heavy in the air, from a full jump up. The higher you start, the harder it lands.', lead: ['jump'], hits: [{ key: 'heavy', name: 'Slam', dmg: '', notes: ['all round you', 'shakes the ground'] }] },
   ];
 }
+/** The five Trout-Fu moves as lines for the handbook. */
+export const fuLines = (known: Partial<Record<string, number>>): (Line & { level: number })[] => TROUT_FU.map((f) => {
+  const level = known[f.id] ?? 0;
+  return { id: f.id, name: level > 1 ? f.master : f.name, how: `${f.how} ${f.does}${level > 1 ? ' ' + f.level2 : ''}`, lead: f.keys.slice(0, -1), hits: [{ key: f.keys[f.keys.length - 1], name: f.name, dmg: '', notes: [] }], level };
+});
 /** What a heavy attack is worth at each counter step. */
 export const comboTable = () => COMBO_STEPS.map((n, i) => ({ hits: n, step: i + 2, heavy: 1 + (i + 1) * 0.55 }));
 
