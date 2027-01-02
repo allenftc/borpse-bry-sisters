@@ -101,20 +101,20 @@ CHARS['allen'] = dict(
     shape=dict(back=.16, head=[(.8, .3, .13, .04), (.12, .22, -.02, 0)]),
     morph={'cheek/~-cheek-volume-incr': 1., 'head/head-fat-incr': .1, 'neck/neck-double-incr': .1, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-volume-decr': .3, 'nose/nose-scale-vert-decr': .3, 'mouth/mouth-lowerlip-volume-incr': .1, 'eyes/~-eye-scale-incr': .2, U + 'asian/mouth-open': .12, U + 'asian/mouth-corner-puller': .2, 'nose/nose-scale-depth-decr': .5, 'head/head-rectangular': .5, 'mouth/mouth-scale-horiz-decr': .2},
     skin=dict(tex='young_asian_male_bare', tone=(.87, .665, .54), blur=1.6, contrast=.85, size=2048), face=dict(tongue=1, brow=('008', 1), blush=.2, browcol=(.035, .017, .01), lash=0, browa=.75, browt=.018, eyesize=.48, browup=.015, browtilt=-.035, teeth=.09, lower=0),
-    hair=('short', dict(length=.05, top=0.14, width=.045, n=1700, col=BLACK, spike=1.0, cap=.28, seed=6, sidelen=.22, line=edge(.87, .77, .58, .52, .34))), dress=O.allen)
+    hair=('short', dict(length=.05, top=0.14, width=.024, n=5200, col=BLACK, spike=1.0, cap=.28, seed=6, sidelen=.22, line=edge(.87, .77, .58, .52, .34))), dress=O.allen)
 CHARS['kebabking'] = {**CHARS['allen'], 'dress': O.kebabking}
 CHARS['kingger'] = dict(
     macro=dict(age=15, weight=.55, muscle=.45, race=EU), top=.965, height=1.585, cloth=.02, shape=dict(back=.1, head=[(.8, .3, .06, .02), (.15, .22, -.05, 0)]), armdown=68, stance=.01, legfwd=.09,
     warp=dict(head=1.12, neck=(.85, 1, 1), chest=(1, 1.03, 1)),
     morph={'head/head-oval': .75, 'chin/chin-prominent-incr': .15, 'nose/nose-scale-vert-incr': .15, U + 'caucasian/mouth-corner-puller': .75, U + 'caucasian/mouth-open': .25, 'eyebrows/eyebrows-trans-up': .2, 'eyes/~-eye-height2-incr': .4},
     skin=dict(tex='young_caucasian_male_bare', tone=(.875, .675, .55), blur=.6, contrast=.85, size=2048), face=dict(lower=0, brow=('009', 2), blush=.1, browcol=(.035, .024, .019), lash=0, browa=1.1, browt=.03, eye='eye', browtilt=-.03, teeth=-.01),
-    hair=('short', dict(length=.1, top=.2, width=.075, n=1500, col=(.034, .023, .017), spike=.66, swirl=.9, cap=.4, seed=7, sidelen=.2, sweep=.5, line=edge(.9, .81, .64, .53, .41))), dress=O.kingger, after=[glasses])
+    hair=('short', dict(length=.1, top=.2, width=.04, n=4200, col=(.034, .023, .017), spike=.66, swirl=.9, cap=.4, seed=7, sidelen=.2, sweep=.5, line=edge(.9, .81, .64, .53, .41))), dress=O.kingger, after=[glasses])
 CHARS['rickley'] = dict(
     soft=5, macro=dict(age=10, weight=.58, muscle=.5, race={'caucasian': .5, 'african': .2, 'asian': .3}), top=.965, height=1.37, cloth=.021, shape=dict(back=.1, head=[(.8, .3, .12, .04), (.15, .22, -.11, 0)]), armdown=68, stance=.07, legfwd=.09,
     warp=dict(head=1.14, neck=(.8, 1, 1), **both(dict(shin=(.94, 1, 1)))),
     morph={'eyes/~-eye-scale-incr': .5, U + 'caucasian/eyebrows-~-down': .45, U + 'caucasian/eye-~-slit': .35, 'mouth/mouth-upperlip-volume-incr': .25, 'mouth/mouth-lowerlip-volume-incr': .25, U + 'caucasian/mouth-corner-puller': .25, 'nose/nose-width3-incr': .15, 'head/head-oval': 1., 'mouth/mouth-scale-horiz-decr': .1},
     skin=dict(tex='young_caucasian_male_bare', tone=(.62, .4, .27), blur=1.2, contrast=.9, size=2048), face=dict(lower=0, brow=('009', 2), blush=.05, browcol=(.016, .011, .009), lash=0, browa=1, browt=.027, eyesize=.57, browup=-.022, browtilt=.075),
-    hair=('short', dict(length=.05, top=.17, width=.05, n=1700, col=(.0065, .006, .006), spike=.8, cap=.3, seed=8, sidelen=.38, line=edge(.81, .71, .58, .55, .4))), dress=O.rickley, after=[wheat])
+    hair=('short', dict(length=.05, top=.17, width=.026, n=5000, col=(.0065, .006, .006), spike=.8, cap=.3, seed=8, sidelen=.38, line=edge(.81, .71, .58, .55, .4))), dress=O.rickley, after=[wheat])
 CHARS['charig'] = dict(
     macro=dict(age=24, weight=.66, muscle=.55, height=.35, race={'caucasian': .6, 'african': .2, 'asian': .4}), top=.935, height=1.515, armdown=66, stance=.035, legfwd=.09,
     warp=dict(head=1.2, neck=(.7, 1.1, 1.1), **both(dict(thigh=(.95, 1, 1), shin=(.95, 1, 1)))), morph={'nose/nose-width3-incr': .4, 'nose/nose-scale-horiz-incr': .3},
@@ -156,7 +156,8 @@ CHARS['kebabF2'] = G('female', 50, tone=(.66, .47, .36), height=1.68, macro=dict
 for k in ('guard', 'guardArcher', 'guardCaptain', 'shawarma'): CHARS[k]['lod'] = (.5, .28, .14)
 
 # heads coloured from the sheets themselves (photo.py)
-for k in ('kenji',): CHARS[k]['photo'] = k
+for k in ('kenji', 'allen', 'rickley', 'kingger', 'charig'): CHARS[k]['photo'] = k
+CHARS['kebabking']['photo'] = 'allen'
 
 # silhouette curves and proportions solved against the sheets (fit.py)
 import json, os

@@ -18,10 +18,34 @@ OPEN = {
     'kenji': dict(eyeR=((200, 468), [(210, 460), (225, 448), (240, 438), (258, 434), (275, 437), (290, 445)], (304, 458), [(215, 463), (230, 460), (245, 460), (262, 461), (280, 460), (294, 458)]),
                   eyeL=((421, 437), [(428, 424), (438, 407), (452, 400), (472, 398), (490, 402), (510, 408)], (528, 410), [(435, 437), (450, 432), (465, 427), (480, 420), (495, 414), (512, 411)]),
                   mouth=((308, 614), [(335, 611), (360, 606), (390, 601), (415, 600), (450, 601), (470, 597)], (490, 594), [(330, 626), (345, 636), (360, 643), (390, 645), (420, 641), (440, 631), (465, 612)])),
+    'allen': dict(eyeR=((222, 390), [(230, 384), (240, 381), (250, 380), (260, 380), (275, 382), (290, 387), (300, 394)], (309, 404), [(235, 395), (245, 400), (255, 405), (265, 409), (275, 411), (290, 412), (300, 410)]),
+                  eyeL=((431, 406), [(437, 396), (445, 388), (455, 382), (465, 379), (480, 377), (495, 377), (510, 379)], (525, 384), [(440, 409), (450, 409), (465, 409), (480, 407), (490, 403), (500, 399), (512, 393)]),
+                  mouth=((302, 597), [(320, 595), (330, 592), (340, 590), (350, 594), (356, 599), (375, 600), (393, 599), (400, 594), (410, 591), (425, 592), (437, 595)], (447, 597), [(320, 600), (335, 604), (350, 608), (370, 609), (390, 609), (405, 607), (425, 603), (437, 600)])),
+    'rickley': dict(eyeR=((239, 419), [(245, 411), (255, 407), (265, 405), (280, 404), (295, 406), (305, 411), (315, 418)], (323, 428), [(247, 424), (255, 428), (265, 434), (275, 438), (290, 440), (300, 438), (312, 434)]),
+                    eyeL=((425, 412), [(432, 402), (440, 396), (455, 390), (468, 389), (480, 390), (490, 392), (500, 396)], (512, 401), [(432, 415), (440, 418), (450, 419), (462, 418), (475, 415), (485, 412), (497, 407)])),
+    'kingger': dict(eyeR=((250, 369), [(262, 362), (275, 360), (285, 357), (300, 354), (315, 354), (330, 360)], (343, 370), [(265, 377), (280, 379), (300, 379), (315, 380), (330, 377)]),
+                    eyeL=((436, 362), [(445, 353), (455, 349), (470, 346), (483, 349), (495, 351), (505, 352)], (516, 358), [(445, 369), (460, 372), (475, 373), (485, 372), (497, 368), (507, 363)]),
+                    mouth=((325, 525), [(350, 526), (362, 521), (372, 517), (385, 513), (400, 512), (420, 511), (432, 512), (440, 517), (450, 519), (465, 518)], (478, 520), [(340, 534), (350, 539), (365, 543), (385, 543), (405, 543), (420, 542), (435, 538), (450, 534), (465, 526)])),
+    'charig': {},
 }
 # things in the picture that are separate 3D parts in the game, as ellipses (view, x, y, rx, ry): filled in from around them
 GONE = {
     'kenji': [(0, 377, 517, 76, 54), (1, 78, 472, 62, 56), (0, 90, 200, 75, 85), (0, 635, 145, 75, 90), (1, 478, 115, 75, 100)],
+    'charig': [(0, 378, 198, 44, 27), (0, 482, 204, 54, 30), (1, 256, 209, 40, 24)],
+}
+
+
+# other shapes to fill in: (view, points, line width or 0 for an area)
+STROKES = {
+    'rickley': [(0, [(402, 590), (414, 592), (442, 622), (474, 670), (530, 760), (408, 760), (398, 700), (391, 640)], 0), (1, [(222, 548), (236, 546), (244, 556), (235, 595), (170, 700), (110, 758), (60, 745), (100, 680), (180, 590)], 0)],
+    'kingger': [(0, [(190, 335), (215, 328), (240, 319), (270, 314), (300, 315), (330, 320), (350, 330), (362, 345)], 19), (0, [(362, 345), (360, 370), (352, 390), (340, 405), (325, 420), (300, 427), (260, 430), (235, 425), (222, 405), (210, 370), (203, 340)], 13), (0, [(362, 350), (385, 346), (412, 344)], 13), (0, [(412, 347), (420, 330), (440, 314), (470, 304), (500, 304), (530, 313), (560, 318), (584, 322)], 19),
+                (0, [(412, 345), (414, 370), (422, 390), (435, 405), (450, 415), (490, 420), (520, 415), (545, 400), (560, 375), (567, 345), (574, 328)], 13), (1, [(122, 313), (200, 306), (300, 300), (360, 297), (410, 310)], 27), (1, [(128, 315), (128, 360), (140, 404), (152, 385), (160, 345), (160, 318)], 15)],
+}
+# clothes and other things hidden behind: no skin to be read there (view, area)
+BLOCK = {
+    'rickley': [(0, [(0, 560), (225, 590), (262, 655), (300, 760), (0, 760)]), (0, [(760, 480), (560, 535), (520, 560), (480, 640), (440, 680), (400, 705), (400, 760), (760, 760)]), (1, [(240, 760), (262, 680), (350, 592), (540, 482), (760, 478), (760, 760)])],
+    'kingger': [(0, [(0, 585), (240, 595), (250, 690), (270, 760), (0, 760)]), (0, [(760, 585), (512, 595), (498, 690), (490, 760), (760, 760)]), (1, [(190, 760), (270, 640), (390, 560), (480, 520), (760, 500), (760, 760)])],
+    'charig': [(0, [(376, 372), (384, 335), (410, 318), (470, 314), (510, 345), (600, 500), (600, 760), (372, 760)]), (1, [(0, 420), (160, 330), (215, 312), (245, 322), (250, 370), (232, 430), (205, 480), (0, 760)])],
 }
 
 
@@ -35,9 +59,14 @@ def crops(who, clean=True):
         im = tr(rgb, Image.BICUBIC); ok = tr(m * 1., Image.BILINEAR) > 200; hole = np.zeros((S, S), np.uint8)
         for v, x, y, rx, ry in GONE.get(who, ()):
             if v == k: cv2.ellipse(hole, (x, y), (rx, ry), 0, 0, 360, 1, -1)
+        for v, p, w_ in STROKES.get(who, ()):
+            if v == k: cv2.polylines(hole, [np.array(p, np.int32)], False, 1, w_) if w_ else cv2.fillPoly(hole, [np.array(p, np.int32)], 1)
         hsv = cv2.cvtColor(im, cv2.COLOR_RGB2HSV)
         cloth = np.zeros((S, S), bool)
         if who == 'kenji': cloth = ((hsv[..., 1] > 165) & (hsv[..., 2] > 60) & ((hsv[..., 0] < 8) | (hsv[..., 0] > 172))) ; yy = np.mgrid[:S, :S][0]; cloth &= yy > 560; cloth |= yy > (700 if k else 748)
+        if who == 'allen': cloth = (hsv[..., 1] > 190) & (hsv[..., 2] > 130) & (hsv[..., 0] < 20) & (np.mgrid[:S, :S][0] > 480); cloth = cv2.dilate(cloth.astype(np.uint8), np.ones((7, 7))) > 0
+        if who == 'charig': cloth = (hsv[..., 0] > 38) & (hsv[..., 0] < 100) & (hsv[..., 1] > 45) & (np.mgrid[:S, :S][0] > 420)
+        cb = np.zeros((S, S), np.uint8); [cv2.fillPoly(cb, [np.array(p, np.int32)], 1) for v, p in BLOCK.get(who, ()) if v == k]; cloth = cloth | (cb > 0)
         if clean and hole.any(): im = fill(im, hole.astype(bool), ok)
         ok &= ~cv2.dilate(cloth.astype(np.uint8), np.ones((9, 9))).astype(bool); ok = cv2.erode(np.pad(ok.astype(np.uint8), 1), np.ones((11, 11)))[1:-1, 1:-1]
         im = (im / 255.) ** 2.2
@@ -123,7 +152,7 @@ def traced(who, n):
 
 def marks(who, v, rig, cam, k, eyes, skip=()):
     """(model pixels, sheet pixels, head-local points) of everything that must coincide in view k."""
-    o, H = rig.face; Y = (v[:mh.NB] - o) / H; R = openings(v, rig, cam, eyes, OPEN[who]) if k == 0 and who in OPEN else {}; L = {a: b for a, b in LM[who]['FS'[k]].items() if a != 'top' and a not in skip and not (('eyeL' in R) and a[:2] in ('eo', 'ei', 'eu', 'el')) and not ('mouth' in R and a[:2] in ('mc', 'ul', 'll'))}
+    o, H = rig.face; Y = (v[:mh.NB] - o) / H; R = openings(v, rig, cam, eyes, OPEN[who]) if k == 0 and OPEN.get(who) else {}; L = {a: b for a, b in LM[who]['FS'[k]].items() if a != 'top' and a not in skip and not (('eyeL' in R) and a[:2] in ('eo', 'ei', 'eu', 'el')) and not ('mouth' in R and a[:2] in ('mc', 'ul', 'll'))}
     p = np.array([Y[ID[q]] for q in L]); a = proj(p, cam, k); b = np.array(list(L.values()), float)
     for n, (px, q) in R.items(): a = np.r_[a, px]; b = np.r_[b, traced(who, n)]; p = np.r_[p, q]
     return a, b, p
@@ -185,6 +214,7 @@ def pins(who, v, rig, cam, k, eyes):
 
 def hole_(who):
     m = np.zeros((S, S), np.uint8)
+    if who == 'rickley': cv2.ellipse(m, (390, 585), (66, 10), -9, 0, 360, 1, -1)
     if 'mouth' in OPEN[who]: a, t, b, l = OPEN[who]['mouth']; cv2.fillPoly(m, [np.array([a, *t, b, *l[::-1]], np.int32)], 1)
     return m
 
@@ -198,11 +228,11 @@ def spread(img, w, hole):
     return r
 
 
-def project(im, M, v, rig, sp, hairf, eyes):
+def project(im, M, v, rig, sp, hairf, eyes, pose=None):
     """Returns the finished atlas and the skin tone (linear)."""
     who, land = sp['photo'], sp['land']; o, H = rig.face; size = im.size[0]; hi = rig.names.index('head'); W = M.a['W'][:, [hi, rig.names.index('eyeL'), rig.names.index('eyeR')]].sum(1); import face as Fc
     lin = np.zeros(len(v)); lin[raster.quads(mh.group('body')[0])[inside()]] = 1; ids = M.a['id'].astype(int); hf = hairf[ids] if hairf is not None else np.full(len(ids), -1.)
-    r, c, q = Fc.posmap(M, size, np.c_[M.v, W, M.a['nrm'], lin[ids], hf]); Y = (q[:, :3] - o) / H; n = q[:, 4:7]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; A = np.asarray(im, float) / 255; A = A ** 2.2; base = A[r, c]; cam = np.array(land['cam']); pic = crops(who); col, wt, skin = [], [], []; hd = q[:, 3] > .02
+    r, c, q = Fc.posmap(M, size, np.c_[M.v if pose is None else pose[ids], W, M.a['nrm'] if pose is None else raster.normals(pose[:mh.NB], raster.quads(mh.group('body')[0]))[ids], lin[ids], hf]); v = v if pose is None else pose; Y = (q[:, :3] - o) / H; n = q[:, 4:7]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; A = np.asarray(im, float) / 255; A = A ** 2.2; base = A[r, c]; cam = np.array(land['cam']); pic = crops(who); col, wt, skin = [], [], []; hd = q[:, 3] > .02
     for k in (0, 1):
         m = np.ones((len(q), 3))
         if k: m[:, 0] = np.where(q[:, 0] < 0, -1, 1)
