@@ -1,17 +1,41 @@
 # The Borpse Bry Sisters
 
-A 3D farm brawler in the browser. You're Kenji the pig, and Allen B. Hwang is at the gate with a bib
-that has your face on it. Headbutt him off the farm before he eats the crops, the pies, and you.
+An open-world farm RPG in the browser. You're Kenji the pig. Allen B. Hwang is hungry, he lives two
+valleys over in Puyallup, and he has a bib with your face on it. Explore, take jobs, build up your
+gear, and go stop him before he eats the crops, the pies, and you.
 
-Built with React, Three.js, Tailwind and Vite. Plays solo, with bot pigs, or online with up to 8
-players (one of whom can play Allen). Works with keyboard and mouse, gamepads, and touch screens.
+Built with React, Three.js, Tailwind and Vite. The original arena brawler (solo, with bots, or online
+with up to 8 players) is still here as the **Classic Arena**, at `#classic`.
 
-**Play it:** <https://chiraggorse.github.io/borpse-bry-sisters/> (once GitHub Pages is switched on;
-see [Deploying](#deploying)).
+## The open world
 
-## How to play
+- **Rickley** hands out the main quests and bounties. **Kingger** explains how everything works and runs the lab.
+- Nine main quests and 27 side quests across the farm, haunted Folk Valley, Trout Lake, the Smash Battles
+  Strip, the Gen Ed Campus and the Backrooms, Kebab Kingdom, and Puyallup.
+- Six bosses, seven melee and six ranged weapons, and six suits with four abilities each, all customised with mods.
+- Things to keep doing afterwards: bounties, farm raids, boss rematches, endless waves, Backrooms floors,
+  and tougher world tiers.
 
-Defend the farm through 8 courses, from the Appetizer to The Grand Feast and a finale boss. Between fights, spend truffles at
+| Action | Key |
+|---|---|
+| Move / look | `W` `A` `S` `D` / mouse |
+| Light / heavy attack | Left click / middle click or `V` |
+| Aim (then left click to fire) / reload / swap weapon | Right click / `R` / `F` |
+| Jump / dodge / slide | `Space` / `Shift` / `C` or `X` |
+| Sprint | Right `Shift` or `Caps Lock` |
+| Block / lock on | `B` / `T` |
+| Abilities / quick item | `1`–`4` / `Q` |
+| Talk, use, pick up | `E` |
+| Arsenal / map / journal / pause | `I` or `Tab` / `M` / `J` / `Esc` |
+
+Keys can be rebound in Settings. There are controls for gamepads and touch screens too. The game saves
+by itself in your browser. If it runs slowly, lower the graphics quality in Settings.
+
+Design notes are in [docs/rpg](docs/rpg), and sources and licences in [docs/rpg/credits](docs/rpg/credits).
+
+## Classic Arena
+
+Open the game with `#classic` at the end of the address. Defend the farm through 8 courses, from the Appetizer to The Grand Feast and a finale boss. Between fights, spend truffles at
 Rickley's shop and Kingger's lab, learn moves from Trout at the lake, and hunt for truffles and rebel
 hogs in haunted Folk Valley. Ring the dinner bell when you're ready for the next course.
 
@@ -79,7 +103,7 @@ the server is.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server with hot reload |
-| `npm run build` | Builds the game into a single `dist/index.html` |
+| `npm run build` | Builds the game into `dist/`: one `index.html` plus the `rpg/` and `music/` folders it loads |
 | `npm run server` | Runs the multiplayer server from source (port 8080) |
 | `npm run server:build` / `npm start` | Bundles the server, then runs the bundle |
 | `npm run net:test` | End-to-end online test: real server plus several simulated browsers |
@@ -91,6 +115,7 @@ the server is.
 ```
 src/
   App.tsx            React shell: screens, HUD, touch controls
+  rpg/               the open-world RPG (see docs/rpg/DESIGN.md)
   game/Game.ts       browser client: rendering, input, camera, effects, sound
   game/sim/          every game rule, with no Three.js or DOM, so the server can run it too
   game/net/          wire protocol and the browser's connection to the game server

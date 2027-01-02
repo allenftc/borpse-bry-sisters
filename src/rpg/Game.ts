@@ -30,9 +30,10 @@ const QKEY = 'borpse-rpg-quality';
  */
 export async function startGame(canvas: HTMLCanvasElement, onProgress: (f: number, label: string) => void): Promise<Ctx> {
   const url = new URLSearchParams(location.search);
-  if (url.has('fresh')) localStorage.removeItem('borpse-rpg-save-v1');
+  if (url.has('fresh')) try { localStorage.removeItem('borpse-rpg-save-v1'); } catch { /* storage blocked */ }
   const bus = new Bus();
-  const stored = localStorage.getItem(QKEY) as Quality | null;
+  let stored: Quality | null = null;
+  try { stored = localStorage.getItem(QKEY) as Quality | null; } catch { /* storage blocked */ }
   const touch = matchMedia('(pointer: coarse)').matches;
   const quality = (url.get('q') as Quality | null) ?? stored ?? (touch ? 'low' : 'high');
   let stop = 0;
@@ -110,5 +111,5 @@ export async function startGame(canvas: HTMLCanvasElement, onProgress: (f: numbe
   requestAnimationFrame((t) => { last = t; window.__game!.ready = true; frame(t); });
   return ctx;
 }
-export function saveQuality(q: Quality) { localStorage.setItem(QKEY, q); }
+export function saveQuality(q: Quality) { try { localStorage.setItem(QKEY, q); } catch { /* storage blocked */ } }
 declare global { interface Window { __frozen?: boolean } }

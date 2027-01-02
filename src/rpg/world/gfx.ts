@@ -50,7 +50,9 @@ export interface GfxExtra {
 }
 
 export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
-  const lowStart = /[?&]q=low/.test(location.search) || localStorage.getItem('borpse-rpg-quality') === 'low' || matchMedia('(pointer: coarse)').matches;
+  let saved: string | null = null;
+  try { saved = localStorage.getItem('borpse-rpg-quality'); } catch { /* storage blocked */ }
+  const lowStart = /[?&]q=low/.test(location.search) || saved === 'low' || matchMedia('(pointer: coarse)').matches;
   const r = new THREE.WebGLRenderer({ canvas, antialias: lowStart, powerPreference: 'high-performance', stencil: false });
   r.shadowMap.enabled = true;
   r.shadowMap.type = THREE.PCFSoftShadowMap;

@@ -4,9 +4,12 @@ const BASE = 'rpg/chars/';
 
 /** gzip file = u32 header length, JSON, then the arrays it points into. */
 async function unpack(file: string): Promise<[any, ArrayBuffer, number]> {
-  const r = await fetch(BASE + file);
+  // some hosts only hand out text and images: scripts/pack-page.mjs swaps every .bin for base64 in a .json
+  const text = import.meta.env.VITE_PACK === 'json';
+  const r = await fetch(BASE + (text ? file.replace(/bin$/, 'json') : file));
   if (!r.ok || !r.body) throw new Error(`${file}: ${r.status}`);
-  const buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const body = text ? new Blob([Uint8Array.from(atob(((await r.json()) as { gzip: string }).gzip), (c) => c.charCodeAt(0))]).stream() : r.body;
+  const buf = await new Response(body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const n = new DataView(buf).getUint32(0, true);
   return [JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), buf, 4 + n];
 }
