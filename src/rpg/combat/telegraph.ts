@@ -52,6 +52,7 @@ export class Telegraphs {
     this.pool.push(t);
     return t;
   }
+  warm() { if (!this.pool.length) for (let i = 0; i < 4; i++) this.make(); }
   add(s: TelegraphShape, seconds: number, color: number, onDone?: () => void): () => void {
     const t = this.pool.find((p) => !p.live) ?? this.make();
     const g = t.mesh.geometry;

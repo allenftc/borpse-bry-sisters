@@ -235,6 +235,8 @@ export interface Combatant {
   echo?: true;
 }
 export interface CombatApi extends System {
+  /** Build one of each pooled effect, so the loading screen can show it to the graphics card. */
+  warm?(): void;
   combatants: Combatant[];
   register(c: Combatant): void;
   unregister(c: Combatant): void;
@@ -368,6 +370,7 @@ export interface Enemy extends Combatant {
   despawn(): void;
 }
 export interface EnemiesApi extends System {
+  warm?(): void;
   list: Enemy[];
   spawn(kind: EnemyKind, pos: THREE.Vector3, o?: { level?: number; elite?: boolean; tag?: string; alerted?: boolean; leash?: number }): Enemy;
   clear(tag: string): void;

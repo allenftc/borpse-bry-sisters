@@ -32,6 +32,12 @@ export class Hazards {
     const me = z, gen = z.s;
     return () => { if (me.live && me.s === gen) me.t = Math.max(me.t, me.s.life - 0.3); };
   }
+  warm(src: Combatant) {
+    if (this.zones.length) return;
+    const z = this.make({ kind: 'fire', pos: new THREE.Vector3(), r: 1, life: 0, src, hit: null });
+    z.mesh.visible = false;
+    this.zones.push(z);
+  }
   private make(s: HazardSpec): Zone {
     const N = 20, idx: number[] = [], uv: number[] = [];
     for (let r = 0; r < 4; r++) for (let a = 0; a <= N; a++) { const an = (a / N) * Math.PI * 2; uv.push(Math.sin(an) * (r / 3) * 1.15, Math.cos(an) * (r / 3) * 1.15); if (r < 3 && a < N) { const i = r * (N + 1) + a; idx.push(i, i + N + 1, i + 1, i + 1, i + N + 1, i + N + 2); } }

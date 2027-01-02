@@ -1,3 +1,4 @@
+import type { GfxExtra } from '../../world/gfx';
 import * as THREE from 'three';
 import { REGIONS } from '../../core/layout';
 import type { Combatant, Ctx, Enemy, MenuId, StatusInstance } from '../../core/types';
@@ -310,15 +311,19 @@ export class HudDriver {
     h.fps.cls('on', settings.fps);
     if (settings.fps) {
       this.fpsN++;
+      const now = performance.now();
+      this.fpsMax = Math.max(this.fpsMax, now - this.fpsAt); this.fpsAt = now;
       this.fpsT += dt;
       if (this.fpsT >= 0.5) {
-        const i = c.gfx.renderer?.info?.render;
-        h.fps.text(`${Math.round(this.fpsN / this.fpsT)} fps · ${(1000 * this.fpsT / this.fpsN).toFixed(1)} ms${i ? ` · ${i.calls} calls · ${Math.round(i.triangles / 1000)}k tris` : ''}`);
-        this.fpsN = this.fpsT = 0;
+        const g = c.gfx as typeof c.gfx & GfxExtra;
+        h.fps.text(`${Math.round(this.fpsN / this.fpsT)} fps · slowest frame ${Math.round(this.fpsMax)} ms · ${g.card} · ${Math.round(g.scale * 100)}% resolution`);
+        this.fpsN = this.fpsT = this.fpsMax = 0;
       }
     }
     if (slow) this.slowUpdate();
   }
+  private fpsMax = 0;
+  private fpsAt = 0;
   private comboMax = 0;
 
   private xp(dt: number) {
@@ -412,9 +417,21 @@ export class HudDriver {
   private pips = 0;
   private lit = -1;
 
+  /** Asking the page for a size in the middle of a frame makes the browser lay everything out again, so it is told to report changes instead. */
+  private widths = new Map<Element, number>();
+  private sizes: ResizeObserver | null = null;
+  private width(el: HTMLElement): number {
+    let w = this.widths.get(el);
+    if (w === undefined) {
+      this.sizes ??= new ResizeObserver((l) => { for (const e of l) this.widths.set(e.target, e.target.clientWidth); });
+      this.sizes.observe(el);
+      this.widths.set(el, (w = el.clientWidth));
+    }
+    return w;
+  }
   private compass(slow: boolean) {
     const c = this.c, p = c.player.pos;
-    const W = this.h.compass.el.clientWidth || 1;
+    const W = this.width(this.h.compass.el) || 1;
     const span = Math.PI * 0.95; // angle the strip covers
     const place = (el: Cell, a: number, y = 0) => {
       let d = a - this.heading;
@@ -605,7 +622,7 @@ export class HudDriver {
     const inside = Math.abs(p.x) > 900 || Math.abs(p.z) > 900;
     h.mini.cls('lost', inside);
     if (inside) return;
-    const R = h.mini.el.clientWidth / 2;
+    const R = this.width(h.mini.el) / 2;
     const range = 75;
     const k = R / range; // px per metre
     if (mapArt.ready && this.miniDrawn !== mapArt.version) {

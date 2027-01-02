@@ -105,7 +105,8 @@ float bbCloudShadow( vec3 wp ) {
   const a = l.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
   const b = l.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )');
   const original = l.slice(a, b);
-  C.lights_fragment_begin = l.slice(0, a) + /* glsl */ `
+  // a lamp that is off or out of reach costs nothing
+  C.lights_fragment_begin = l.slice(0, a).replace(/\t\tRE_Direct\( directLight,/g, '\t\tif ( directLight.visible ) RE_Direct( directLight,') + /* glsl */ `
 #if ( NUM_DIR_LIGHTS > 1 ) && ( NUM_DIR_LIGHT_SHADOWS > 1 ) && defined( USE_SHADOWMAP ) && defined( RE_Direct )
   {
     DirectionalLight sun = directionalLights[ 0 ];

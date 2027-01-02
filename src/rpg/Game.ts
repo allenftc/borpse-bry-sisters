@@ -3,6 +3,7 @@ import { Bus } from './core/bus';
 import { Input } from './core/input';
 import { createInteract } from './core/interact';
 import { ANCHORS, type AnchorId } from './core/layout';
+import { Pacer } from './core/pace';
 import { Physics } from './core/physics';
 import { SaveStore } from './core/save';
 import type { Ctx, Quality, System } from './core/types';
@@ -16,7 +17,8 @@ import { createEnemies } from './enemies/enemies';
 import { createQuests } from './quests/quests';
 import { createCoop } from './net/coop';
 import { createUi } from './ui/ui';
-import { createGfx } from './world/gfx';
+import { createGfx, weakCard, type GfxExtra } from './world/gfx';
+import { warmUp } from './world/warm';
 import { createWorld } from './world/world';
 
 declare global {
@@ -66,12 +68,17 @@ export async function startGame(canvas: HTMLCanvasElement, onProgress: (f: numbe
     ['Marinating enemies', ctx.enemies], ['Hanging signs', ctx.interact], ['Writing letters', ctx.quests], ['Setting the table', ctx.ui], ['Counting pigs', ctx.coop],
   ];
   for (let i = 0; i < order.length; i++) {
-    onProgress(i / order.length, order[i][0]);
+    onProgress((i / order.length) * 0.6, order[i][0]);
     await new Promise((r) => setTimeout(r, 0));
     const t = performance.now();
     await order[i][1].init?.(ctx);
     const ms = performance.now() - t;
     if (ms > 250) console.info(`[boot] ${order[i][1].name} ${ms.toFixed(0)}ms`);
+  }
+  if (!url.has('nowarm')) {
+    const t = performance.now();
+    await warmUp(ctx, (f) => onProgress(0.6 + f * 0.4, 'Showing your graphics card around')).catch((e) => console.error('[warm]', e));
+    console.info(`[boot] warm-up ${Math.round(performance.now() - t)}ms`);
   }
   onProgress(1, 'Oink.');
   const systems = order.map((o) => o[1]);
@@ -96,9 +103,14 @@ export async function startGame(canvas: HTMLCanvasElement, onProgress: (f: numbe
     ctx.input.end();
     if (draw) ctx.gfx.render(raw);
   };
+  const pacer = new Pacer();
+  await pacer.measure();
+  addEventListener('resize', () => pacer.reset());
   let last = performance.now();
   const frame = (now: number) => {
     requestAnimationFrame(frame);
+    if (!pacer.due(now)) return;
+    pacer.drew(now);
     const raw = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (!window.__frozen) tick(raw, true);
@@ -106,6 +118,11 @@ export async function startGame(canvas: HTMLCanvasElement, onProgress: (f: numbe
   addEventListener('resize', () => ctx.gfx.resize());
   // tests drive time themselves: __frozen = true, then step(seconds)
   window.__game = Object.assign(ctx, { ready: false, tick(dt: number) { tick(dt, false); }, step(sec: number) { for (let t = 0; t < sec; t += 1 / 30) tick(1 / 30, false); tick(1 / 60, true); } });
+  const card = (ctx.gfx as typeof ctx.gfx & GfxExtra).card;
+  console.info(`[boot] drawing with ${card}`);
+  if (weakCard(card)) {
+    const off = bus.on('game:start', () => { off(); setTimeout(() => ctx.ui.toast('Running on the slow graphics chip', 'If this PC has a real graphics card, see Settings > Picture.', 'screen'), 6000); });
+  }
   const at = url.get('at');
   if (url.has('play') || at) { ctx.save.enabled = true; bus.emit('game:start', { fresh: !ctx.save.existed }); ctx.ui.close(); }
   else ctx.ui.open('title');

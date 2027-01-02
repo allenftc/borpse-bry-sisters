@@ -113,10 +113,11 @@ export function plan(o: BossPlan) {
     }
   };
 }
+const ringMaterial = (color: number) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(color) }, a: { value: 1 } }, vertexShader: 'varying float h; void main(){ h=position.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float h; uniform vec3 c; uniform float a; void main(){ float k=pow(1.-h,2.)*a; gl_FragColor=vec4(c*k*1.6,k); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
 /** Expanding ground ring: jump it. */
 export function* shockwave(f: Foe, r: number, speed: number, mult: number, color = 0xffa040, at?: THREE.Vector3, type: DamageType = 'blunt'): Script {
   const c = (at ?? f.pos).clone(), seen = new Set<number>();
-  const g = new THREE.Mesh(RING, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(color) }, a: { value: 1 } }, vertexShader: 'varying float h; void main(){ h=position.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float h; uniform vec3 c; uniform float a; void main(){ float k=pow(1.-h,2.)*a; gl_FragColor=vec4(c*k*1.6,k); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
+  const g = new THREE.Mesh(RING, ringMaterial(color));
   g.position.copy(c); f.ctx.scene.add(g);
   try {
     for (let q = f.radius; q < r; q += speed * f.dt) {
@@ -153,11 +154,12 @@ export function ringSpots(f: Foe, n: number, r: number, jitter = 1): THREE.Vecto
   const A = f.arena!, a0 = Math.random() * 6.28, rr = Math.min(r, A.r - 2.5);
   return Array.from({ length: n }, (_, i) => { const a = a0 + (i / n) * 6.28, q = rr + (Math.random() - 0.5) * jitter, x = A.x + Math.sin(a) * q, z = A.z + Math.cos(a) * q; return new THREE.Vector3(x, f.ctx.physics.floorAt(x, z, f.pos.y + 1).y, z); });
 }
-/** See-through energy bubble; `update(t)` animates, `remove()` disposes. */
-export function shell(f: Foe, color: number, r: number) {
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(color) }, t: { value: 0 }, a: { value: 0 } },
+const shellMaterial = (color: number) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(color) }, t: { value: 0 }, a: { value: 0 } },
     vertexShader: 'varying vec3 n; varying vec3 v; varying vec3 p; void main(){ p=position; vec4 w=modelMatrix*vec4(position,1.); n=normalize(mat3(modelMatrix)*normal); v=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader: 'varying vec3 n; varying vec3 v; varying vec3 p; uniform vec3 c; uniform float t,a; void main(){ float f=pow(1.-abs(dot(n,v)),2.2); float w=.5+.5*sin(p.y*14.+sin(p.x*9.+t*2.)*2.-t*5.); float w2=.5+.5*sin(p.x*17.+p.z*13.+t*3.); float k=(f*.95+.06+.16*w*w2)*a; gl_FragColor=vec4(c*k*1.5,k); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+/** See-through energy bubble; `update(t)` animates, `remove()` disposes. */
+export function shell(f: Foe, color: number, r: number) {
+  const m = shellMaterial(color);
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), m);
   mesh.scale.setScalar(r); f.ctx.scene.add(mesh);
   return { mesh, update(dt: number) { m.uniforms.t.value += dt; m.uniforms.a.value = Math.min(1, m.uniforms.a.value + dt * 3); mesh.position.copy(f.pos).setY(f.pos.y + f.height * 0.5); }, remove() { mesh.removeFromParent(); mesh.geometry.dispose(); m.dispose(); } };
@@ -205,3 +207,6 @@ export function* munch(f: Foe, s: number, rate: number, lines: string[], done: s
   }
   f.view.stop(); f.say(done, 2.4);
 }
+
+/** One of each boss effect, for the loading screen to compile. */
+export const effectSamples = (): THREE.Mesh[] => [new THREE.Mesh(RING, ringMaterial(0xffffff)), new THREE.Mesh(RING, shellMaterial(0xffffff)), new THREE.Mesh(BAR, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false }))];

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Ctx, GfxApi, Quality, RegionId } from '../core/types';
 import { skyColor, sunTransmittance } from './atmosphere';
 import { G } from './globals';
+import { lamps } from './lamps';
 import { clamp01, lerp, smooth } from './noise';
 import { disposeMaterials, mat, setAnisotropy } from './materials';
 import { Post } from './post';
@@ -28,11 +29,11 @@ const plus = (a: THREE.Color, b: THREE.Color, s: number) => { a.r += b.r * s; a.
 const num = (k: keyof Mood) => typeof base[k] === 'number';
 const clone = (m: Mood): Mood => ({ ...m, tint: [...m.tint], fogTint: [...m.fogTint], shadow: [...m.shadow] });
 
-const Q: Record<Quality, { near: number; far: number; cov: [number, number]; dpr: number }> = {
-  low: { near: 1024, far: 1024, cov: [22, 80], dpr: 1 },
-  medium: { near: 1536, far: 1536, cov: [24, 105], dpr: 1 },
-  high: { near: 2048, far: 2048, cov: [24, 135], dpr: 1.25 },
-  ultra: { near: 4096, far: 4096, cov: [30, 185], dpr: 1.5 },
+const Q: Record<Quality, { near: number; far: number; cov: [number, number]; dpr: number; px: number }> = {
+  low: { near: 1024, far: 1024, cov: [22, 80], dpr: 1, px: 2.1e6 },
+  medium: { near: 1536, far: 1536, cov: [24, 105], dpr: 1, px: 2.4e6 },
+  high: { near: 2048, far: 2048, cov: [24, 135], dpr: 1.25, px: 3.7e6 },
+  ultra: { near: 4096, far: 4096, cov: [30, 185], dpr: 1.5, px: 8.3e6 },
 };
 
 /** Extra calls the renderer makes into the world module. */
@@ -47,6 +48,14 @@ export interface GfxExtra {
   readonly wetness: number;
   /** Daylight 0..1. */
   readonly daylight: number;
+  /** The graphics card in use, in plain words. */
+  readonly card: string;
+  /** Share of full resolution being drawn. */
+  readonly scale: number;
+  /** Compile every material in the scene, in parallel where the driver can. */
+  precompile(): Promise<unknown>;
+  /** Draw the scene once, tiny and off screen: uploads and compiles whatever is visible. */
+  warm(): void;
 }
 
 export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
@@ -58,6 +67,7 @@ export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
   r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.toneMapping = THREE.AgXToneMapping;
   r.outputColorSpace = THREE.SRGBColorSpace;
+  r.debug.checkShaderErrors = import.meta.env.DEV; // asking makes the driver finish compiling on the spot
   setAnisotropy(Math.min(8, r.capabilities.getMaxAnisotropy()));
 
   let c: Ctx;
@@ -71,7 +81,7 @@ export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
   let target = MOODS.farm, moodRegion: RegionId = 'farm', indoor = false;
   let wet = 0, rain = 0, mist = 0, cover = 0.38, nextWeather = 200 + Math.random() * 200, flash = 0, day = 1;
   let envHour = -99, envKey = '', inEnv: THREE.Texture | null = null;
-  let scale = 1, slow = 0, fast = 0, lastFrame = 0, warm = 0, frameNo = 0, fogHour = -99;
+  let scale = 1, lastFrame = 0, warm = 0, frameNo = 0, fogHour = -99;
 
   // ── lamps ──
   interface Glow extends GlowHandle { color: THREE.Color; range: number; night: boolean; d: number }
@@ -80,11 +90,16 @@ export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
   const POOL = 4;
   let glowT = 0;
   const near: Glow[] = [];
+  const carried = new Map<THREE.Object3D, GlowHandle>();
+  const inScene = (o: THREE.Object3D) => { let p: THREE.Object3D | null = o; while (p) { if (!p.visible) return false; if (p === c.scene) return true; p = p.parent; } return false; };
   const updateGlows = (dt: number) => {
     glowT -= dt;
     if (glowT <= 0) {
       glowT = 0.25;
       near.length = 0;
+      for (const [o, h] of carried) if (!lamps.has(o) || !inScene(o)) { h.remove(); carried.delete(o); }
+      for (const [o, l] of lamps) if (!carried.has(o) && inScene(o)) carried.set(o, api.addGlow(0, -999, 0, l.color, l.intensity, l.range, false));
+      for (const [o, h] of carried) h.pos.setFromMatrixPosition(o.matrixWorld);
       const p = c.camera.position, dark = indoor ? 1 : 1 - day;
       for (const g of glows) {
         if (g.night && dark < 0.15) continue;
@@ -97,6 +112,7 @@ export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
     }
     for (const s of pool) if (s.g && (!near.includes(s.g) || !glows.has(s.g))) { s.k -= dt * 3; if (s.k <= 0) { s.g = null; s.k = 0; } } else if (s.g) s.k = Math.min(1, s.k + dt * 3);
     for (const g of near) if (!pool.some((s) => s.g === g)) { const f = pool.find((s) => !s.g); if (f) { f.g = g; f.k = 0; f.l.position.copy(g.pos); f.l.color.copy(g.color); f.l.distance = g.range; } }
+    for (const [o, h] of carried) h.pos.setFromMatrixPosition(o.matrixWorld);
     for (const s of pool) {
       if (s.g) s.l.position.copy(s.g.pos);
       s.l.intensity = s.g ? s.g.intensity * s.k * (s.g.night ? (indoor ? 1 : 1 - day) : 1) : 0;
@@ -229,6 +245,21 @@ export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
     name: 'gfx', renderer: r, hour: 8.5, weather: 'clear', mat,
     get wetness() { return wet; },
     get daylight() { return day; },
+    get scale() { return scale; },
+    card: cardName(r.getContext()),
+    precompile() {
+      r.setRenderTarget(tiny());
+      const done = r.compileAsync(c.scene, c.camera);
+      r.setRenderTarget(null);
+      return Promise.race([done, new Promise((f) => setTimeout(f, 20000))]);
+    },
+    warm() {
+      for (const l of sun) l.shadow.needsUpdate = true;
+      r.setRenderTarget(tiny());
+      r.render(c.scene, c.camera);
+      r.setRenderTarget(null);
+      keepPrograms();
+    },
     init(ctx) {
       c = ctx;
       q = ctx.quality;
@@ -249,8 +280,9 @@ export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
     resize() {
       const w = innerWidth, h = innerHeight;
       r.setPixelRatio(1);
-      const dpr = Math.min(devicePixelRatio || 1, Q[q].dpr) * scale;
-      r.setSize(Math.round(w * (q === 'low' ? dpr : Math.min(devicePixelRatio || 1, Q[q].dpr))), Math.round(h * (q === 'low' ? dpr : Math.min(devicePixelRatio || 1, Q[q].dpr))), false);
+      // a pixel budget, so a 4K laptop screen does not cost three times a normal one
+      const full = Math.min(devicePixelRatio || 1, Q[q].dpr, Math.sqrt(Q[q].px / (w * h))), dpr = full * scale;
+      r.setSize(Math.round(w * (q === 'low' ? dpr : full)), Math.round(h * (q === 'low' ? dpr : full)), false);
       post.resize(w * dpr, h * dpr);
       c.camera.aspect = w / h;
       c.camera.updateProjectionMatrix();
@@ -258,7 +290,7 @@ export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
     setQuality(nq) {
       q = nq;
       c.quality = nq;
-      scale = 1;
+      scale = 1; useless = raised = 0; lastDrop = -1e9;
       post.setQuality(nq);
       setupShadows();
       api.resize();
@@ -337,31 +369,71 @@ export function createGfx(canvas: HTMLCanvasElement): GfxApi & GfxExtra {
         r.render(c.scene, cam);
         post.overlay();
       } else post.render(c.scene, cam);
+      keepPrograms();
       adapt();
     },
-    dispose() { sky.dispose(); post.dispose(); disposeMaterials(); r.dispose(); },
+    dispose() { tinyTarget?.dispose(); sky.dispose(); post.dispose(); disposeMaterials(); r.dispose(); },
+  };
+
+  /** Same kind of target as the real one, so the same shaders are picked. */
+  let tinyTarget: THREE.WebGLRenderTarget | null = null;
+  const tiny = () => (q === 'low' ? null : (tinyTarget ??= new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType })));
+  /** three.js throws a shader away with its last user, then compiles it again for the next enemy or attack. Hold on to them all. */
+  let kept = 0;
+  const held = new WeakSet<object>();
+  const keepPrograms = () => {
+    const l = r.info.programs!;
+    if (l.length === kept) return;
+    kept = l.length;
+    for (const p of l) if (!held.has(p)) { held.add(p); (p as unknown as { usedTimes: number }).usedTimes++; }
   };
 
   const refreshEnv = (force: boolean) => {
-    const dusk = Math.abs(sunDir.y) < 0.25 ? 0.07 : 0.3;
+    const dusk = Math.abs(sunDir.y) < 0.25 ? 0.12 : 0.4;
     const key = indoor ? 'in' : 'out';
-    if (!force && key === envKey && (indoor || (Math.abs(api.hour - envHour) < dusk && frameNo % 900))) return;
+    if (!force && key === envKey && (indoor || Math.abs(api.hour - envHour) < dusk)) return;
     envKey = key; envHour = api.hour;
     c.scene.environment = indoor ? (inEnv ??= sky.bakeIndoor()) : sky.bakeEnv();
     c.scene.environmentIntensity = indoor ? 0.9 : 1.0;
   };
 
-  /** Trade resolution for frame rate, slowly and with hysteresis. */
+  /**
+   * Trade resolution for frame rate. Judged on two seconds of frames by how many come late, not by the average: every
+   * other frame arriving late averages out fine and looks terrible. Each change rebuilds the render targets, which is a
+   * small hitch itself, so there are few of them and no hunting up and down.
+   */
+  const times = new Float32Array(120), sorted = new Float32Array(120);
+  let filled = 0, good = 0, useless = 0, raised = 0, lastDrop = -1e9, typical = 0;
   const adapt = () => {
     const now = performance.now(), ms = now - lastFrame;
     lastFrame = now;
-    if (window.__frozen || ms > 400 || document.hidden) { warm = 0; return; }
-    if (++warm < 240) return;
-    slow = ms > 21 ? slow + 1 : Math.max(0, slow - 1);
-    fast = ms < 17.6 ? fast + 1 : Math.max(0, fast - 2);
-    const min = q === 'ultra' ? 0.75 : q === 'high' ? 0.62 : 0.55;
-    if (slow > 50 && scale > min) { scale = Math.max(min, scale - 0.08); slow = fast = 0; warm = 150; api.resize(); }
-    else if (fast > 900 && scale < 1) { scale = Math.min(1, scale + 0.08); slow = fast = 0; warm = 150; api.resize(); }
+    if (window.__frozen || ms > 400 || document.hidden || c.paused) { warm = filled = 0; return; }
+    if (++warm < 120) return;
+    times[filled++] = ms;
+    if (filled < times.length) return;
+    filled = 0;
+    sorted.set(times); sorted.sort();
+    const mid = sorted[60], late = sorted[102];
+    if (typical) { useless = mid > typical * 0.94 ? useless + 1 : 0; typical = 0; }
+    const min = q === 'ultra' ? 0.7 : q === 'high' ? 0.6 : 0.5;
+    if (late > 21 && scale > min && useless < 2) {
+      if (raised && now - lastDrop < 60000) raised = 9; // going back up did not hold
+      lastDrop = now; good = 0; typical = mid;
+      scale = Math.max(min, scale * (mid > 30 ? 0.75 : mid > 21 ? 0.84 : 0.92));
+      warm = 0; api.resize();
+    } else if (sorted[114] < 17.9) {
+      if (++good > 12 && scale < 1 && raised < 2) { good = 0; raised++; lastDrop = now; scale = Math.min(1, scale * 1.12); warm = 0; api.resize(); }
+    } else good = 0;
   };
   return api;
 }
+
+function cardName(gl: WebGLRenderingContext | WebGL2RenderingContext): string {
+  const x = gl.getExtension('WEBGL_debug_renderer_info');
+  const s = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
+  // ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002503) Direct3D11 vs_5_0 ps_5_0, D3D11)
+  const m = /^ANGLE \([^,]+, (?:ANGLE Metal Renderer: )?([^,]+)/.exec(s);
+  return (m ? m[1] : s).replace(/\s*(\(0x|Direct3D|OpenGL|\/PCIe).*$/, '').trim();
+}
+/** The low-power graphics built into the processor, on a Windows PC that may well have a real card too. */
+export const weakCard = (name: string) => /Intel.*(Iris|UHD|HD Graphics)|^Intel\(R\) Graphics|AMD Radeon\(TM\) Graphics|Radeon\(TM\) Vega/i.test(name) && /Windows/.test(navigator.userAgent);

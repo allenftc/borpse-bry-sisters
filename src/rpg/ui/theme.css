@@ -151,7 +151,7 @@
 
 /* prompt */
 .h-prompt { left: 50%; top: 64%; transform: translate(-50%, 0.5rem); opacity: 0; transition: opacity 0.12s, transform 0.12s; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 1.1rem 0.35rem 0.45rem; background: var(--glass); border: 1px solid var(--line); border-radius: 2rem; font-weight: 600; font-size: 1rem; white-space: nowrap; } .h-prompt.on { opacity: 1; transform: translate(-50%, 0); } .keyring { position: relative; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; } .keyring svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; visibility: hidden; } .h-prompt.hold .keyring svg { visibility: visible; } .keyring .bg { stroke: #f6ead233; stroke-width: 3; } .keyring .fg { stroke: var(--mustard); stroke-width: 3.5; stroke-dasharray: 100; stroke-dashoffset: 100; } .keyring kbd { font-size: 0.9rem; max-width: none; }
-.h-fps { left: 50%; bottom: 0.1rem; transform: translateX(-50%); font-family: var(--mono); font-size: 0.72rem; color: #c8f0a0; display: none; } .h-fps.on { display: block; }
+.h-fps { left: 1.1rem; top: 0.1rem; white-space: nowrap; font-family: var(--mono); font-size: 0.72rem; color: #c8f0a0; display: none; } .h-fps.on { display: block; }
 .touch .h-abil, .touch .h-weap .quick, .touch .h-abil kbd { display: none; } .touch .h-prompt { display: none; } .touch .h-weap { bottom: auto; top: 0.9rem; right: 12rem; }
 
 /* ═════════ messages ═════════ */

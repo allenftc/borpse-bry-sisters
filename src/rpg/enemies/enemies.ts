@@ -23,6 +23,7 @@ export class Enemies implements EnemiesApi, Host {
   private campT = 0;
   private save!: { tier: number };
   private gone: Foe[] = [];
+  private arrivals: (() => void)[] = [];
   get worldTier() { return this.save?.tier ?? 0; }
   set worldTier(v: number) { if (this.save) this.save.tier = Math.max(0, Math.round(v)); }
 
@@ -77,6 +78,7 @@ export class Enemies implements EnemiesApi, Host {
     if (o.alerted && !f.isBoss) { f.sees = true; f.alert(this.ctx.player, false); }
     return f;
   }
+  warm() { this.hazards.warm(this.ctx.player); }
   takeToken(f: Foe, k: 'melee' | 'ranged'): boolean {
     const s = this.tokens[k], max = (k === 'melee' ? MELEE_TOKENS : RANGED_TOKENS) + (this.worldTier > 1 ? 1 : 0);
     for (const o of s) if (!o.alive || !o.script) s.delete(o);
@@ -106,6 +108,8 @@ export class Enemies implements EnemiesApi, Host {
   update(dt: number) {
     if (dt <= 0) return;
     this.clock += dt;
+    // one new arrival a frame, so a camp waking up is not felt
+    this.arrivals.shift()?.();
     if ((this.campT -= dt) <= 0) { this.campT = 0.7; this.camping(0.7); }
     for (let i = 0; i < this.list.length; i++) {
       const f = this.list[i];
@@ -130,19 +134,23 @@ export class Enemies implements EnemiesApi, Host {
       const d = Math.hypot(c.x - p.x, c.z - p.z);
       if (c.out) {
         if (co?.active && co.near(c.x, c.z, 120) && this.countTag(c.id) > 0) continue;
+        if (this.arrivals.length) continue;
         if (this.countTag(c.id) === 0) { c.out = false; c.respawn = c.killed >= c.n ? 300 : Math.max(c.respawn, c.killed ? 120 : 0); c.killed = 0; continue; }
         if (!this.ambient || (c.patrol ? this.list.every((f) => f.tag !== c.id || f.pos.distanceTo(p) > 130) : d > 130)) { const k = c.killed; this.clear(c.id); c.out = false; c.respawn = k ? 150 : 0; }
         continue;
       }
-      if (!this.ambient || this.boss || c.respawn > 0 || d > 90 || p.x > 2000 || this.list.length + c.n > MAX_ACTIVE) continue;
+      if (!this.ambient || this.boss || c.respawn > 0 || d > 90 || p.x > 2000 || this.list.length + this.arrivals.length + c.n > MAX_ACTIVE) continue;
       if (this.ctx.ui.menu === 'title') continue;
       c.out = true; c.killed = 0;
       const eliteAt = Math.random() < 0.22 + 0.08 * this.worldTier ? Math.floor(Math.random() * c.n) : -1;
       for (let i = 0; i < c.n; i++) {
         const k = c.patrol ? c.kinds[i] : i < c.kinds.length ? c.kinds[i] : pick(c.kinds), a = (i / c.n) * 6.28 + rand(0, 0.8), r = c.r * rand(0.25, 0.75), at = new THREE.Vector3(c.x + Math.sin(a) * r, 0, c.z + Math.cos(a) * r);
         at.y = this.ctx.physics.heightAt(at.x, at.z);
-        const f = this.spawn(k, at, { tag: c.id, elite: i === eliteAt });
-        if (c.patrol) { f.patrol = c.patrol.map((q) => new THREE.Vector3(q.x + Math.sin(a) * 1.6, 0, q.z + Math.cos(a) * 1.6)); f.patrolSpeed = 1.7; }
+        this.arrivals.push(() => {
+          if (!c.out) return;
+          const f = this.spawn(k, at, { tag: c.id, elite: i === eliteAt });
+          if (c.patrol) { f.patrol = c.patrol.map((q) => new THREE.Vector3(q.x + Math.sin(a) * 1.6, 0, q.z + Math.cos(a) * 1.6)); f.patrolSpeed = 1.7; }
+        });
       }
     }
   }

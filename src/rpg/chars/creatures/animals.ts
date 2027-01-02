@@ -1,3 +1,4 @@
+import { lamps } from '../../world/lamps';
 import * as THREE from 'three';
 import { Blob, Blueprint, box, cap, clamp01, cone, cyl, fin, lathe, mix, PI, rng, sm, sph, tor, tube, type V3 } from './kit';
 import { eye } from './parts';
@@ -294,7 +295,7 @@ function hogBp(v: number): Blueprint {
   if (st.lantern) {
     const t = tor(0.205, 0.016, 6, 36); b.add('chest', t, S.skin(0x4e3018, 0.6), { p: [0, 0.03, 0.17], r: [0.3, 0, 0], s: [1, 1.13, 1.6] });
     b.j('lamp', 'chest', 0, -0.2, 0.25); lanternParts(b, 'lamp', [0, 0.06, 0.03]);
-    b.extra('lamp', [0, -0.2, 0.03], () => { const l = new THREE.PointLight(0xffa646, 2.4, 9, 1.8); return l; });
+    b.extra('lamp', [0, -0.2, 0.03], () => { const l = new THREE.Object3D(); lamps.set(l, { color: 0xffa646, intensity: 2.4, range: 9 }); return l; });
     // truffle satchel
     b.add('body', box(0.1, 0.17, 0.24, 0.04), S.skin(0x6b4526, 0.6), { p: [0.27, 0.03, -0.1], r: [0, 0, 0.12] }).add('body', box(0.03, 0.1, 0.25, 0.012), S.skin(0x55351c, 0.5), { p: [0.325, 0.07, -0.1], r: [0, 0, 0.12] });
     b.add('body', tor(0.262, 0.013, 6, 36), S.skin(0x55351c, 0.6), { p: [0, 0.0, -0.1], s: [1.02, 1.02, 1.8] });

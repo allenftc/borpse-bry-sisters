@@ -34,3 +34,7 @@ export function createEnemyView(kind: EnemyKind, o: { seed?: number; scale?: num
   const sp = SPECIES[kind] ?? boar;
   return make(sp, o.seed ?? 0, o);
 }
+/** One of every creature in every variation: their bodies are sculpted on first use, which takes long enough to feel. */
+export function* everyCreature(): Generator<CreatureView> {
+  for (const sp of new Set([trout, pathguppy, witchHen, hog, ...Object.values(SPECIES)])) for (let k = 0; k < (sp.variants ?? 1); k++) yield make(sp, k, { seed: k });
+}

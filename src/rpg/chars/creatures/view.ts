@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ActorView, AnimName, AttachSlot } from '../../core/types';
 import { clamp01, PI, sm, type Blueprint, type V3 } from './kit';
+import { lamps } from '../../world/lamps';
 import { surfaceMaterial, tickSurfaces, type SurfMaterial } from './surface';
 
 /** What a creature is: its model, its procedural animation and how it goes down. */
@@ -242,7 +243,7 @@ export class CreatureView implements ActorView {
     this.root.removeFromParent();
     this.mat.dispose();
     (this.mesh as THREE.SkinnedMesh).skeleton.dispose();
-    for (const e of this.extras) e.traverse((m) => { if ((m as THREE.Mesh).geometry) (m as THREE.Mesh).geometry.dispose(); });
+    for (const e of this.extras) e.traverse((m) => { lamps.delete(m); if ((m as THREE.Mesh).geometry) (m as THREE.Mesh).geometry.dispose(); });
   }
 }
 const _c = new THREE.Color();

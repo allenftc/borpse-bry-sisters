@@ -313,6 +313,7 @@ export class Combat implements CombatX {
     if (res.killed) this.kill(t, hit);
   }
   projectile(p: ProjectileSpec) { if (!p.ghost) this.net?.shot(p); this.projectiles.fire(p); }
+  warm() { this.telegraphs.warm(); }
   telegraph(shape: TelegraphShape, seconds: number, color = 0xff5a2a, onDone?: () => void) { this.net?.telegraph(shape, seconds, color); return this.telegraphs.add(shape, seconds, color, onDone); }
 
   update(dt: number, ctx: Ctx) {

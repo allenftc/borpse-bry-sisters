@@ -4,8 +4,10 @@ import type { Ctx, Quality } from '../../core/types';
 import { Confirm, Screen } from '../Common';
 import { DMG_COLOR, DMG_SAFE, Icon, type IconName } from '../icons';
 import { onSettings, setSetting, settings, UI_DEFAULTS, type UiSettings } from '../settings';
+import { weakCard, type GfxExtra } from '../../world/gfx';
 import { cx, useBack } from '../util';
 
+const WEAK_HINT = 'This is the slow chip built into the processor. If this PC has a real graphics card, open Windows Settings > System > Display > Graphics, add your browser, choose High performance, then restart the browser.';
 type Tab = 'game' | 'video' | 'sound' | 'controls' | 'access';
 const TABS: [Tab, string, IconName][] = [['video', 'Picture', 'screen'], ['sound', 'Sound', 'sound'], ['controls', 'Controls', 'keyboard'], ['access', 'Accessibility', 'access'], ['game', 'Save data', 'trash']];
 const BINDS: [string, [Action, string][]][] = [
@@ -49,6 +51,7 @@ export function SettingsScreen({ c }: { c: Ctx }) {
     const t = setTimeout(() => { addEventListener('keydown', kd, true); addEventListener('mousedown', md, true); }, 60);
     return () => { clearTimeout(t); removeEventListener('keydown', kd, true); removeEventListener('mousedown', md, true); };
   }, [cap, c]);
+  const card = (c.gfx as typeof c.gfx & GfxExtra).card;
   const quality = (q: Quality) => { c.quality = q; c.gfx.setQuality(q); void import('../../Game').then((m) => m.saveQuality(q)); c.audio.sfx('ui_confirm'); re(); };
   const vol = (k: 'master' | 'music' | 'sfx' | 'voice', label: string, hint: string, test: string) => (
     <Row key={k} label={label} hint={hint}><Slider label={label} v={c.audio.getVolume(k) ?? 1} on={(v) => { c.audio.setVolume(k, v); re(); if (test) c.audio.sfx(test); else if (k === 'voice') c.audio.voice('Rickley', 'Well now.'); }} /></Row>
@@ -60,6 +63,7 @@ export function SettingsScreen({ c }: { c: Ctx }) {
         <div className="sbody pn scroll">
           {tab === 'video' && <>
             <Row label="Graphics quality" hint="Takes effect now. Some things finish changing on the next load."><Seg<Quality> v={c.quality} on={quality} opts={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']]} /></Row>
+            <Row label="Graphics card" hint={weakCard(card) ? WEAK_HINT : 'The one this window is using.'}><span className={weakCard(card) ? 'warn' : undefined}>{card || 'Unknown'}</span></Row>
             <Row label="Field of view" hint="Wider sees more."><Slider label="Field of view" v={settings.fov} min={52} max={82} step={2} fmt={(v) => `${v}°`} on={set('fov')} /></Row>
             <Row label="Interface size"><Slider label="Interface size" v={settings.uiScale} min={0.75} max={1.35} on={set('uiScale')} /></Row>
             <Row label="Minimap"><Toggle label="Minimap" v={settings.minimap} on={set('minimap')} /></Row>

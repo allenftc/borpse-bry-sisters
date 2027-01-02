@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createCreature } from '../../chars/creatures';
-import type { Ctx } from '../../core/types';
+import type { Ctx, GfxApi } from '../../core/types';
+import type { GfxExtra } from '../../world/gfx';
 import { melee, pick, rand, wait, type Foe, type KindDef, type Script } from '../foe';
 import * as P from '../props';
 import { ADD, beam, bossDown, dazed, near, onLine, plan, reel, ringSpots, tempo } from './common';
@@ -69,13 +70,13 @@ const brain = plan({
     } },
     { id: 'ambush', min: 0, max: 40, cd: 13, token: 'free', weight: 2, *run(f) { yield* ambush(f, f.mem.phase); } },
     { id: 'lantern', min: 5, max: 26, cd: 8, token: 'free', weight: 2, *run(f) {
-      const k = tempo(f), glow = new THREE.PointLight(0xffb84a, 0, 9); f.halt(); f.view.play('castRaise', { loop: true }); f.ctx.scene.add(glow); f.shout('LANTERN CHARGE', '#ffcc66');
+      const k = tempo(f), glow = (f.ctx.gfx as GfxApi & GfxExtra).addGlow(f.pos.x, f.pos.y, f.pos.z, 0xffb84a, 0, 9, false); f.halt(); f.view.play('castRaise', { loop: true }); f.shout('LANTERN CHARGE', '#ffcc66');
       try {
-        yield* wait(f, 0.6 * k, (u) => { f.face(8); glow.intensity = u * 40; f.at(0.6, f.height * 0.9, 0, glow.position); });
+        yield* wait(f, 0.6 * k, (u) => { f.face(8); glow.intensity = u * 40; f.at(0.6, f.height * 0.9, 0, glow.pos); });
         const y = f.yawTo(f.lead(0.3)); f.yaw = y; f.tele({ kind: 'line', pos: f.pos, radius: 1.5, length: 19, yaw: y }, 0.5 * k, 0xffb84a); yield* wait(f, 0.5 * k);
         const seen = new Set<number>(); f.accel = 30;
-        for (let t = 0; t < 0.8; t += f.dt) { f.go(y, 23); f.slash(1.5, 2.6, f.hit(1.2, 'heat', { stagger: 45, kb: 12, status: 0.5 }), { fwd: 0.8, once: seen }); f.at(0.8, f.height * 0.9, 0, glow.position); f.ctx.vfx.burst(glow.position, { count: 2, color: 0xffb84a, speed: 2, size: 0.14, life: 0.4 }); yield; }
-      } finally { f.accel = 9; glow.removeFromParent(); glow.dispose(); }
+        for (let t = 0; t < 0.8; t += f.dt) { f.go(y, 23); f.slash(1.5, 2.6, f.hit(1.2, 'heat', { stagger: 45, kb: 12, status: 0.5 }), { fwd: 0.8, once: seen }); f.at(0.8, f.height * 0.9, 0, glow.pos); f.ctx.vfx.burst(glow.pos, { count: 2, color: 0xffb84a, speed: 2, size: 0.14, life: 0.4 }); yield; }
+      } finally { f.accel = 9; glow.remove(); }
       f.halt(); yield* wait(f, 0.8);
     } },
     { id: 'hook', min: 5, max: 20, cd: 9, token: 'free', weight: 2, *run(f) {
